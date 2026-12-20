@@ -13,6 +13,8 @@ source("R/reference.R")
 source("R/berlin_extensions.R")
 source("R/registry.R")
 source("R/agent.R")
+source("R/agent_live.R")
+source("R/agent_gate.R")
 source("R/views.R")
 source("R/qc_views.R")
 source("R/annotation_views.R")
@@ -22,7 +24,7 @@ source("R/report.R")
 for(f in sort(list.files("plugins",pattern="\\.R$",full.names=TRUE))) source(f)
 
 ui <- fluidPage(
-  tags$head(tags$link(rel="stylesheet",type="text/css",href="styles.css"),tags$meta(name="viewport",content="width=device-width, initial-scale=1")),
+  tags$head(tags$link(rel="stylesheet",type="text/css",href="styles.css"),tags$script(src="agent_live.js"),tags$meta(name="viewport",content="width=device-width, initial-scale=1")),
   div(class="topbar",div(class="brand",div(class="brand-mark",icon("project-diagram")),div(tags$strong("BERLIN"),tags$small("Agent-assisted single-cell analysis"))),
       div(class="header-right",uiOutput("stage_badge"),span(class="research-tag","Research use only"))),
   div(class="workspace",
@@ -175,20 +177,23 @@ ui <- fluidPage(
       div(class="agent-side",
           div(class="agent-heading",div(class="agent-avatar",icon("comment-dots")),div(tags$h3("Analysis agent"),tags$p("Tool calling · bounded execution"))),
           uiOutput("agent_status"),
+          div(id="agent-live",class="agent-live"),
+          uiOutput("agent_gate"),
           tags$details(tags$summary("API & data-sharing settings"),
             tags$p("Set BERLIN_API_STYLE, BERLIN_API_BASE, BERLIN_MODEL and BERLIN_API_KEY on the server. OpenAI Responses and compatible Chat Completions are supported."),
             tags$p("Prompts, aggregate QC, cluster counts, bounded marker/feature, annotation context, bounded reference-mapping and BERLIN gene-set/gate names, marker overlap, cell-cycle, embedding and clustering summaries, and connectivity summaries may be sent to that API. QC capture codes are anonymized; raw expression, cell barcodes, filenames, original capture labels and metadata tables are not intentionally transmitted."),
             checkboxInput("consent","Allow aggregate data and prompts to be sent to the configured API",FALSE)),
-          div(class="quick-prompts",tags$span("Try asking"),
+          tags$details(class="quick-prompts-box",tags$summary("Suggested requests"),div(class="quick-prompts",
               actionButton("suggest_playbook","Run ordered QC playbook",class="prompt-button"),
               actionButton("suggest_qc","Investigate potential QC problems",class="prompt-button"),
               actionButton("suggest_preview","Recommend & preview QC plan",class="prompt-button"),
               actionButton("suggest_post","Review cluster-specific QC",class="prompt-button"),
               actionButton("suggest_run","Run the basic analysis pipeline",class="prompt-button"),
-              actionButton("suggest_interpret","Interpret clusters and markers",class="prompt-button")),
+              actionButton("suggest_interpret","Interpret clusters and markers",class="prompt-button"))),
           div(class="chat-scroll",uiOutput("conversation")),
           div(class="agent-compose",textAreaInput("prompt",NULL,placeholder="Ask to run a step, change parameters, inspect genes, or explain results…",rows=4),
              actionButton("send","Send to agent",icon=icon("paper-plane"),class="btn-primary wide"),
+             checkboxInput("live_follow","Switch tabs to follow the agent",TRUE),
              textOutput("activity"),
              tags$small("Sending authorizes registered analysis calls for that request. Review results before drawing conclusions."))
       )
@@ -210,6 +215,10 @@ server <- function(input,output,session) {
       pc<-ns$playbook$context;pc$species<-"synthetic";pc$tissue<-"PBMC-like simulation";pc$chemistry<-"simulated"
       if("donor_id" %in% names(ns$raw[[]])) {pc$donor_field<-"donor_id";pc$condition_field<-"condition";pc$batch_field<-"batch"}
       ns<-pb_configure(ns,pc)
+      # The simulated demo has a known design, so its annotation context is filled in instead of asking.
+      ns<-ann_configure(ns,"synthetic","blood","unselected",
+        model="Simulated PBMC-like demo data with T, NK, B and monocyte-like expression programs (no real samples).",
+        expected="T,NK,B,Myeloid")
     }
     ns$revision <- old$revision+1L
     ns <- audit_event(ns,"load_data",list(source=source),"OK",origin)
@@ -270,7 +279,8 @@ server <- function(input,output,session) {
     if(isTRUE(z$result$ok) && origin=="agent") {
       tabs <- c(run_playbook_audit="playbook",record_playbook_decision="playbook",compare_qc_candidates="playbook",preview_ranked_candidate="qc",qc_diagnose="qc",preview_qc_global="qc",preview_qc_adaptive="qc",score_doublets="qc",review_cluster_qc="qc",normalize="embedding",pca="embedding",cluster_umap="embedding",
           find_markers="markers",inspect_gene="markers",rank_cell_identities="annotation",run_singler="reference",run_scgate="reference",load_scgate_database="reference",run_scgate_database_model="reference",run_seurat_reference="reference",run_azimuth="reference",propose_cell_identity="annotation",inspect_annotation_cluster="annotation",screen_connectivity="connectivity",run_berlin_sctype="berlin",run_berlin_marker_overlap="berlin",run_berlin_dotplot="berlin",score_berlin_cell_cycle="berlin",run_berlin_tsne="berlin",compare_berlin_resolutions="berlin",run_berlin_custom_scgate="reference",score_berlin_doubletfinder="berlin",run_berlin_signature_gate="reference",preview_berlin_regression="berlin")
-      if(name %in% names(tabs)) updateTabsetPanel(session,"analysis_tab",selected=unname(tabs[name]))
+      if(name %in% names(tabs)) {updateTabsetPanel(session,"analysis_tab",selected=unname(tabs[name]))
+        if(isTRUE(input$live_follow)) session$sendCustomMessage("agent_switch_tab",list(tab=unname(tabs[name])))}
     }
     z$result
   }
@@ -603,12 +613,27 @@ server <- function(input,output,session) {
   output$network <- renderPlot({validate(need_ui(!is.null(s()$connectivity) && nrow(s()$connectivity$table)>0,"No candidate links to plot."));connectivity_plot(s())})
   output$lr_table <- renderDT({validate(need_ui(!is.null(s()$connectivity),"Run ligand–receptor screening first."));dt(s()$connectivity$table)})
   output$audit <- renderDT({dt(audit_table(s()),15)})
+  # Connection check after the page first renders: the data-sharing box starts ticked only if the API works.
+  api_state <- reactiveVal(list(ok=NA,message="Checking the API connection..."))
+  check_api <- function(set_consent=TRUE) {
+    st <- tryCatch(api_check(cfg),error=function(e) list(ok=FALSE,message="Connection check failed."))
+    api_state(st)
+    if(set_consent) updateCheckboxInput(session,"consent",value=isTRUE(st$ok))
+    st
+  }
+  session$onFlushed(function() isolate(check_api()),once=TRUE)
+  observeEvent(input$api_recheck,{st<-check_api()
+    showNotification(st$message,type=if(isTRUE(st$ok)) "message" else "warning",duration=6)})
   output$agent_status <- renderUI({
-    configured <- nzchar(cfg$key)||identical(Sys.getenv("BERLIN_ALLOW_NO_KEY"),"true")
-    div(class=paste("agent-state",if(configured) "connected" else ""),
-        icon(if(configured) "plug" else "exclamation-circle"),
-        if(configured) paste("Configured:",cfg$model,"·",cfg$style) else "API not configured — manual tools available")
+    st <- api_state()
+    div(class=paste("agent-state",if(isTRUE(st$ok)) "connected" else if(is.na(st$ok)) "" else "offline"),
+        icon(if(isTRUE(st$ok)) "plug" else if(is.na(st$ok)) "spinner" else "exclamation-circle"),
+        span(if(isTRUE(st$ok)) st$message else if(is.na(st$ok)) st$message else paste("Agent unavailable:",st$message,"Manual tools still work.")),
+        if(!is.na(st$ok)) actionLink("api_recheck","Re-check",class="api-recheck") else NULL)
   })
+  observeEvent(input$consent,{
+    if(isTRUE(input$consent) && isFALSE(api_state()$ok)) showNotification(paste("The API check failed:",api_state()$message),type="warning",duration=8)
+  },ignoreInit=TRUE)
   output$conversation <- renderUI({
     msgs <- chat()
     if(!length(msgs)) return(div(class="bubble assistant",tags$p("I can inspect this dataset, call analysis tools, and explain the resulting evidence. Load a dataset, configure your API and enable data sharing to begin.")))
@@ -623,7 +648,7 @@ server <- function(input,output,session) {
   observeEvent(input$suggest_interpret,{updateTextAreaInput(session,"prompt",value="Use the Annotation tools to rank marker-supported cell identities in the confirmed experimental context. Propose a provisional identity for a selected cluster, separate functional state, compare alternatives and contradictory markers, and explicitly ask whether this identity could occur in my experimental design. Never apply labels; wait for manual review.")})
   run_agent <- function(prompt,interpret=FALSE,qc_interpret=FALSE) {
     if(busy()) return()
-    if(!isTRUE(input$consent)) {showNotification("Enable aggregate data sharing in API settings before contacting the model.",type="warning");return()}
+    if(!isTRUE(input$consent)) {showNotification(if(isFALSE(api_state()$ok)) paste("The agent is unavailable:",api_state()$message) else "Enable aggregate data sharing in API settings before contacting the model.",type="warning",duration=8);return()}
     if(!nzchar(cfg$key) && !identical(Sys.getenv("BERLIN_ALLOW_NO_KEY"),"true")) {showNotification("Configure the API on the server first.",type="warning");return()}
     if(!nzchar(trimws(prompt))) return()
     # An explicit Send authorizes registered tools for that request. Report interpretation is read-only.
@@ -631,6 +656,18 @@ server <- function(input,output,session) {
     before_proposals <- vapply(s()$cell_annotation$proposals,function(p)p$proposal_id,character(1))
     add_chat("user",prompt)
     kind <- if(qc_interpret) "qc_interpretation" else if(interpret) "interpretation" else "chat"
+    live_seen <- length(s()$agent$steps); live_call <- NULL; live_n <- 0L
+    session$sendCustomMessage("agent_live_reset",list(status="Starting"))
+    live_push <- function(tr) {
+      new <- if(length(tr$steps)>live_seen) tr$steps[(live_seen+1):length(tr$steps)] else list()
+      live_seen <<- length(tr$steps)
+      for(st in new) {
+        if(identical(st$kind,"tool_call")) {live_call <<- st; next}
+        it <- tryCatch(agent_live_item(st,s(),live_call),error=function(e)
+          if(identical(st$kind,"tool_result")) list(kind=if(identical(st$ok,"TRUE")) "done" else "failed",title=agent_live_label(st$tool)) else NULL)
+        if(!is.null(it)) {if(identical(st$kind,"tool_result")) live_n <<- live_n+1L; session$sendCustomMessage("agent_live_step",it)}
+      }
+    }
     tryCatch({
       answer <- withProgress(message="Agent is working",value=.1,{
         agent_plan(prompt,s(),cfg,
@@ -639,14 +676,19 @@ server <- function(input,output,session) {
               return(list(ok=FALSE,error="Report interpretation is read-only."))
             run(name,args,origin="agent")
           },
-          on_update=function(m) {activity(m);incProgress(.045,detail=m)},
+          on_update=function(m) {activity(m);incProgress(.045,detail=m)
+            session$sendCustomMessage("agent_live_status",list(status=sub("^Contacting model, round","Waiting for the model, round",m)))},
           trace=s()$agent, request_kind=kind,
-          on_trace=function(tr) {ns<-s(); ns$agent<-tr; s(ns)})
+          on_trace=function(tr) {ns<-s(); ns$agent<-tr; s(ns); live_push(tr)})
       })
+      paused <- startsWith(as.character(answer),"[PAUSED] ")
+      if(paused) answer <- sub("^\\[PAUSED\\] ","",answer)
+      ns<-s(); ns$agent$paused<-paused; s(ns)
       add_chat("assistant",answer)
+      session$sendCustomMessage("agent_live_status",list(status=paste0("Finished: ",live_n," step",if(live_n==1) "" else "s"),done=TRUE))
       pending<-Filter(function(p)p$status=="pending_context_review"&&!p$proposal_id %in% before_proposals,s()$cell_annotation$proposals)
       if(length(pending)) {
-        for(p in pending) add_chat("assistant",paste(p$question,"Please answer and record your decision in Annotation; no label has been applied."))
+        add_chat("assistant",paste0(length(pending)," cell identit",if(length(pending)==1) "y is" else "ies are"," waiting for your review. Use the approval card above, or the Annotation tab for details; no label has been applied yet."))
         updateTabsetPanel(session,"analysis_tab",selected="annotation")
       }
       if(qc_interpret) {
@@ -660,6 +702,7 @@ server <- function(input,output,session) {
         updateTabsetPanel(session,"analysis_tab",selected="report")
       }
     },error=function(e){
+      session$sendCustomMessage("agent_live_status",list(status="Stopped with an error",done=TRUE,failed=TRUE))
       if(grepl("^Request blocked before sending",conditionMessage(e))) {
         add_chat("assistant",paste("Nothing was sent to the model.",conditionMessage(e),"Cell barcodes, count matrices, per-cell values and R objects are never sent to the model provider."))
         showNotification("Blocked: the request would have sent cell-level data to the model.",type="warning")
@@ -689,6 +732,7 @@ server <- function(input,output,session) {
   output$download_markers <- downloadHandler(function() "BERLIN_markers.csv",function(file){if(is.null(s()$markers)) stop("No markers");write.csv(s()$markers,file,row.names=FALSE)})
   output$download_lr <- downloadHandler(function() "BERLIN_connectivity.csv",function(file){if(is.null(s()$connectivity)) stop("No links");write.csv(s()$connectivity$table,file,row.names=FALSE)})
   annotation_bind(input,output,session,s,busy,manual,run_agent,notify_error,dt)
+  agent_gate_bind(input,output,session,s,busy,manual,run_agent)
   reference_bind(input,output,session,s,busy,manual,run_agent,notify_error,dt)
   output$agent_trace <- renderDT({dt(trace_steps_table(s()$agent,400),15)})
   output$download_trace_csv <- downloadHandler(function() "BERLIN_agent_trace.csv",function(file) write.csv(trace_steps_table(s()$agent),file,row.names=FALSE))

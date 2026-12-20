@@ -1,10 +1,14 @@
 # Put these in your personal ~/.Renviron (usethis::edit_r_environ()), not in this repository. Restart R after editing.
 BERLIN_API_STYLE=responses
 BERLIN_API_BASE=https://api.openai.com/v1
-BERLIN_MODEL=gpt-5-mini
+# Use a model your key can access; the app checks this at startup and suggests alternatives if not.
+BERLIN_MODEL=gpt-6.1-terra
 BERLIN_API_KEY=
 # For a trusted local OpenAI-compatible endpoint only:
 # BERLIN_API_STYLE=chat
 # BERLIN_API_BASE=http://localhost:8000/v1
 # BERLIN_MODEL=your-model
 # BERLIN_ALLOW_NO_KEY=true
+# Optional per-request agent limits (defaults 30 rounds / 60 tool calls; capped at 100 / 200):
+# BERLIN_MAX_ROUNDS=30
+# BERLIN_MAX_CALLS=60

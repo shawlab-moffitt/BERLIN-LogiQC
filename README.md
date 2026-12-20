@@ -46,11 +46,11 @@ installation scripts. Seurat 5.1+ recommended to match the upstream BERLIN packa
 
 No key is needed for manual use. For the agent, put your key in your personal R environment file,
 outside the repository, so it can never be committed: run `usethis::edit_r_environ()` (or edit `~/.Renviron`),
-add `BERLIN_API_KEY=...` and `BERLIN_MODEL=gpt-5-mini`, then restart R. Settings can also be made in the
+add `BERLIN_API_KEY=...` and `BERLIN_MODEL=gpt-6.1-terra`, then restart R. Settings can also be made in the
 session before launch:
 
 ```r
-Sys.setenv(BERLIN_API_STYLE="responses", BERLIN_MODEL="gpt-5-mini")
+Sys.setenv(BERLIN_API_STYLE="responses", BERLIN_MODEL="gpt-6.1-terra")
 # Set BERLIN_API_KEY or OPENAI_API_KEY securely outside the script.
 # OpenAI-compatible endpoint: BERLIN_API_STYLE="chat", BERLIN_API_BASE="https://your-server/v1"
 BERLIN::berlin_agent_app()

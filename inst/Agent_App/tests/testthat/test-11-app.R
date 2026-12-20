@@ -48,3 +48,83 @@ test_that("APP-07 | interface buttons reach plugin tools (QC, playbook) through 
     expect_true(exists("run_playbook_audit",envir=get("registry",envir=environment(run)),inherits=FALSE))
   })
 })
+test_that("APP-08 | live feed: a finished tool becomes a 'done' step with its tab and an inline plot", {
+  s<-fx_run(fx_loaded(),"qc_diagnose",mad_k=3); z<-dispatch(fx_loaded(),"qc_diagnose",list(mad_k=3),"agent")
+  it<-agent_live_item(list(kind="tool_result",tool="qc_diagnose",ok="TRUE",content=json(z$result)),s,list(arguments='{"mad_k":3}'))
+  expect_equal(it$kind,"done"); expect_equal(it$title,"QC diagnostics"); expect_equal(it$tab,"qc")
+  expect_match(it$img,"^data:image/png;base64,"); expect_match(it$detail,"400 cells")
+})
+test_that("APP-09 | live feed: a refused tool is a 'failed' step with the reason and no tab", {
+  z<-dispatch(fx_diagnosed(),"apply_qc_preview",list(preview_id=1L),"agent")
+  it<-agent_live_item(list(kind="tool_result",tool="apply_qc_preview",ok="FALSE",content=json(z$result)),fx_diagnosed(),NULL)
+  expect_equal(it$kind,"failed"); expect_null(it$tab); expect_true(nzchar(it$detail))
+})
+test_that("APP-10 | live feed: reasoning shows as 'thinking'; works after clustering; labels are ASCII-safe", {
+  it<-agent_live_item(list(kind="reasoning",content="Check depth first."),fx_loaded(),NULL); expect_equal(it$kind,"thinking")
+  expect_match(agent_live_state_note(fx_clustered()),"clusters")
+  for(k in ls(registry)) expect_false(grepl("[^ -~]",agent_live_label(k)),info=k)
+})
+test_that("APP-11 | the UI includes the live feed container, its script and the follow-tabs switch", {
+  app<-shiny::shinyAppDir(BERLIN_APP_DIR)
+  res<-app$httpHandler(list(PATH_INFO="/",REQUEST_METHOD="GET",QUERY_STRING="",HTTP_HOST="localhost",rook.input=NULL))
+  h<-if(is.list(res)) paste(res$content,collapse="") else ""
+  if(!nzchar(h)) h<-paste(readLines(file.path(BERLIN_APP_DIR,"app.R")),collapse="\n")
+  expect_match(h,'id="agent-live"',fixed=TRUE); expect_match(h,"agent_live.js",fixed=TRUE); expect_match(h,"live_follow",fixed=TRUE)
+})
+test_that("APP-12 | the demo arrives with confirmed annotation context (no design question needed)", {
+  app<-shiny::shinyAppDir(BERLIN_APP_DIR)
+  shiny::testServer(app,{session$setInputs(demo=1); ctx<-s()$cell_annotation$context
+    expect_true(isTRUE(ctx$confirmed)); expect_equal(ctx$organism,"synthetic"); expect_setequal(ctx$expected,c("T","NK","B","Myeloid"))})
+})
+test_that("APP-13 | QC approval card: one click applies exactly the staged plan; then no card is pending", {
+  app<-shiny::shinyAppDir(BERLIN_APP_DIR)
+  shiny::testServer(app,{
+    session$setInputs(demo=1,gate_continue=FALSE)
+    ns<-fx_run(s(),"qc_diagnose",mad_k=3); ns<-fx_run(ns,"preview_qc_adaptive",mad_k=3,by_group=1,use_mt=0,remove_doublets=0); s(ns)
+    expect_true(gate_qc_pending(s())); keep<-ns$qc_preview$summary$retained
+    session$setInputs(gate_qc_approve=1)
+    expect_equal(s()$stage,"filtered"); expect_equal(ncol(s()$object),keep); expect_false(gate_qc_pending(s()))
+    expect_equal(tail(s()$audit,1)[[1]]$origin,"manual")
+  })
+})
+test_that("APP-14 | identity approval card: approve applies the label as a human review; 'leave unassigned' does not", {
+  app<-shiny::shinyAppDir(BERLIN_APP_DIR)
+  shiny::testServer(app,{
+    session$setInputs(demo=1,gate_continue=FALSE)
+    ns<-ann_configure(fx_clustered(),"human","blood","unselected","Simulated PBMC-like fixture"); ns<-fx_run(ns,"rank_cell_identities")
+    cl<-ns$cell_annotation$ranking$clusters
+    for(x in cl[1:2]) ns<-fx_run(ns,"propose_cell_identity",cluster=x$cluster,candidate_id=x$ranking$candidate_id[1]); s(ns)
+    expect_length(gate_ann_pending(s()),2)
+    session$setInputs(gate_ann=list(cluster=cl[[1]]$cluster,decision="approve"))
+    a<-tail(s()$audit,1)[[1]]; expect_equal(a$tool,"review_cell_identity"); expect_equal(a$status,"OK"); expect_equal(a$origin,"manual")
+    expect_true(any(s()$object$cluster_label==s()$cell_annotation$proposals[[cl[[1]]$cluster]]$cell_type))
+    session$setInputs(gate_ann=list(cluster=cl[[2]]$cluster,decision="unassigned"))
+    expect_length(gate_ann_pending(s()),0)
+    expect_false(any(s()$object$cluster_label==cl[[2]]$ranking$cell_type[1]))
+  })
+})
+test_that("APP-15 | weak or exception proposals never get a one-click approve", {
+  expect_false(gate_ann_one_click(list(eligible=FALSE,requires_exception=FALSE)))
+  expect_false(gate_ann_one_click(list(eligible=TRUE,requires_exception=TRUE)))
+  expect_true(gate_ann_one_click(list(eligible=TRUE,requires_exception=FALSE)))
+})
+test_that("APP-16 | the agent still cannot use the approval tools itself", {
+  for(t in c("apply_qc_preview","review_cell_identity")) expect_false(isTRUE(registry[[t]]$agent_allowed))
+})
+test_that("APP-17 | limits default to 30 rounds / 60 calls, are adjustable, and are capped", {
+  withr::local_envvar(BERLIN_MAX_ROUNDS=NA,BERLIN_MAX_CALLS=NA); c<-agent_config(); expect_equal(c$max_rounds,30L); expect_equal(c$max_calls,60L)
+  withr::local_envvar(BERLIN_MAX_ROUNDS="12",BERLIN_MAX_CALLS="9999"); c<-agent_config(); expect_equal(c$max_rounds,12L); expect_equal(c$max_calls,200L)
+})
+test_that("APP-18 | when the agent pauses at its limit, a Continue card appears and resumes the work", {
+  Sys.setenv(BERLIN_API_KEY="dummy",BERLIN_MAX_ROUNDS="2"); on.exit(Sys.unsetenv(c("BERLIN_API_KEY","BERLIN_MAX_ROUNDS")))
+  app<-shiny::shinyAppDir(BERLIN_APP_DIR)
+  shiny::testServer(app,{
+    i<-0L; env<-environment(get("agent_plan",envir=environment(run_agent)))
+    assign("post_api",function(config,body){i<<-i+1L
+      if(i<=2) list(output=list(fcall("inspect_dataset",'{"detail":1}',paste0("c",i)))) else list(output=list(fmsg("finished")))},envir=env)
+    session$setInputs(demo=1); session$setInputs(consent=TRUE,prompt="go"); session$setInputs(send=1)
+    expect_true(isTRUE(s()$agent$paused)); expect_match(tail(chat(),1)[[1]]$content,"^The agent paused after 2 model rounds")
+    session$setInputs(gate_resume=1)
+    expect_false(isTRUE(s()$agent$paused)); expect_equal(tail(chat(),1)[[1]]$content,"finished")
+  })
+})

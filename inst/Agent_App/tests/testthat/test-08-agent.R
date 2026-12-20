@@ -37,12 +37,12 @@ test_that("AGT-06 | the per-request tool-call limit stops execution", {
   ex<-function(n,a){k<<-k+1L; list(ok=TRUE)}
   api<-mock_responses(rep(list(list(fcall("inspect_dataset",'{"detail":1}'))),10))
   ans<-agent_plan("loop",e$s,mock_cfg(max_calls=3L,max_rounds=10L),execute=ex,api=api)
-  expect_equal(k,3L); expect_match(ans,"tool-call limit")
+  expect_equal(k,3L); expect_match(ans,"paused after 3 tool calls")
 })
 test_that("AGT-07 | the round limit stops an endless model", {
   api<-mock_responses(rep(list(list(fcall("inspect_dataset",'{"detail":1}'))),10))
   ans<-agent_plan("loop",fx_loaded(),mock_cfg(max_rounds=2L,max_calls=50L),execute=function(n,a) list(ok=TRUE),api=api)
-  expect_match(ans,"round limit")
+  expect_match(ans,"paused after 2 model rounds")
 })
 test_that("AGT-08 | the agent cannot apply QC even if the model asks to", {
   e<-new.env(); e$s<-fx_run(fx_diagnosed(),"preview_qc_global",min_features=20,max_features=500,max_mt=20,use_mt=1)

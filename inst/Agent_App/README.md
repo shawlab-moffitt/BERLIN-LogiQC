@@ -55,7 +55,7 @@ The app supports two function-calling API protocols. Put **your own** values in 
 ```dotenv
 BERLIN_API_STYLE=responses
 BERLIN_API_BASE=https://api.openai.com/v1
-BERLIN_MODEL=gpt-5-mini
+BERLIN_MODEL=gpt-6.1-terra
 BERLIN_API_KEY=your_api_key_here
 ```
 
@@ -84,6 +84,14 @@ In the app, expand **API & data-sharing settings**, read the disclosure, check t
 - "Screen connectivity with 15% detection in sender and receiver, then summarize the top candidates."
 - "Rank marker-supported identities and propose a candidate for cluster 0. Ask if the identity could occur given my experimental design. Do not apply labels."
 
+### Approving from the agent panel
+
+Applying a QC plan and approving a cell identity stay human-only: the agent cannot call those tools. When the agent stops at one, an approval card appears in the agent panel: **Approve QC plan** shows the cells kept and removed, and **Cell identities for your review** lists each proposed identity with **Expected: apply label** or **Leave unassigned** (plus **Approve all** when several are eligible). Proposals with weak, conflicting or exception-level evidence are not offered one-click approval and must be reviewed in the Annotation tab. With **Let the agent continue automatically after I approve** ticked (the default), the agent then carries on to the next stage, so "Run through the entire analysis" needs only your approvals. One-click identity approval records the answer "expected in this design"; use the Annotation tab when a more specific answer or note is needed. The simulated demo is loaded with its annotation context already confirmed (synthetic PBMC-like data expecting T, NK, B and myeloid cells), so it does not ask about the experimental design.
+
+### Live activity feed
+
+While the agent works, a **"What the agent is doing"** feed in the agent panel updates step by step: the model's reasoning summaries (when provided), each tool it runs with its key settings and the resulting cell/cluster counts, refused or blocked steps in red, and small plots after QC, PCA, clustering, gene inspection and ligand-receptor steps (click to enlarge). The main view switches to the matching tab as each step finishes; untick **Switch tabs to follow the agent** under the Send button to stay put. The feed is local display only and sends nothing to the model provider. Full plots and tables refresh when the request finishes.
+
 ### Session memory and decision trace
 
 Within a session the agent keeps the full record of its work. Every request's tool calls (with validated arguments), tool results, reasoning summaries and answers are stored in the analysis state (`s$agent`) and replayed to the model on each later request, so it can build on earlier steps and stay consistent with earlier decisions. The current aggregate context is still sent fresh each time and takes precedence over older results.
@@ -94,7 +102,11 @@ Within a session the agent keeps the full record of its work. Every request's to
 - Loading a new dataset keeps the trace but starts fresh model memory. "Start a new dataset" clears both; download the trace first.
 - Failed requests are recorded with their partial steps.
 
-The agent is limited to eight model rounds and twelve registered tool calls per request (calls beyond the limit are recorded as not executed). Requests are synchronous; some analyses will take time, and Shiny progress indications are provided. The analysis state survives failed API requests within the active session. The agent may make mistakes; check the audit log and figures.
+### Connection check and agent limits
+
+When the app starts it checks the API connection with your key (it lists the provider's models; no analysis data is sent). The status line at the top of the agent panel then shows **Connected** in green, or a red message naming the problem: no key, key rejected, model not available to this key (for example a retired model, with suggested alternatives), quota/billing, or provider unreachable. The data-sharing box is ticked automatically only when the check passes; use **Re-check** after fixing settings. Servers without a model list (some vLLM setups) are treated as reachable but unverified.
+
+Each request may use up to 30 model rounds and 60 tool calls by default (set `BERLIN_MAX_ROUNDS` / `BERLIN_MAX_CALLS`; capped at 100 / 200) as a cost and runaway guard. If the agent reaches a limit it pauses rather than stopping: its work is kept and a **Continue** card appears in the agent panel. Calls beyond the limit are recorded as not executed. Requests are synchronous; some analyses will take time, and Shiny progress indications are provided. The analysis state survives failed API requests within the active session. The agent may make mistakes; check the audit log and figures.
 
 ## Data protection: what the model provider can see
 

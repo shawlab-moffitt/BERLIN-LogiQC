@@ -35,3 +35,29 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-sys
 .qc-preview-total strong{font-size:26px;color:#146f76}.qc-preview-total p{margin:5px 0}
 .qc-state-badge{padding:8px;border-radius:6px;font-size:11px;margin:8px 0}.qc-state-badge.pending{background:#fff5df;color:#805b25}.qc-state-badge.approved{background:#e7f4ee;color:#23765e}
 .pb-summary{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pb-stat{background:#eff5f5;border:1px solid #d7e5e4;padding:10px 13px;border-radius:8px;min-width:100px}.pb-stat strong{font-size:20px;display:block}.pb-stat small{text-transform:capitalize;color:#47606b}.pb-stat.flagged{background:#fff0e3;border-color:#ecb993}.pb-stat.unavailable,.pb-stat.not_yet{background:#f3f3f3;border-color:#ddd}.pb-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:7px;margin:13px 0}.pb-step{display:flex;flex-direction:column;background:#f4f7f7;border:1px solid #dce6e8;border-radius:7px;padding:9px;font-size:12px}.pb-step.flagged{border-left:4px solid #c66d41;background:#fff7f0}.pb-step.pending{border-left:4px solid #b1a279}.pb-step.clear{border-left:4px solid #4b9b88}.pb-step small{color:#667b86;margin-top:4px}
+.agent-live{display:none;border:1px solid #cfe3e6;background:#f8fcfc;border-radius:10px;padding:10px 11px;font-size:12px;max-height:46vh;overflow-y:auto}
+.live-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}.live-title{font-weight:700;color:#2e4b59;font-size:12px}
+.live-status{font-size:10.5px;padding:2px 8px;border-radius:10px;white-space:nowrap}.live-status.working{background:#fff5df;color:#85651a;animation:livepulse 1.4s ease-in-out infinite}
+.live-status.finished{background:#e7f4ee;color:#23765e}.live-status.failed{background:#fbe9e9;color:#a33}
+@keyframes livepulse{50%{opacity:.55}}
+.live-list{display:flex;flex-direction:column;gap:6px}.live-item{border-left:3px solid #c9dfe2;padding:4px 0 4px 8px}
+.live-item.done{border-color:#4aa187}.live-item.failed{border-color:#d46a6a}.live-item.thinking{border-color:#b7a6d9}.live-item.note{border-color:#9fb8c6}
+.live-row{display:flex;gap:6px;align-items:baseline}.live-icon{width:14px;text-align:center;font-weight:700;color:#527982}.live-item.done .live-icon{color:#23765e}.live-item.failed .live-icon{color:#a33}
+.live-text{font-weight:600;color:#26404c}.live-detail{color:#5d727b;font-size:11px;margin:2px 0 0 20px;overflow-wrap:anywhere}
+.live-item.thinking .live-detail{font-style:italic}.live-img{display:block;margin:6px 0 2px 20px;max-width:calc(100% - 20px);border:1px solid #e1ebee;border-radius:6px;cursor:zoom-in}
+.live-img.big{position:fixed;z-index:9999;top:6vh;left:50%;transform:translateX(-50%);max-width:88vw;max-height:86vh;margin:0;cursor:zoom-out;box-shadow:0 8px 40px rgba(0,0,0,.35);background:#fff}
+.live-go{display:inline-block;margin:3px 0 0 20px;font-size:10.5px;color:#245d67}
+.live-head{position:sticky;top:-10px;background:#f8fcfc;padding:6px 0;z-index:2}
+.agent-gate{display:flex;flex-direction:column;gap:8px}.gate-card{border:1px solid #e8cf8f;background:#fffaf0;border-radius:10px;padding:11px 12px;font-size:12px}
+.gate-title{font-weight:700;color:#7a5a12;margin-bottom:4px}.gate-main{margin:0 0 4px;color:#3b4b52}.gate-sub{margin:0 0 6px;color:#6b7b82;font-size:11px}
+.gate-warn{margin:2px 0 6px 16px;padding:0;color:#7a6a3a;font-size:11px}.gate-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.gate-btn{font-size:12px;padding:5px 12px}.gate-row{border-top:1px dashed #ecdcb4;padding:6px 0}.gate-row-head{display:flex;justify-content:space-between;gap:6px}
+.gate-tier{font-size:10px;color:#7a6a3a;background:#f6ecd2;border-radius:8px;padding:1px 7px;white-space:nowrap}.gate-yes{border-color:#4aa187;color:#23765e}
+.gate-note{color:#8a6d2a}.agent-gate .checkbox{font-size:11px;margin:0}
+.agent-state.offline{background:#fbe9e9;color:#9b3434}.api-recheck{margin-left:8px;font-size:11px;white-space:nowrap}
+.btn-file{white-space:nowrap;overflow-wrap:normal;word-break:normal}
+.sidebar .shiny-input-container .input-group{display:flex;flex-direction:column;width:100%;gap:4px}
+.sidebar .shiny-input-container .input-group-btn{display:block;width:100%}
+.sidebar .shiny-input-container .input-group-btn .btn-file{width:100%;border-radius:6px}
+.sidebar .shiny-input-container .input-group .form-control{width:100%;border-radius:6px;font-size:11px;overflow-wrap:normal}
+.agent-side details.quick-prompts-box .quick-prompts{margin-top:8px}.agent-side details.quick-prompts-box .prompt-button{font-size:11px}

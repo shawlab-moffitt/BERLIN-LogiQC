@@ -15,7 +15,7 @@ out_dir <- normalizePath(out_dir)
 modules <- c(INP="Input contracts & loading",REG="Tool registry, validation & stage guards",QC="QC diagnostics, previews & human approval",
   PIPE="Analysis pipeline & accuracy on simulated truth",PB="17-stage QC playbook",ANN="Cell-identity ranking & human review",
   BER="Original BERLIN resources (ScType etc.)",REF="Reference-mapping adapters",AGT="Agent tool-calling loop (mock models)",
-  MEM="Session memory & decision trace",RPT="Report & export",APP="Shiny app launch & server wiring",PRIV="Data protection: nothing cell-level or R objects sent to the model")
+  MEM="Session memory, decision trace & API check",RPT="Report & export",APP="Shiny app launch & server wiring",PRIV="Data protection: nothing cell-level or R objects sent to the model")
 
 started <- Sys.time()
 res <- testthat::test_dir(file.path(app_dir,"tests","testthat"),reporter=testthat::ListReporter$new(),stop_on_failure=FALSE,stop_on_warning=FALSE)
@@ -33,6 +33,7 @@ rows <- lapply(res,function(t) {
     seconds=round(as.numeric(t$real),2),message=msg,file=basename(t$file),stringsAsFactors=FALSE)
 })
 df <- do.call(rbind,rows)
+df$module[df$module=="API"] <- "MEM"
 df$order <- match(df$module,names(modules)); df <- df[order(df$order,df$id),]; df$order <- NULL
 write.csv(df,file.path(out_dir,"BERLIN_unit_test_results.csv"),row.names=FALSE)
 

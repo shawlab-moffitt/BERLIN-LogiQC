@@ -61,3 +61,26 @@ test_that("MEM-10 | Chat style records reasoning_content but never sends it back
   expect_true(any(vapply(attr(r,"trace")$steps,function(z) z$kind=="reasoning",TRUE)))
   expect_null(last$messages[[3]]$reasoning_content)
 })
+# API connection check (mocked responses; no network)
+mock_models <- function(code,ids=character()) function(req) httr2::response(status_code=code,headers=list(`Content-Type`="application/json"),
+  body=charToRaw(json(list(data=lapply(ids,function(i) list(id=i))))))
+api_cfg <- function(model="m-ok",key="k") list(style="responses",base="https://api.example.test/v1",key=key,model=model)
+test_that("API-01 | a working key and listed model passes", {
+  r<-httr2::with_mocked_responses(mock_models(200,c("m-ok","x")),api_check(api_cfg())); expect_true(r$ok); expect_match(r$message,"Connected")
+})
+test_that("API-02 | a retired or unlisted model fails and suggests alternatives", {
+  r<-httr2::with_mocked_responses(mock_models(200,c("gpt-6.1-terra")),api_check(api_cfg("gpt-5-mini")))
+  expect_false(r$ok); expect_match(r$message,"gpt-5-mini"); expect_match(r$message,"gpt-6.1-terra")
+})
+test_that("API-03 | a rejected key, quota error and missing key all fail with a specific reason", {
+  expect_match(httr2::with_mocked_responses(mock_models(401),api_check(api_cfg()))$message,"rejected")
+  expect_match(httr2::with_mocked_responses(mock_models(429),api_check(api_cfg()))$message,"quota")
+  expect_false(api_check(api_cfg(key=""))$ok)
+})
+test_that("API-04 | a server without a model list (e.g. vLLM) is treated as reachable", {
+  r<-httr2::with_mocked_responses(function(req) httr2::response(status_code=404),api_check(api_cfg())); expect_true(r$ok); expect_match(r$message,"not verified")
+})
+test_that("API-05 | the check is a GET with no request body", {
+  seen<-NULL; httr2::with_mocked_responses(function(req){seen<<-req; mock_models(200,"m-ok")(req)},api_check(api_cfg()))
+  expect_null(seen$body); expect_match(seen$url,"/models$")
+})

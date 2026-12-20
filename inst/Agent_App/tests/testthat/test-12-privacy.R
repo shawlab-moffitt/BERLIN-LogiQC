@@ -94,11 +94,15 @@ test_that("PRIV-14 | guard holds on a larger dataset (3,200 cells)", {
   ctx<-dispatch(s,"inspect_dataset",list(detail=1),"agent"); expect_true(ctx$result$ok)
   expect_withheld(leak_tool(s,function(s) list(v=unname(s$object$nFeature_RNA))))
 })
-test_that("PRIV-15 | the only network call in the code base is post_api (no other path to a provider)", {
+test_that("PRIV-15 | only post_api() sends data; the only other network call is the key-only api_check()", {
   src<-c("app.R",list.files("R",full.names=TRUE),list.files("plugins",full.names=TRUE))
   hits<-unlist(lapply(src,function(f){l<-readLines(f,warn=FALSE)
     i<-grep("req_perform|download\\.file|url\\(|curl::|httr::|POST\\(|socketConnection",l); if(length(i)) paste0(basename(f),":",i) else NULL}))
-  expect_equal(hits,"agent.R:52")
+  expect_length(hits,2); expect_true(all(grepl("^agent\\.R:",hits)))
+  l<-readLines(file.path("R","agent.R")); i<-as.integer(sub(".*:","",hits))
+  fn_of<-function(k){d<-grep("^[A-Za-z_.]+ <- function",l); sub(" <- function.*","",l[max(d[d<k])])}
+  expect_setequal(vapply(i,fn_of,""),c("post_api","api_check"))
+  body<-paste(deparse(api_check),collapse="\n"); expect_false(grepl("req_body",body),info="api_check must not send a request body")
 })
 test_that("PRIV-16 | the guard cannot be switched off by environment settings", {
   Sys.setenv(BERLIN_DISABLE_GUARD="true",BERLIN_ALLOW_RAW="true",BERLIN_GUARD="off")

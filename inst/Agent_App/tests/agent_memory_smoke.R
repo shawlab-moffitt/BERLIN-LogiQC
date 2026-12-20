@@ -58,7 +58,7 @@ lim<-function(config,body){n<<-n+1L
   ids<-vapply(Filter(function(i) identical(i$type,"function_call_output"),body$input),function(i)i$call_id,"")
   stopifnot(setequal(ids,c("a","b"))); list(output=list(list(type="message",content=list(list(type="output_text",text="ok")))))}
 r<-agent_plan("limit",s2,modifyList(cfg,list(max_calls=1L)),execute=function(n,a) dispatch(s2,n,a,"agent")$result,api=lim,trace=s2$agent)
-tr<-attr(r,"trace"); stopifnot(grepl("tool-call limit",r))
+tr<-attr(r,"trace"); stopifnot(grepl("paused after",r))
 res<-Filter(function(z)z$kind=="tool_result",tr$steps); stopifnot(length(res)==2,grepl("Not executed",res[[2]]$content))
 r2<-agent_plan("after limit",s2,cfg,execute=function(n,a) list(ok=TRUE),api=lim,trace=tr)
 cat("Tool-call limit keeps calls and outputs paired: OK\n")

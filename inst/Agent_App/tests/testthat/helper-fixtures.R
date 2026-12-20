@@ -7,7 +7,7 @@ setwd(BERLIN_APP_DIR)
 # testthat resets the working directory for every file; each file calls use_app_dir() first.
 use_app_dir <- function(env=parent.frame()) withr::local_dir(BERLIN_APP_DIR,.local_envir=env)
 if(!exists("BERLIN_APP_LOADED",envir=globalenv())) {
-  for(f in c("engine","qc","playbook","annotation","reference","berlin_extensions","registry","agent","views",
+  for(f in c("engine","qc","playbook","annotation","reference","berlin_extensions","registry","agent","agent_live","agent_gate","views",
              "qc_views","berlin_views","report")) source(file.path("R",paste0(f,".R")),local=globalenv())
   for(f in sort(list.files("plugins",pattern="\\.R$",full.names=TRUE))) source(f,local=globalenv())
   assign("BERLIN_APP_LOADED",TRUE,envir=globalenv())
