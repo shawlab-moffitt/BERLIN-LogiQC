@@ -1,0 +1,8 @@
+.Renviron
+.Rhistory
+.RData
+.Rproj.user/
+*.rds
+*.h5
+*.csv
+*.tsv

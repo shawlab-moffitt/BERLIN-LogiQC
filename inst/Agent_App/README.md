@@ -23,15 +23,15 @@ Install the optional SingleR/scGate dependencies separately: `Rscript install_re
 
 ## Quick start
 
-Use R 4.3+ (recommend a recent R release compatible with Seurat 5), a normal R package installation environment, and the extracted project directory.
+Use R 4.3+ with Seurat 5 (tested on R 4.4 with Seurat 5.1–5.5) and a normal R package installation environment.
 
 ```r
-setwd("/path/to/BERLIN")
+setwd("/path/to/BERLIN-LogiQC/inst/Agent_App")
 source("install.R")
 shiny::runApp(".", launch.browser = TRUE)
 ```
 
-Alternatively, on a terminal from the extracted BERLIN directory:
+Alternatively, on a terminal from `inst/Agent_App`:
 
 ```bash
 Rscript install.R
@@ -48,7 +48,7 @@ The basic workflow and local mapping adapters do not need an LLM API key. Manual
 
 ## Configure the agent
 
-The app supports two function-calling API protocols. Copy `.Renviron.example` to `.Renviron` in this directory and fill in **your own** values. Restart the R session after editing it. The example file contains no secrets.
+The app supports two function-calling API protocols. Put **your own** values in your personal R environment file, outside the repository: run `usethis::edit_r_environ()` (or edit `~/.Renviron`), add the variables below, and restart R. `.Renviron.example` lists them and contains no secrets. (R reads a `.Renviron` in this folder only if R is started here, and a key file inside the repository risks being committed; `.gitignore` excludes it.)
 
 ### OpenAI Responses API (default)
 
@@ -175,7 +175,9 @@ LLM function calls ──┘               │              │
 - **R/views.R** — QC, PCA, UMAP, group composition, expression and ligand–receptor plots.
 - **R/report.R** — standalone HTML report including plots, methods, quantitative results, audit and environment.
 - **plugins/ligand_receptor.R** — working extension demonstrating registration.
-- **tests/smoke.R** — synthetic workflow + mock API tests, input validation and invalidation checks.
+- **R/ui_helpers.R** — shared Shiny UI helpers (sourced first).
+- **tests/run_unit_tests.R**, **tests/testthat/** — the 130-test unit suite and its HTML/CSV/JUnit report.
+- **tests/*_smoke.R** — earlier end-to-end smoke scripts (synthetic workflow, QC, playbook, annotation, reference, BERLIN extensions, agent memory).
 
 States: empty → loaded → filtered → normalized → embedded → clustered. A repeat upstream step clears downstream evidence and any stored model interpretation; human-reviewed annotation retains graph cluster identity. QC diagnostics and previews always evaluate the original input; only an explicitly approved cached plan changes the active dataset. Reconfiguring QC clears diagnostics/preview/doublet/post-cluster review while retaining provenance of the previously applied filter.
 
@@ -207,7 +209,7 @@ The included pilot intentionally ranks matched ligand/receptor pairs by the prod
 
 ## Data governance and limitations
 
-- The app sends the user's prompt, recent conversation, aggregate QC (including pseudonymous capture-level distributions, flags, thresholds, marker-panel percentages and retention; no group mapping), cluster counts, up to eight marker genes per cluster, selected gene aggregate expression and up to twelve connectivity rows to the configured API after opt-in. It does not deliberately send uploaded matrices, filenames, barcodes, metadata tables or raw clinical information. Do not type sensitive identifiers into the agent. Aggregate data can still be sensitive; use only an institutionally approved model endpoint for regulated or confidential research.
+- The app sends the user's prompt, the session's earlier agent steps, aggregate QC (including pseudonymous capture-level distributions, flags, thresholds, marker-panel percentages and retention; no group mapping), cluster counts, up to eight marker genes per cluster, selected gene aggregate expression and up to twelve connectivity rows to the configured API after opt-in. Count matrices, R objects, per-cell values and barcodes are blocked in code by the outbound guard (see Data protection); filenames, metadata tables and raw clinical information are not sent. Do not type sensitive identifiers into the agent. Aggregate data can still be sensitive; use only an institutionally approved model endpoint for regulated or confidential research.
 - API credentials stay in server environment; the app does not write them to disk or reports. The external API might retain data; review provider policies and institutional agreements.
 - Cell-level Wilcoxon cluster markers are exploratory. Do not use them as independent-replicate condition-level DE. Cell type labels and AI reports require domain review. The software is not diagnostic.
 - The software has optional scDblFinder scoring and exploratory technical proxy flags, but does not implement ambient RNA estimation/correction, cell calling, batch integration, donor-aware model, cell-cycle correction, or production-grade authentication/authorization. Use a preprocessing pipeline or add tools appropriately.
@@ -216,9 +218,9 @@ The included pilot intentionally ranks matched ligand/receptor pairs by the prod
 
 ## Validation
 
-Run `Rscript tests/smoke.R` and `Rscript tests/qc_smoke.R and Rscript tests/playbook_smoke.R` from the BERLIN_QC directory. It exercises the simulator, core analysis, report, plugin, invalid arguments and stage guards, invalidation, and both API tool-calling protocols with mocked API responses. No API key is required. Then perform an optional live agent test with a provider supporting tools, using the simulator.
+From this directory run `Rscript tests/run_unit_tests.R` (see Unit test suite above). No API key is required. The smoke scripts can also be run individually, for example `Rscript tests/smoke.R`. Then perform an optional live agent test with a provider supporting tools, using the simulated demo.
 
-The source was statically checked in the delivery environment, which did not provide R/Seurat. Live execution, plots, dependency installation, smoke tests (including QC and mock API tests), scDblFinder, and API connectivity have not been verified there. This is a starting prototype, not a validated production release.
+Verified on R 4.4.3 / Seurat 5.5.1 (Linux): the app launches, all 130 unit tests and the 7 smoke scripts pass (reference tests needing SingleR, scGate or Azimuth skip when those are absent), and the simulated demo is recovered exactly. Not yet verified: a live OpenAI or vLLM call, scDblFinder and Azimuth runs, and real (non-simulated) datasets. This is a research prototype, not a validated production release.
 
 ## Technical references
 

@@ -40,3 +40,11 @@ test_that("APP-06 | a blocked request tells the user nothing was sent (not a gen
     session$setInputs(consent=TRUE,prompt=paste("what is wrong with",bc)); session$setInputs(send=1)
     expect_false(called); expect_match(tail(chat(),1)[[1]]$content,"Nothing was sent to the model")})
 })
+test_that("APP-07 | interface buttons reach plugin tools (QC, playbook) through the same registry", {
+  app<-shiny::shinyAppDir(BERLIN_APP_DIR)
+  shiny::testServer(app,{
+    session$setInputs(demo=1); session$setInputs(pb_run=1)
+    a<-tail(s()$audit,1)[[1]]; expect_equal(a$tool,"run_playbook_audit"); expect_equal(a$status,"OK")
+    expect_true(exists("run_playbook_audit",envir=get("registry",envir=environment(run)),inherits=FALSE))
+  })
+})
