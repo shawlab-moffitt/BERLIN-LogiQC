@@ -1,4 +1,4 @@
-# BERLIN agent-assisted integration (development build)
+# BERLIN-LogiQC: agent-assisted single-cell QC and annotation (development build)
 
 This update extends **shawlab-moffitt/BERLIN — Basic Exploration of Single-Cell RNAseq Data and Lineages**.
 The original source baseline was BERLIN main, commit `f06896b7cc0545906d42874b89d4a760e90945fc`.
@@ -7,15 +7,21 @@ for the new launcher, development version, added dependency declarations and REA
 
 ## Installation
 
-From the extracted bundle, either launch a standalone workbench or integrate into an existing clone.
+Clone this repository, then either launch the standalone workbench or integrate it into a BERLIN clone.
+
+```sh
+git clone https://github.com/shawlab-moffitt/BERLIN-LogiQC.git
+```
 
 Standalone (no need to install the full original package for the core workbench):
 
 ```r
-setwd("BERLIN_Agent_Update/inst/Agent_App") # adjust to your extraction path
-source("install.R")
+setwd("BERLIN-LogiQC/inst/Agent_App")   # adjust to your clone path
+source("install.R")                      # installs only missing required packages
 shiny::runApp(".")
 ```
+
+Check your setup first with `Rscript tests/run_unit_tests.R` from `inst/Agent_App` (about one minute, no API key needed); it should report 0 failures.
 
 The original large BERLIN human/mouse gene-set libraries require an installed BERLIN package.
 All bundled original ScType tissue signatures and scGate signature data are present locally.
@@ -24,7 +30,7 @@ Package integration (recommended for Shaw Lab):
 
 ```sh
 git clone https://github.com/shawlab-moffitt/BERLIN.git
-Rscript BERLIN_Agent_Update/integrate_berlin_agent.R ./BERLIN
+Rscript BERLIN-LogiQC/integrate_berlin_agent.R ./BERLIN
 cd BERLIN
 Rscript -e 'remotes::install_local(".", dependencies=TRUE, upgrade="never")'
 Rscript -e 'BERLIN::berlin_agent_app()'
@@ -38,8 +44,10 @@ installation scripts. Seurat 5.1+ recommended to match the upstream BERLIN packa
 
 ## API
 
-No key is needed for manual use. Configure server environment variables before R startup,
-or set them inside the R session before launch. Example:
+No key is needed for manual use. For the agent, put your key in your personal R environment file,
+outside the repository, so it can never be committed: run `usethis::edit_r_environ()` (or edit `~/.Renviron`),
+add `BERLIN_API_KEY=...` and `BERLIN_MODEL=gpt-5-mini`, then restart R. Settings can also be made in the
+session before launch:
 
 ```r
 Sys.setenv(BERLIN_API_STYLE="responses", BERLIN_MODEL="gpt-5-mini")
@@ -48,11 +56,14 @@ Sys.setenv(BERLIN_API_STYLE="responses", BERLIN_MODEL="gpt-5-mini")
 BERLIN::berlin_agent_app()
 ```
 
-See .Renviron.example (no secret included). Older CELLPILOT_ API variables still work as fallback.
+See `inst/Agent_App/.Renviron.example` (no secret included). Older CELLPILOT_ API variables still work as fallback.
 A researcher must consent to send bounded aggregate QC, query descriptions, gene/marker/gene-set names,
-context, cluster and method summaries. Raw UMI matrices, cell IDs and local filenames are not intended to
-leave R. Do not enter patient identifiers in context, labels or gene-set/model names. Public reference
-downloads are separately authorized. Prefer local inference for restricted data.
+context, cluster and method summaries. **Raw count matrices, Seurat/R objects, per-cell values and cell
+barcodes are never sent to OpenAI or a vLLM server:** an outbound guard checks every tool result and every
+request before it leaves R, withholds or blocks anything cell-level, records why, fails closed, and cannot be
+switched off (see "Data protection" in `inst/Agent_App/README.md`). Do not enter patient identifiers in
+context, labels or gene-set/model names. Public reference downloads are separately authorized. Prefer local
+inference for restricted data.
 
 ## Feature crosswalk
 
@@ -85,15 +96,28 @@ Agent discovery: `list_berlin_resources`, `list_berlin_gene_sets`,
 The user must review every proposed identity in Annotation: **Would this cell type occur in this
 experimental design?** Manual approvals are not agent-callable.
 
+## Agent session memory
+
+Within a session the agent keeps a complete decision trace: every request, reasoning summary (when the model
+provides one), tool call with arguments, tool result and answer. Earlier steps are replayed to the model on
+later requests so it stays consistent with earlier decisions; the current analysis state is always sent fresh
+and takes precedence. The trace is shown under History → Agent decision trace, downloadable as CSV/JSON, and
+included in the HTML report. It ends with the session unless downloaded.
+
 ## Validation and limitations
 
-The bundled R smoke tests include synthetic counts, actual reference mapping where dependencies exist,
-49 registered tools (46 callable by the agent), raw-count preservation, annotation review guards, marker resources, local export,
-and multi-capture import. Run `Rscript tests/berlin_smoke.R` and the existing tests within the app directory.
-The authoring environment did not have R or Rscript; package installation, R parsing, Shiny launch,
-dependency compatibility and numerical execution could not be tested here. Perform these before
-production or publication. Optional packages and public atlas downloads must be tested in the target
-environment. The package has not been pushed to GitHub.
+`inst/Agent_App/tests/run_unit_tests.R` runs 130 offline, deterministic unit tests (testthat) in 13 modules:
+input contracts, tool registry and validation, QC and human approval, the analysis pipeline, the 17-stage
+playbook, cell-identity review, BERLIN resources, reference adapters, the agent tool loop (scripted mock models
+for both API styles), session memory, report/export, the Shiny app, and data protection. Accuracy is checked
+against the simulated data's known truth (for example, clustering recovers the four simulated populations
+exactly). It writes an HTML report, CSV and JUnit XML. The older `tests/*_smoke.R` scripts also remain.
+
+Verified on R 4.4.3 with Seurat 5.5.1 (Linux): all tests pass; the three reference tests that need SingleR/celldex,
+scGate or Azimuth are skipped when those optional packages are absent. Tests use simulated data and mock models:
+they show the code works as designed, not how it performs on real tissue or with a live model. Run the suite
+in your own environment, and test optional packages, public atlas downloads and a live API call there before
+production or publication.
 
 Raw droplets/FASTQ reprocessing, ambient correction, integrated batch corrections, donor-level
 pseudobulk DE, composition, trajectory and multimodal inference remain QC-led recommendations
