@@ -1,0 +1,3555 @@
+{
+  "version": "1.0.0",
+  "description": "Compact marker hypotheses for context-guided annotation of human and mouse research data. Case-insensitive exact symbol match, not a validated classifier or reference atlas. Tissue hints are review clues, never exclusions. Some panels have species-specific differences and require verification.",
+  "references": [
+    "https://www.sc-best-practices.org/cellular-structure/annotation/",
+    "https://academic.oup.com/nar/article/51/D1/D870/6775381",
+    "https://satijalab.org/seurat/reference/findallmarkers"
+  ],
+  "lineage_markers": {
+    "T": [
+      "CD3D",
+      "CD3E",
+      "TRAC",
+      "CD3G"
+    ],
+    "B": [
+      "CD79A",
+      "CD79B",
+      "MS4A1",
+      "CD19"
+    ],
+    "Myeloid": [
+      "LST1",
+      "TYROBP",
+      "FCER1G",
+      "LYZ",
+      "LYZ2"
+    ],
+    "Epithelial": [
+      "EPCAM",
+      "KRT8",
+      "KRT18",
+      "KRT19"
+    ],
+    "Endothelial": [
+      "PECAM1",
+      "VWF",
+      "KDR",
+      "CLDN5"
+    ],
+    "NK": [
+      "NCR1",
+      "KLRD1",
+      "KLRK1"
+    ],
+    "Stromal": [
+      "COL1A1",
+      "COL1A2",
+      "DCN",
+      "LUM"
+    ],
+    "Neural": [
+      "SNAP25",
+      "SYT1",
+      "RBFOX3"
+    ],
+    "Erythroid": [
+      "ALAS2",
+      "GYPA",
+      "KLF1"
+    ],
+    "Megakaryocyte": [
+      "PF4",
+      "ITGA2B",
+      "GP9"
+    ],
+    "HSPC": [
+      "KIT",
+      "CD34",
+      "HLF"
+    ]
+  },
+  "panels": [
+    {
+      "id": "t_cell",
+      "label": "T cell",
+      "lineage": "T",
+      "species_panels": {
+        "human": {
+          "core": [
+            "CD3D",
+            "CD3E",
+            "TRAC",
+            "CD3G"
+          ],
+          "support": [
+            "CD2",
+            "LCK",
+            "LAT",
+            "TRBC1",
+            "TRBC2"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "CD3D",
+            "CD3E",
+            "TRAC",
+            "CD3G"
+          ],
+          "support": [
+            "CD2",
+            "LCK",
+            "LAT",
+            "TRBC1",
+            "TRBC2"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "B",
+        "Myeloid",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "marrow",
+        "lymphoid",
+        "tumor",
+        "tissue"
+      ],
+      "caution": "Broad T lineage; CD2 alone is not T-specific."
+    },
+    {
+      "id": "cd4_t",
+      "label": "CD4 T cell",
+      "lineage": "T",
+      "species_panels": {
+        "human": {
+          "core": [
+            "CD4",
+            "IL7R",
+            "MAL"
+          ],
+          "support": [
+            "LTB",
+            "LCK",
+            "CD40LG",
+            "CCR7"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "CD4",
+              "IL7R"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "CD4",
+            "IL7R",
+            "MAL"
+          ],
+          "support": [
+            "LTB",
+            "LCK",
+            "CD40LG",
+            "CCR7"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "CD4",
+              "IL7R"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "B",
+        "Myeloid",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "lymphoid",
+        "tumor",
+        "tissue"
+      ],
+      "caution": "CD4/IL7R detection is imperfect; cannot distinguish every helper subset from RNA."
+    },
+    {
+      "id": "cd8_t",
+      "label": "CD8 T cell",
+      "lineage": "T",
+      "species_panels": {
+        "human": {
+          "core": [
+            "CD8A",
+            "CD8B"
+          ],
+          "support": [
+            "CCL5",
+            "LCK",
+            "CD3D",
+            "CD3E",
+            "TRAC"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "CD8A",
+              "CD8B"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "CD8A",
+            "CD8B"
+          ],
+          "support": [
+            "CCL5",
+            "LCK",
+            "CD3D",
+            "CD3E",
+            "TRAC"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "CD8A",
+              "CD8B"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "B",
+        "Myeloid",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "lymphoid",
+        "tumor",
+        "tissue"
+      ],
+      "caution": "CD8A can occur in NK or DC; require T-lineage anchors."
+    },
+    {
+      "id": "naive_cd4_t",
+      "label": "Naive-like CD4 T cell",
+      "lineage": "T",
+      "species_panels": {
+        "human": {
+          "core": [
+            "CCR7",
+            "SELL",
+            "TCF7",
+            "LEF1",
+            "IL7R"
+          ],
+          "support": [
+            "LTB",
+            "MAL",
+            "KLF2"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "CD4",
+              "IL7R"
+            ],
+            [
+              "CCR7",
+              "SELL",
+              "TCF7",
+              "LEF1"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "CCR7",
+            "SELL",
+            "TCF7",
+            "LEF1",
+            "IL7R"
+          ],
+          "support": [
+            "LTB",
+            "MAL",
+            "KLF2"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "CD4",
+              "IL7R"
+            ],
+            [
+              "CCR7",
+              "SELL",
+              "TCF7",
+              "LEF1"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "B",
+        "Myeloid",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "lymphoid"
+      ],
+      "caution": "Naive-like transcriptional state is not proof of antigen inexperience; central memory can overlap."
+    },
+    {
+      "id": "naive_cd8_t",
+      "label": "Naive-like CD8 T cell",
+      "lineage": "T",
+      "species_panels": {
+        "human": {
+          "core": [
+            "CCR7",
+            "SELL",
+            "TCF7",
+            "LEF1",
+            "KLF2"
+          ],
+          "support": [
+            "IL7R",
+            "LTB",
+            "MAL"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "CD8A",
+              "CD8B"
+            ],
+            [
+              "CCR7",
+              "SELL",
+              "TCF7",
+              "LEF1"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "CCR7",
+            "SELL",
+            "TCF7",
+            "LEF1",
+            "KLF2"
+          ],
+          "support": [
+            "IL7R",
+            "LTB",
+            "MAL"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "CD8A",
+              "CD8B"
+            ],
+            [
+              "CCR7",
+              "SELL",
+              "TCF7",
+              "LEF1"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "B",
+        "Myeloid",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "lymphoid"
+      ],
+      "caution": "Naive-like and central-memory programs overlap; protein phenotyping or tracking required."
+    },
+    {
+      "id": "cytotoxic_cd8_t",
+      "label": "Cytotoxic-like CD8 T cell",
+      "lineage": "T",
+      "species_panels": {
+        "human": {
+          "core": [
+            "PRF1",
+            "GZMB",
+            "NKG7",
+            "CCL5",
+            "GZMH"
+          ],
+          "support": [
+            "IFNG",
+            "GZMA",
+            "CTSW"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "CD8A",
+              "CD8B"
+            ],
+            [
+              "PRF1",
+              "GZMB",
+              "NKG7"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "PRF1",
+            "GZMB",
+            "NKG7",
+            "CCL5",
+            "GZMH"
+          ],
+          "support": [
+            "IFNG",
+            "GZMA",
+            "CTSW"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "CD8A",
+              "CD8B"
+            ],
+            [
+              "PRF1",
+              "GZMB",
+              "NKG7"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "B",
+        "Myeloid",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "tumor",
+        "lymphoid",
+        "tissue"
+      ],
+      "caution": "Separate T lineage from cytotoxic state; NK cells share cytotoxic genes."
+    },
+    {
+      "id": "treg",
+      "label": "Regulatory T cell–like",
+      "lineage": "T",
+      "species_panels": {
+        "human": {
+          "core": [
+            "FOXP3",
+            "IL2RA",
+            "CTLA4",
+            "IKZF2"
+          ],
+          "support": [
+            "TIGIT",
+            "TNFRSF18",
+            "LRRC32"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "FOXP3",
+              "IL2RA",
+              "CTLA4"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "FOXP3",
+            "IL2RA",
+            "CTLA4",
+            "IKZF2"
+          ],
+          "support": [
+            "TIGIT",
+            "TNFRSF18",
+            "LRRC32"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "FOXP3",
+              "IL2RA",
+              "CTLA4"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "B",
+        "Myeloid",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "tumor",
+        "lymphoid",
+        "tissue"
+      ],
+      "caution": "Activated conventional T cells may express FOXP3/IL2RA; suppressive function unproven."
+    },
+    {
+      "id": "tfh",
+      "label": "T follicular helper–like cell",
+      "lineage": "T",
+      "species_panels": {
+        "human": {
+          "core": [
+            "CXCR5",
+            "BCL6",
+            "ICOS",
+            "PDCD1"
+          ],
+          "support": [
+            "IL21",
+            "TOX2",
+            "CD40LG"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "CXCR5",
+              "BCL6",
+              "ICOS"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "CXCR5",
+            "BCL6",
+            "ICOS",
+            "PDCD1"
+          ],
+          "support": [
+            "IL21",
+            "TOX2",
+            "CD40LG"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "CXCR5",
+              "BCL6",
+              "ICOS"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "B",
+        "Myeloid",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "lymphoid",
+        "tumor"
+      ],
+      "caution": "Tfh-like activation requires follicular context and confirmatory phenotype."
+    },
+    {
+      "id": "th1_like",
+      "label": "Th1-like CD4 T cell",
+      "lineage": "T",
+      "species_panels": {
+        "human": {
+          "core": [
+            "TBX21",
+            "CXCR3",
+            "IFNG"
+          ],
+          "support": [
+            "IL12RB2",
+            "STAT4"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "CD4",
+              "IL7R"
+            ],
+            [
+              "TBX21",
+              "CXCR3",
+              "IFNG"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "TBX21",
+            "CXCR3",
+            "IFNG"
+          ],
+          "support": [
+            "IL12RB2",
+            "STAT4"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "CD4",
+              "IL7R"
+            ],
+            [
+              "TBX21",
+              "CXCR3",
+              "IFNG"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "B",
+        "Myeloid",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "tumor",
+        "lymphoid",
+        "tissue"
+      ],
+      "caution": "Type-1 activation program is shared with CD8 and NK cells."
+    },
+    {
+      "id": "th2_like",
+      "label": "Th2-like CD4 T cell",
+      "lineage": "T",
+      "species_panels": {
+        "human": {
+          "core": [
+            "GATA3",
+            "IL4",
+            "IL5",
+            "IL13"
+          ],
+          "support": [
+            "CCR4",
+            "PTGDR2"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "CD4",
+              "IL7R"
+            ],
+            [
+              "GATA3",
+              "IL4",
+              "IL5",
+              "IL13"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "GATA3",
+            "IL4",
+            "IL5",
+            "IL13"
+          ],
+          "support": [
+            "CCR4"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "CD4",
+              "IL7R"
+            ],
+            [
+              "GATA3",
+              "IL4",
+              "IL5",
+              "IL13"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "B",
+        "Myeloid",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "lymphoid",
+        "tissue"
+      ],
+      "caution": "Cytokine genes are sparse; GATA3 alone cannot identify Th2."
+    },
+    {
+      "id": "th17_like",
+      "label": "Th17-like CD4 T cell",
+      "lineage": "T",
+      "species_panels": {
+        "human": {
+          "core": [
+            "RORC",
+            "IL17A",
+            "IL17F",
+            "CCR6"
+          ],
+          "support": [
+            "IL23R",
+            "CCL20",
+            "KLRB1"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "CD4",
+              "IL7R"
+            ],
+            [
+              "RORC",
+              "IL17A",
+              "IL17F",
+              "CCR6"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "RORC",
+            "IL17A",
+            "IL17F",
+            "CCR6"
+          ],
+          "support": [
+            "IL23R",
+            "CCL20",
+            "KLRB1"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E",
+              "TRAC"
+            ],
+            [
+              "CD4",
+              "IL7R"
+            ],
+            [
+              "RORC",
+              "IL17A",
+              "IL17F",
+              "CCR6"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "B",
+        "Myeloid",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "lymphoid",
+        "tissue",
+        "tumor"
+      ],
+      "caution": "CCR6/RORC shared with other lymphocytes; functional cytokine validation needed."
+    },
+    {
+      "id": "gd_t",
+      "label": "Gamma-delta T cell–like",
+      "lineage": "T",
+      "species_panels": {
+        "human": {
+          "core": [
+            "TRDC",
+            "TRGC1",
+            "TRGC2"
+          ],
+          "support": [
+            "CD3D",
+            "CD3E",
+            "NKG7"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E"
+            ],
+            [
+              "TRDC",
+              "TRGC1",
+              "TRGC2"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "TRDC",
+            "TRGC1",
+            "TRGC2"
+          ],
+          "support": [
+            "CD3D",
+            "CD3E",
+            "NKG7"
+          ],
+          "anchors": [
+            [
+              "CD3D",
+              "CD3E"
+            ],
+            [
+              "TRDC",
+              "TRGC1",
+              "TRGC2"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "B",
+        "Myeloid",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "lymphoid",
+        "tumor",
+        "tissue"
+      ],
+      "caution": "Confirm gamma-delta TCR, preferably VDJ or flow cytometry."
+    },
+    {
+      "id": "nk",
+      "label": "NK cell",
+      "lineage": "NK",
+      "species_panels": {
+        "human": {
+          "core": [
+            "KLRD1",
+            "NCR1",
+            "NKG7",
+            "KLRK1"
+          ],
+          "support": [
+            "PRF1",
+            "GNLY",
+            "XCL1",
+            "GZMB",
+            "FCGR3A"
+          ],
+          "anchors": [
+            [
+              "KLRD1",
+              "NCR1",
+              "KLRK1"
+            ],
+            [
+              "NKG7",
+              "PRF1",
+              "GNLY"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "KLRD1",
+            "NCR1",
+            "NKG7",
+            "KLRK1"
+          ],
+          "support": [
+            "PRF1",
+            "XCL1",
+            "GZMB"
+          ],
+          "anchors": [
+            [
+              "KLRD1",
+              "NCR1",
+              "KLRK1"
+            ],
+            [
+              "NKG7",
+              "PRF1"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "marrow",
+        "lymphoid",
+        "tumor",
+        "tissue"
+      ],
+      "caution": "Cytotoxic T cells share NKG7 and PRF1; T-lineage evidence requires review."
+    },
+    {
+      "id": "ilc",
+      "label": "Innate lymphoid cell–like",
+      "lineage": "NK",
+      "species_panels": {
+        "human": {
+          "core": [
+            "IL7R",
+            "KIT",
+            "RORA",
+            "ID2"
+          ],
+          "support": [
+            "KLRB1",
+            "AREG",
+            "IL1RL1"
+          ],
+          "anchors": [
+            [
+              "IL7R",
+              "KIT"
+            ],
+            [
+              "RORA",
+              "ID2"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "IL7R",
+            "KIT",
+            "RORA",
+            "ID2"
+          ],
+          "support": [
+            "KLRB1",
+            "AREG",
+            "IL1RL1"
+          ],
+          "anchors": [
+            [
+              "IL7R",
+              "KIT"
+            ],
+            [
+              "RORA",
+              "ID2"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Myeloid"
+      ],
+      "tissue_hints": [
+        "lymphoid",
+        "tissue",
+        "tumor"
+      ],
+      "caution": "Broad ILC hypothesis only; need absence of strong T/B lineage and tissue-specific validation."
+    },
+    {
+      "id": "b_cell",
+      "label": "B cell",
+      "lineage": "B",
+      "species_panels": {
+        "human": {
+          "core": [
+            "MS4A1",
+            "CD79A",
+            "CD79B",
+            "CD19",
+            "CD22"
+          ],
+          "support": [
+            "CD74",
+            "CD37",
+            "BANK1"
+          ],
+          "anchors": [
+            [
+              "MS4A1",
+              "CD79A",
+              "CD79B",
+              "CD19"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "MS4A1",
+            "CD79A",
+            "CD79B",
+            "CD19",
+            "CD22"
+          ],
+          "support": [
+            "CD74",
+            "CD37",
+            "BANK1"
+          ],
+          "anchors": [
+            [
+              "MS4A1",
+              "CD79A",
+              "CD79B",
+              "CD19"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "Myeloid",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "marrow",
+        "lymphoid",
+        "tumor",
+        "tissue"
+      ],
+      "caution": "Antigen-presentation genes alone are not B-specific."
+    },
+    {
+      "id": "naive_b",
+      "label": "Naive-like B cell",
+      "lineage": "B",
+      "species_panels": {
+        "human": {
+          "core": [
+            "TCL1A",
+            "IGHD",
+            "FCMR",
+            "FCER2"
+          ],
+          "support": [
+            "MS4A1",
+            "CD19",
+            "CD79A",
+            "IGHM"
+          ],
+          "anchors": [
+            [
+              "MS4A1",
+              "CD79A",
+              "CD19"
+            ],
+            [
+              "TCL1A",
+              "IGHD",
+              "FCMR",
+              "FCER2"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "TCL1A",
+            "IGHD",
+            "FCMR",
+            "FCER2"
+          ],
+          "support": [
+            "MS4A1",
+            "CD19",
+            "CD79A",
+            "IGHM"
+          ],
+          "anchors": [
+            [
+              "MS4A1",
+              "CD79A",
+              "CD19"
+            ],
+            [
+              "TCL1A",
+              "IGHD",
+              "FCMR",
+              "FCER2"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "Myeloid",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "marrow",
+        "lymphoid"
+      ],
+      "caution": "B-cell differentiation state needs matched species and tissue; immunoglobulin alone can be ambient."
+    },
+    {
+      "id": "plasma",
+      "label": "Antibody-secreting cell–like",
+      "lineage": "B",
+      "species_panels": {
+        "human": {
+          "core": [
+            "MZB1",
+            "JCHAIN",
+            "SDC1",
+            "PRDM1",
+            "XBP1"
+          ],
+          "support": [
+            "DERL3",
+            "SEC11C",
+            "IGKC"
+          ],
+          "anchors": [
+            [
+              "MZB1",
+              "JCHAIN",
+              "PRDM1",
+              "XBP1"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "MZB1",
+            "JCHAIN",
+            "SDC1",
+            "PRDM1",
+            "XBP1"
+          ],
+          "support": [
+            "DERL3",
+            "SEC11C",
+            "IGKC"
+          ],
+          "anchors": [
+            [
+              "MZB1",
+              "JCHAIN",
+              "PRDM1",
+              "XBP1"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "Myeloid",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "marrow",
+        "lymphoid",
+        "tumor",
+        "tissue"
+      ],
+      "caution": "Immunoglobulin transcripts may be ambient; use secretory plasma-cell program."
+    },
+    {
+      "id": "myeloid",
+      "label": "Myeloid cell",
+      "lineage": "Myeloid",
+      "species_panels": {
+        "human": {
+          "core": [
+            "LST1",
+            "TYROBP",
+            "FCER1G",
+            "CTSS",
+            "AIF1"
+          ],
+          "support": [
+            "LYZ",
+            "SPI1",
+            "CST3"
+          ],
+          "anchors": [
+            [
+              "LST1",
+              "TYROBP",
+              "FCER1G",
+              "CTSS"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "LST1",
+            "TYROBP",
+            "FCER1G",
+            "CTSS",
+            "AIF1"
+          ],
+          "support": [
+            "LYZ",
+            "LYZ2",
+            "SPI1",
+            "CST3"
+          ],
+          "anchors": [
+            [
+              "LST1",
+              "TYROBP",
+              "FCER1G",
+              "CTSS"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "marrow",
+        "lymphoid",
+        "tumor",
+        "tissue"
+      ],
+      "caution": "Broad myeloid lineage; overlapping monocyte/DC/macrophage programs."
+    },
+    {
+      "id": "classical_mono",
+      "label": "Classical/inflammatory monocyte–like",
+      "lineage": "Myeloid",
+      "species_panels": {
+        "human": {
+          "core": [
+            "CD14",
+            "S100A8",
+            "S100A9",
+            "CCR2"
+          ],
+          "support": [
+            "LYZ",
+            "LST1",
+            "FCN1",
+            "VCAN"
+          ],
+          "anchors": [
+            [
+              "LST1",
+              "TYROBP",
+              "FCER1G"
+            ],
+            [
+              "CD14",
+              "S100A8",
+              "CCR2"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "CD14",
+            "S100A8",
+            "S100A9",
+            "CCR2",
+            "LY6C2"
+          ],
+          "support": [
+            "LYZ",
+            "LYZ2",
+            "LST1",
+            "VCAN"
+          ],
+          "anchors": [
+            [
+              "LST1",
+              "TYROBP",
+              "FCER1G"
+            ],
+            [
+              "CD14",
+              "S100A8",
+              "CCR2",
+              "LY6C2"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "marrow",
+        "tumor",
+        "tissue"
+      ],
+      "caution": "S100A8/A9 also abundant in neutrophils; verify full lineage program."
+    },
+    {
+      "id": "nonclassical_mono",
+      "label": "Nonclassical monocyte–like",
+      "lineage": "Myeloid",
+      "species_panels": {
+        "human": {
+          "core": [
+            "FCGR3A",
+            "FCGR3",
+            "NR4A1",
+            "MS4A7",
+            "LST1"
+          ],
+          "support": [
+            "CX3CR1",
+            "CTSS",
+            "LILRB1"
+          ],
+          "anchors": [
+            [
+              "LST1",
+              "TYROBP",
+              "FCER1G"
+            ],
+            [
+              "FCGR3A",
+              "FCGR3",
+              "NR4A1",
+              "MS4A7"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "FCGR3",
+            "NR4A1",
+            "MS4A7",
+            "LST1"
+          ],
+          "support": [
+            "CX3CR1",
+            "CTSS",
+            "LILRB1"
+          ],
+          "anchors": [
+            [
+              "LST1",
+              "TYROBP",
+              "FCER1G"
+            ],
+            [
+              "FCGR3",
+              "NR4A1",
+              "MS4A7"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "marrow",
+        "tumor",
+        "tissue"
+      ],
+      "caution": "CD16-like transcription is not sufficient to exclude NK/macrophage cells."
+    },
+    {
+      "id": "macrophage",
+      "label": "Macrophage",
+      "lineage": "Myeloid",
+      "species_panels": {
+        "human": {
+          "core": [
+            "C1QA",
+            "C1QB",
+            "C1QC",
+            "APOE",
+            "MERTK",
+            "CSF1R"
+          ],
+          "support": [
+            "CD68",
+            "AIF1",
+            "LST1",
+            "MARCO"
+          ],
+          "anchors": [
+            [
+              "LST1",
+              "TYROBP",
+              "CSF1R"
+            ],
+            [
+              "C1QA",
+              "C1QB",
+              "MERTK",
+              "APOE"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "C1QA",
+            "C1QB",
+            "C1QC",
+            "APOE",
+            "MERTK",
+            "CSF1R"
+          ],
+          "support": [
+            "CD68",
+            "AIF1",
+            "LST1",
+            "MARCO"
+          ],
+          "anchors": [
+            [
+              "LST1",
+              "TYROBP",
+              "CSF1R"
+            ],
+            [
+              "C1QA",
+              "C1QB",
+              "MERTK",
+              "APOE"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "tissue",
+        "tumor",
+        "marrow",
+        "lymphoid"
+      ],
+      "caution": "Do not assign M1/M2 from a single gene or score."
+    },
+    {
+      "id": "cdc1",
+      "label": "Conventional dendritic cell 1–like",
+      "lineage": "Myeloid",
+      "species_panels": {
+        "human": {
+          "core": [
+            "XCR1",
+            "CLEC9A",
+            "BATF3",
+            "CADM1"
+          ],
+          "support": [
+            "IRF8",
+            "FLT3",
+            "WDFY4"
+          ],
+          "anchors": [
+            [
+              "XCR1",
+              "CLEC9A"
+            ],
+            [
+              "BATF3",
+              "CADM1",
+              "IRF8",
+              "FLT3"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "XCR1",
+            "CLEC9A",
+            "BATF3",
+            "CADM1"
+          ],
+          "support": [
+            "IRF8",
+            "FLT3",
+            "WDFY4"
+          ],
+          "anchors": [
+            [
+              "XCR1",
+              "CLEC9A"
+            ],
+            [
+              "BATF3",
+              "CADM1",
+              "IRF8",
+              "FLT3"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "lymphoid",
+        "tumor",
+        "tissue",
+        "blood"
+      ],
+      "caution": "XCR1/CLEC9A with DC lineage is more specific than MHC II alone."
+    },
+    {
+      "id": "cdc2",
+      "label": "Conventional dendritic cell 2–like",
+      "lineage": "Myeloid",
+      "species_panels": {
+        "human": {
+          "core": [
+            "CD1C",
+            "FCER1A",
+            "CLEC10A",
+            "SIRPA"
+          ],
+          "support": [
+            "CD74",
+            "FLT3",
+            "HLA-DRA"
+          ],
+          "anchors": [
+            [
+              "CD1C",
+              "FCER1A",
+              "CLEC10A",
+              "SIRPA"
+            ],
+            [
+              "CD74",
+              "FLT3",
+              "HLA-DRA"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "CLEC10A",
+            "SIRPA",
+            "CD209A"
+          ],
+          "support": [
+            "CD74",
+            "FLT3",
+            "H2-AB1"
+          ],
+          "anchors": [
+            [
+              "CLEC10A",
+              "SIRPA",
+              "CD209A"
+            ],
+            [
+              "CD74",
+              "FLT3",
+              "H2-AB1"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "lymphoid",
+        "tumor",
+        "tissue",
+        "blood"
+      ],
+      "caution": "Monocyte-derived DC and DC2 programs may overlap; tissue/species context critical."
+    },
+    {
+      "id": "pdc",
+      "label": "Plasmacytoid dendritic cell–like",
+      "lineage": "Myeloid",
+      "species_panels": {
+        "human": {
+          "core": [
+            "TCF4",
+            "IL3RA",
+            "CLEC4C",
+            "BST2"
+          ],
+          "support": [
+            "IRF7",
+            "GZMB",
+            "JCHAIN"
+          ],
+          "anchors": [
+            [
+              "TCF4",
+              "IL3RA",
+              "CLEC4C"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "TCF4",
+            "IL3RA",
+            "SIGLECH",
+            "BST2"
+          ],
+          "support": [
+            "IRF7",
+            "GZMB",
+            "JCHAIN"
+          ],
+          "anchors": [
+            [
+              "TCF4",
+              "IL3RA",
+              "SIGLECH"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "marrow",
+        "lymphoid",
+        "tumor"
+      ],
+      "caution": "GZMB/JCHAIN and BST2 are not specific; confirm pDC panel."
+    },
+    {
+      "id": "neutrophil",
+      "label": "Neutrophil",
+      "lineage": "Myeloid",
+      "species_panels": {
+        "human": {
+          "core": [
+            "CSF3R",
+            "FCGR3B",
+            "S100A8",
+            "S100A9",
+            "CXCR2"
+          ],
+          "support": [
+            "MPO",
+            "ELANE",
+            "RETN",
+            "LGALS3"
+          ],
+          "anchors": [
+            [
+              "CSF3R",
+              "FCGR3B",
+              "CXCR2"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "CSF3R",
+            "LY6G",
+            "S100A8",
+            "S100A9",
+            "CXCR2"
+          ],
+          "support": [
+            "MPO",
+            "ELANE",
+            "RETN",
+            "LGALS3"
+          ],
+          "anchors": [
+            [
+              "CSF3R",
+              "LY6G",
+              "CXCR2"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "marrow",
+        "tumor",
+        "tissue"
+      ],
+      "caution": "Low RNA and fragility are common; S100A8/A9 alone are not sufficient."
+    },
+    {
+      "id": "eosinophil",
+      "label": "Eosinophil–like",
+      "lineage": "Myeloid",
+      "species_panels": {
+        "human": {
+          "core": [
+            "EPX",
+            "PRG2",
+            "CLC",
+            "SIGLEC8"
+          ],
+          "support": [
+            "IL5RA",
+            "RNASE2",
+            "CCR3"
+          ],
+          "anchors": [
+            [
+              "EPX",
+              "PRG2",
+              "SIGLEC8"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "EPX",
+            "PRG2",
+            "SIGLECF"
+          ],
+          "support": [
+            "IL5RA",
+            "RNASE2",
+            "CCR3"
+          ],
+          "anchors": [
+            [
+              "EPX",
+              "PRG2",
+              "SIGLECF"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "marrow",
+        "tissue",
+        "tumor"
+      ],
+      "caution": "Granulocyte RNA is sparse; verify differential granule genes and protein."
+    },
+    {
+      "id": "mast",
+      "label": "Mast cell–like",
+      "lineage": "Myeloid",
+      "species_panels": {
+        "human": {
+          "core": [
+            "KIT",
+            "TPSAB1",
+            "TPSB2",
+            "CPA3",
+            "HDC"
+          ],
+          "support": [
+            "MS4A2",
+            "CTSC",
+            "GATA2"
+          ],
+          "anchors": [
+            [
+              "KIT",
+              "TPSAB1",
+              "TPSB2",
+              "CPA3"
+            ],
+            [
+              "HDC",
+              "MS4A2",
+              "CPA3"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "KIT",
+            "CPA3",
+            "HDC",
+            "MCPT4"
+          ],
+          "support": [
+            "MS4A2",
+            "CTSC",
+            "GATA2"
+          ],
+          "anchors": [
+            [
+              "KIT",
+              "CPA3",
+              "MCPT4"
+            ],
+            [
+              "HDC",
+              "MS4A2",
+              "CPA3"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "tissue",
+        "tumor",
+        "marrow"
+      ],
+      "caution": "Mast/basophil overlap; KIT and mast proteases support tissue mast cells."
+    },
+    {
+      "id": "basophil",
+      "label": "Basophil–like",
+      "lineage": "Myeloid",
+      "species_panels": {
+        "human": {
+          "core": [
+            "HDC",
+            "MS4A2",
+            "IL3RA",
+            "GATA2"
+          ],
+          "support": [
+            "CCR3",
+            "CPA3"
+          ],
+          "anchors": [
+            [
+              "HDC",
+              "MS4A2"
+            ],
+            [
+              "IL3RA",
+              "GATA2"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "HDC",
+            "MS4A2",
+            "IL3RA",
+            "GATA2"
+          ],
+          "support": [
+            "CCR3",
+            "CPA3"
+          ],
+          "anchors": [
+            [
+              "HDC",
+              "MS4A2"
+            ],
+            [
+              "IL3RA",
+              "GATA2"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "marrow",
+        "tissue"
+      ],
+      "caution": "Mast and basophil marker overlap; verify with protein/lineage."
+    },
+    {
+      "id": "erythroid",
+      "label": "Erythroid cell–like",
+      "lineage": "Erythroid",
+      "species_panels": {
+        "human": {
+          "core": [
+            "ALAS2",
+            "GYPA",
+            "KLF1",
+            "AHSP",
+            "HBA1",
+            "HBA2",
+            "HBB"
+          ],
+          "support": [
+            "SLC4A1",
+            "EPB42"
+          ],
+          "anchors": [
+            [
+              "ALAS2",
+              "GYPA",
+              "KLF1",
+              "AHSP",
+              "SLC4A1"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "ALAS2",
+            "GYPA",
+            "KLF1",
+            "AHSP",
+            "HBA-A1",
+            "HBB-BS"
+          ],
+          "support": [
+            "SLC4A1",
+            "EPB42"
+          ],
+          "anchors": [
+            [
+              "ALAS2",
+              "GYPA",
+              "KLF1",
+              "AHSP",
+              "SLC4A1"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "marrow",
+        "spleen"
+      ],
+      "caution": "Hemoglobin alone is insufficient; frequent ambient RNA source."
+    },
+    {
+      "id": "megakaryocyte",
+      "label": "Megakaryocyte/platelet–like",
+      "lineage": "Megakaryocyte",
+      "species_panels": {
+        "human": {
+          "core": [
+            "PF4",
+            "PPBP",
+            "ITGA2B",
+            "GP9",
+            "GP1BA"
+          ],
+          "support": [
+            "TREML1",
+            "TUBB1"
+          ],
+          "anchors": [
+            [
+              "ITGA2B",
+              "GP9",
+              "GP1BA",
+              "PF4"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "PF4",
+            "PPBP",
+            "ITGA2B",
+            "GP9",
+            "GP1BA"
+          ],
+          "support": [
+            "TREML1",
+            "TUBB1"
+          ],
+          "anchors": [
+            [
+              "ITGA2B",
+              "GP9",
+              "GP1BA",
+              "PF4"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "blood",
+        "marrow"
+      ],
+      "caution": "Platelet transcripts may be ambient or adherent; assess counts and context."
+    },
+    {
+      "id": "hspc",
+      "label": "Hematopoietic progenitor–like",
+      "lineage": "HSPC",
+      "species_panels": {
+        "human": {
+          "core": [
+            "KIT",
+            "CD34",
+            "HLF",
+            "MEIS1",
+            "SPINK2"
+          ],
+          "support": [
+            "GATA2",
+            "PROM1",
+            "PROCR"
+          ],
+          "anchors": [
+            [
+              "KIT",
+              "CD34",
+              "HLF",
+              "MEIS1"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "KIT",
+            "CD34",
+            "HLF",
+            "MEIS1",
+            "SPINK2"
+          ],
+          "support": [
+            "GATA2",
+            "PROM1",
+            "PROCR"
+          ],
+          "anchors": [
+            [
+              "KIT",
+              "CD34",
+              "HLF",
+              "MEIS1"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "Epithelial",
+        "Endothelial"
+      ],
+      "tissue_hints": [
+        "marrow",
+        "blood"
+      ],
+      "caution": "Progenitor-like expression not proof of stemness or lineage potential."
+    },
+    {
+      "id": "epithelial",
+      "label": "Epithelial cell–like",
+      "lineage": "Epithelial",
+      "species_panels": {
+        "human": {
+          "core": [
+            "EPCAM",
+            "KRT8",
+            "KRT18",
+            "KRT19"
+          ],
+          "support": [
+            "KRT7",
+            "TACSTD2",
+            "CLDN4"
+          ],
+          "anchors": [
+            [
+              "EPCAM",
+              "KRT8",
+              "KRT18",
+              "KRT19"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "EPCAM",
+            "KRT8",
+            "KRT18",
+            "KRT19"
+          ],
+          "support": [
+            "KRT7",
+            "TACSTD2",
+            "CLDN4"
+          ],
+          "anchors": [
+            [
+              "EPCAM",
+              "KRT8",
+              "KRT18",
+              "KRT19"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Myeloid"
+      ],
+      "tissue_hints": [
+        "tissue",
+        "tumor",
+        "kidney",
+        "lung"
+      ],
+      "caution": "Epithelial identity is not evidence of malignancy."
+    },
+    {
+      "id": "basal_epithelial",
+      "label": "Basal epithelial–like",
+      "lineage": "Epithelial",
+      "species_panels": {
+        "human": {
+          "core": [
+            "KRT5",
+            "KRT14",
+            "TP63",
+            "KRT17"
+          ],
+          "support": [
+            "KRT15",
+            "SFN"
+          ],
+          "anchors": [
+            [
+              "KRT5",
+              "KRT14",
+              "TP63"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "KRT5",
+            "KRT14",
+            "TP63",
+            "KRT17"
+          ],
+          "support": [
+            "KRT15",
+            "SFN"
+          ],
+          "anchors": [
+            [
+              "KRT5",
+              "KRT14",
+              "TP63"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Myeloid"
+      ],
+      "tissue_hints": [
+        "tissue",
+        "tumor",
+        "lung"
+      ],
+      "caution": "Basal-like transcription is not a histologic diagnosis."
+    },
+    {
+      "id": "proximal_tubule",
+      "label": "Renal proximal tubule–like",
+      "lineage": "Epithelial",
+      "species_panels": {
+        "human": {
+          "core": [
+            "LRP2",
+            "CUBN",
+            "SLC34A1",
+            "ALDOB"
+          ],
+          "support": [
+            "SLC5A2",
+            "AQP1"
+          ],
+          "anchors": [
+            [
+              "LRP2",
+              "CUBN",
+              "SLC34A1"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "LRP2",
+            "CUBN",
+            "SLC34A1",
+            "ALDOB"
+          ],
+          "support": [
+            "SLC5A2",
+            "AQP1"
+          ],
+          "anchors": [
+            [
+              "LRP2",
+              "CUBN",
+              "SLC34A1"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Myeloid"
+      ],
+      "tissue_hints": [
+        "kidney"
+      ],
+      "caution": "High mitochondrial RNA can be physiological in renal tubule cells."
+    },
+    {
+      "id": "collecting_duct",
+      "label": "Collecting duct principal-like",
+      "lineage": "Epithelial",
+      "species_panels": {
+        "human": {
+          "core": [
+            "AQP2",
+            "SCNN1G",
+            "AVPR2",
+            "FXYD4"
+          ],
+          "support": [
+            "KRT8",
+            "KRT18",
+            "SCNN1B"
+          ],
+          "anchors": [
+            [
+              "AQP2",
+              "SCNN1G",
+              "AVPR2"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "AQP2",
+            "SCNN1G",
+            "AVPR2",
+            "FXYD4"
+          ],
+          "support": [
+            "KRT8",
+            "KRT18",
+            "SCNN1B"
+          ],
+          "anchors": [
+            [
+              "AQP2",
+              "SCNN1G",
+              "AVPR2"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Myeloid"
+      ],
+      "tissue_hints": [
+        "kidney"
+      ],
+      "caution": "Requires kidney context; distinguish collecting duct subtypes."
+    },
+    {
+      "id": "at2",
+      "label": "Alveolar type II–like",
+      "lineage": "Epithelial",
+      "species_panels": {
+        "human": {
+          "core": [
+            "SFTPC",
+            "SFTPA1",
+            "SFTPA2",
+            "SFTPB",
+            "ABCA3"
+          ],
+          "support": [
+            "NAPSA",
+            "SLC34A2"
+          ],
+          "anchors": [
+            [
+              "SFTPC",
+              "ABCA3",
+              "SFTPB"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "SFTPC",
+            "SFTPA1",
+            "SFTPB",
+            "ABCA3"
+          ],
+          "support": [
+            "NAPSA",
+            "SLC34A2"
+          ],
+          "anchors": [
+            [
+              "SFTPC",
+              "ABCA3",
+              "SFTPB"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Myeloid"
+      ],
+      "tissue_hints": [
+        "lung"
+      ],
+      "caution": "Surfactant RNA may be ambient; verify epithelial and multiple AT2 markers."
+    },
+    {
+      "id": "at1",
+      "label": "Alveolar type I–like",
+      "lineage": "Epithelial",
+      "species_panels": {
+        "human": {
+          "core": [
+            "AGER",
+            "PDPN",
+            "CAV1",
+            "AQP5"
+          ],
+          "support": [
+            "HOPX",
+            "CLIC5"
+          ],
+          "anchors": [
+            [
+              "AGER",
+              "AQP5",
+              "HOPX"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "AGER",
+            "PDPN",
+            "CAV1",
+            "AQP5"
+          ],
+          "support": [
+            "HOPX",
+            "CLIC5"
+          ],
+          "anchors": [
+            [
+              "AGER",
+              "AQP5",
+              "HOPX"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Myeloid"
+      ],
+      "tissue_hints": [
+        "lung"
+      ],
+      "caution": "PDPN/CAV1 alone may indicate other stromal types."
+    },
+    {
+      "id": "club",
+      "label": "Airway secretory/club-like",
+      "lineage": "Epithelial",
+      "species_panels": {
+        "human": {
+          "core": [
+            "SCGB1A1",
+            "SCGB3A1",
+            "SCGB3A2"
+          ],
+          "support": [
+            "KRT8",
+            "KRT18",
+            "MUC1"
+          ],
+          "anchors": [
+            [
+              "SCGB1A1",
+              "SCGB3A1",
+              "SCGB3A2"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "SCGB1A1",
+            "SCGB3A1",
+            "SCGB3A2"
+          ],
+          "support": [
+            "KRT8",
+            "KRT18",
+            "MUC1"
+          ],
+          "anchors": [
+            [
+              "SCGB1A1",
+              "SCGB3A1",
+              "SCGB3A2"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Myeloid"
+      ],
+      "tissue_hints": [
+        "lung"
+      ],
+      "caution": "Secretory transcripts may be ambient."
+    },
+    {
+      "id": "ciliated",
+      "label": "Ciliated epithelial–like",
+      "lineage": "Epithelial",
+      "species_panels": {
+        "human": {
+          "core": [
+            "FOXJ1",
+            "PIFO",
+            "TPPP3",
+            "CAPS"
+          ],
+          "support": [
+            "DNAH5",
+            "RSPH1"
+          ],
+          "anchors": [
+            [
+              "FOXJ1",
+              "PIFO",
+              "TPPP3"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "FOXJ1",
+            "PIFO",
+            "TPPP3",
+            "CAPS"
+          ],
+          "support": [
+            "DNAH5",
+            "RSPH1"
+          ],
+          "anchors": [
+            [
+              "FOXJ1",
+              "PIFO",
+              "TPPP3"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Myeloid"
+      ],
+      "tissue_hints": [
+        "lung",
+        "tissue"
+      ],
+      "caution": "Confirm ciliated program with tissue context."
+    },
+    {
+      "id": "hepatocyte",
+      "label": "Hepatocyte–like",
+      "lineage": "Epithelial",
+      "species_panels": {
+        "human": {
+          "core": [
+            "ALB",
+            "TTR",
+            "APOA1",
+            "HNF4A",
+            "ASGR1"
+          ],
+          "support": [
+            "CYP3A4",
+            "CYP2E1",
+            "APOB"
+          ],
+          "anchors": [
+            [
+              "HNF4A",
+              "ASGR1",
+              "ALB",
+              "TTR"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "ALB",
+            "TTR",
+            "APOA1",
+            "HNF4A",
+            "ASGR1"
+          ],
+          "support": [
+            "CYP2E1",
+            "APOB"
+          ],
+          "anchors": [
+            [
+              "HNF4A",
+              "ASGR1",
+              "ALB",
+              "TTR"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Myeloid"
+      ],
+      "tissue_hints": [
+        "liver"
+      ],
+      "caution": "Albumin is a common ambient contaminant; require multiple hepatocyte markers."
+    },
+    {
+      "id": "endothelial",
+      "label": "Endothelial cell",
+      "lineage": "Endothelial",
+      "species_panels": {
+        "human": {
+          "core": [
+            "PECAM1",
+            "VWF",
+            "KDR",
+            "EMCN",
+            "CLDN5"
+          ],
+          "support": [
+            "EGFL7",
+            "ESAM",
+            "RAMP2"
+          ],
+          "anchors": [
+            [
+              "PECAM1",
+              "VWF",
+              "KDR",
+              "CLDN5"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "PECAM1",
+            "VWF",
+            "KDR",
+            "EMCN",
+            "CLDN5"
+          ],
+          "support": [
+            "EGFL7",
+            "ESAM",
+            "RAMP2"
+          ],
+          "anchors": [
+            [
+              "PECAM1",
+              "VWF",
+              "KDR",
+              "CLDN5"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "tissue",
+        "tumor",
+        "marrow",
+        "lung",
+        "kidney"
+      ],
+      "caution": "PECAM1 alone is not endothelial-specific."
+    },
+    {
+      "id": "lymphatic_endo",
+      "label": "Lymphatic endothelial–like",
+      "lineage": "Endothelial",
+      "species_panels": {
+        "human": {
+          "core": [
+            "PROX1",
+            "FLT4",
+            "PDPN",
+            "LYVE1"
+          ],
+          "support": [
+            "CCL21",
+            "PECAM1"
+          ],
+          "anchors": [
+            [
+              "PROX1",
+              "FLT4"
+            ],
+            [
+              "PDPN",
+              "LYVE1",
+              "PECAM1"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "PROX1",
+            "FLT4",
+            "PDPN",
+            "LYVE1"
+          ],
+          "support": [
+            "CCL21",
+            "PECAM1"
+          ],
+          "anchors": [
+            [
+              "PROX1",
+              "FLT4"
+            ],
+            [
+              "PDPN",
+              "LYVE1",
+              "PECAM1"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "tissue",
+        "tumor",
+        "lymphoid"
+      ],
+      "caution": "LYVE1 is shared with some macrophages; use PROX1/FLT4 support."
+    },
+    {
+      "id": "fibroblast",
+      "label": "Fibroblast",
+      "lineage": "Stromal",
+      "species_panels": {
+        "human": {
+          "core": [
+            "COL1A1",
+            "COL1A2",
+            "DCN",
+            "LUM",
+            "PDGFRA"
+          ],
+          "support": [
+            "COL3A1",
+            "DPT",
+            "COL6A1"
+          ],
+          "anchors": [
+            [
+              "COL1A1",
+              "COL1A2",
+              "DCN",
+              "LUM",
+              "PDGFRA"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "COL1A1",
+            "COL1A2",
+            "DCN",
+            "LUM",
+            "PDGFRA"
+          ],
+          "support": [
+            "COL3A1",
+            "DPT",
+            "COL6A1"
+          ],
+          "anchors": [
+            [
+              "COL1A1",
+              "COL1A2",
+              "DCN",
+              "LUM",
+              "PDGFRA"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "tissue",
+        "tumor",
+        "lung",
+        "kidney",
+        "marrow"
+      ],
+      "caution": "Matrix transcripts can be shared among stromal states; check multiple markers."
+    },
+    {
+      "id": "myofibroblast",
+      "label": "Myofibroblast-like stromal cell",
+      "lineage": "Stromal",
+      "species_panels": {
+        "human": {
+          "core": [
+            "COL1A1",
+            "COL1A2",
+            "ACTA2",
+            "TAGLN"
+          ],
+          "support": [
+            "POSTN",
+            "COL3A1",
+            "DCN"
+          ],
+          "anchors": [
+            [
+              "COL1A1",
+              "COL1A2",
+              "DCN"
+            ],
+            [
+              "ACTA2",
+              "TAGLN",
+              "POSTN"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "COL1A1",
+            "COL1A2",
+            "ACTA2",
+            "TAGLN"
+          ],
+          "support": [
+            "POSTN",
+            "COL3A1",
+            "DCN"
+          ],
+          "anchors": [
+            [
+              "COL1A1",
+              "COL1A2",
+              "DCN"
+            ],
+            [
+              "ACTA2",
+              "TAGLN",
+              "POSTN"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "tissue",
+        "tumor"
+      ],
+      "caution": "Contractile program overlaps smooth muscle/pericytes; not all fibroblasts are CAFs."
+    },
+    {
+      "id": "pericyte",
+      "label": "Pericyte–like",
+      "lineage": "Stromal",
+      "species_panels": {
+        "human": {
+          "core": [
+            "RGS5",
+            "CSPG4",
+            "PDGFRB",
+            "MCAM"
+          ],
+          "support": [
+            "NOTCH3",
+            "ABCC9",
+            "KCNJ8"
+          ],
+          "anchors": [
+            [
+              "RGS5",
+              "CSPG4",
+              "PDGFRB"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "RGS5",
+            "CSPG4",
+            "PDGFRB",
+            "MCAM"
+          ],
+          "support": [
+            "NOTCH3",
+            "ABCC9",
+            "KCNJ8"
+          ],
+          "anchors": [
+            [
+              "RGS5",
+              "CSPG4",
+              "PDGFRB"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "tissue",
+        "tumor",
+        "lung",
+        "kidney"
+      ],
+      "caution": "Distinguish vascular smooth muscle and pericytes by multiple markers."
+    },
+    {
+      "id": "smooth_muscle",
+      "label": "Smooth muscle cell–like",
+      "lineage": "Stromal",
+      "species_panels": {
+        "human": {
+          "core": [
+            "MYH11",
+            "ACTA2",
+            "TAGLN",
+            "CNN1"
+          ],
+          "support": [
+            "MYLK",
+            "SMTN",
+            "DES"
+          ],
+          "anchors": [
+            [
+              "MYH11",
+              "CNN1",
+              "ACTA2",
+              "TAGLN"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "MYH11",
+            "ACTA2",
+            "TAGLN",
+            "CNN1"
+          ],
+          "support": [
+            "MYLK",
+            "SMTN",
+            "DES"
+          ],
+          "anchors": [
+            [
+              "MYH11",
+              "CNN1",
+              "ACTA2",
+              "TAGLN"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "tissue",
+        "tumor",
+        "lung",
+        "kidney"
+      ],
+      "caution": "Contractile fibroblasts may share ACTA2/TAGLN."
+    },
+    {
+      "id": "adipocyte",
+      "label": "Adipocyte–like",
+      "lineage": "Stromal",
+      "species_panels": {
+        "human": {
+          "core": [
+            "ADIPOQ",
+            "PLIN1",
+            "FABP4",
+            "LEP"
+          ],
+          "support": [
+            "CIDEC",
+            "LPL",
+            "PPARG"
+          ],
+          "anchors": [
+            [
+              "ADIPOQ",
+              "PLIN1",
+              "CIDEC"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "ADIPOQ",
+            "PLIN1",
+            "FABP4",
+            "LEP"
+          ],
+          "support": [
+            "CIDEC",
+            "LPL",
+            "PPARG"
+          ],
+          "anchors": [
+            [
+              "ADIPOQ",
+              "PLIN1",
+              "CIDEC"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "tissue",
+        "marrow"
+      ],
+      "caution": "Often underrepresented in whole-cell sequencing; lipid-associated genes also occur in macrophages."
+    },
+    {
+      "id": "neuron",
+      "label": "Neuron–like",
+      "lineage": "Neural",
+      "species_panels": {
+        "human": {
+          "core": [
+            "RBFOX3",
+            "SNAP25",
+            "SYT1",
+            "TUBB3"
+          ],
+          "support": [
+            "MAP2",
+            "STMN2",
+            "SLC17A7"
+          ],
+          "anchors": [
+            [
+              "RBFOX3",
+              "SNAP25",
+              "SYT1",
+              "TUBB3"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "RBFOX3",
+            "SNAP25",
+            "SYT1",
+            "TUBB3"
+          ],
+          "support": [
+            "MAP2",
+            "STMN2",
+            "SLC17A7"
+          ],
+          "anchors": [
+            [
+              "RBFOX3",
+              "SNAP25",
+              "SYT1",
+              "TUBB3"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "brain",
+        "nervous"
+      ],
+      "caution": "Neuronal subtypes require relevant reference and marker context."
+    },
+    {
+      "id": "astrocyte",
+      "label": "Astrocyte–like",
+      "lineage": "Neural",
+      "species_panels": {
+        "human": {
+          "core": [
+            "AQP4",
+            "GFAP",
+            "SLC1A3",
+            "ALDH1L1"
+          ],
+          "support": [
+            "SLC1A2",
+            "GJA1"
+          ],
+          "anchors": [
+            [
+              "AQP4",
+              "GFAP",
+              "SLC1A3",
+              "ALDH1L1"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "AQP4",
+            "GFAP",
+            "SLC1A3",
+            "ALDH1L1"
+          ],
+          "support": [
+            "SLC1A2",
+            "GJA1"
+          ],
+          "anchors": [
+            [
+              "AQP4",
+              "GFAP",
+              "SLC1A3",
+              "ALDH1L1"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "brain",
+        "nervous"
+      ],
+      "caution": "Reactive astrocytes may alter markers; GFAP alone is insufficient."
+    },
+    {
+      "id": "oligo",
+      "label": "Oligodendrocyte–like",
+      "lineage": "Neural",
+      "species_panels": {
+        "human": {
+          "core": [
+            "MBP",
+            "PLP1",
+            "MOG",
+            "MAG"
+          ],
+          "support": [
+            "MOBP",
+            "SOX10"
+          ],
+          "anchors": [
+            [
+              "MBP",
+              "PLP1",
+              "MOG",
+              "SOX10"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "MBP",
+            "PLP1",
+            "MOG",
+            "MAG"
+          ],
+          "support": [
+            "MOBP",
+            "SOX10"
+          ],
+          "anchors": [
+            [
+              "MBP",
+              "PLP1",
+              "MOG",
+              "SOX10"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "brain",
+        "nervous"
+      ],
+      "caution": "Myelin RNA may contaminate other cells; confirm multi-gene lineage."
+    },
+    {
+      "id": "opc",
+      "label": "Oligodendrocyte progenitor–like",
+      "lineage": "Neural",
+      "species_panels": {
+        "human": {
+          "core": [
+            "PDGFRA",
+            "CSPG4",
+            "OLIG1",
+            "OLIG2"
+          ],
+          "support": [
+            "SOX10",
+            "VCAN"
+          ],
+          "anchors": [
+            [
+              "PDGFRA",
+              "CSPG4"
+            ],
+            [
+              "OLIG1",
+              "OLIG2",
+              "SOX10"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "PDGFRA",
+            "CSPG4",
+            "OLIG1",
+            "OLIG2"
+          ],
+          "support": [
+            "SOX10",
+            "VCAN"
+          ],
+          "anchors": [
+            [
+              "PDGFRA",
+              "CSPG4"
+            ],
+            [
+              "OLIG1",
+              "OLIG2",
+              "SOX10"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "brain",
+        "nervous"
+      ],
+      "caution": "PDGFRA/CSPG4 also occur in stromal cells; use neural anchors."
+    },
+    {
+      "id": "microglia",
+      "label": "Microglia–like",
+      "lineage": "Myeloid",
+      "species_panels": {
+        "human": {
+          "core": [
+            "P2RY12",
+            "TMEM119",
+            "CX3CR1",
+            "SALL1"
+          ],
+          "support": [
+            "C1QA",
+            "GPR34",
+            "HEXB"
+          ],
+          "anchors": [
+            [
+              "P2RY12",
+              "TMEM119",
+              "SALL1"
+            ],
+            [
+              "CX3CR1",
+              "C1QA",
+              "HEXB"
+            ]
+          ]
+        },
+        "mouse": {
+          "core": [
+            "P2RY12",
+            "TMEM119",
+            "CX3CR1",
+            "SALL1"
+          ],
+          "support": [
+            "C1QA",
+            "GPR34",
+            "HEXB"
+          ],
+          "anchors": [
+            [
+              "P2RY12",
+              "TMEM119",
+              "SALL1"
+            ],
+            [
+              "CX3CR1",
+              "C1QA",
+              "HEXB"
+            ]
+          ]
+        }
+      },
+      "review_lineages": [
+        "T",
+        "B",
+        "Epithelial"
+      ],
+      "tissue_hints": [
+        "brain",
+        "nervous"
+      ],
+      "caution": "Infiltrating macrophages differ; activation may downregulate homeostatic microglial markers."
+    }
+  ],
+  "state_panels": [
+    {
+      "id": "cytotoxic",
+      "label": "Cytotoxic program",
+      "genes": [
+        "NKG7",
+        "PRF1",
+        "GZMB",
+        "GZMA",
+        "GZMH",
+        "CTSW",
+        "CCL5"
+      ],
+      "caution": "Shared by NK and T; not a lineage."
+    },
+    {
+      "id": "exhaustion_associated",
+      "label": "Exhaustion-associated / chronic activation",
+      "genes": [
+        "PDCD1",
+        "TOX",
+        "LAG3",
+        "HAVCR2",
+        "TIGIT",
+        "CXCL13",
+        "ENTPD1"
+      ],
+      "caution": "Inhibitory receptors also mark activation. Functional exhaustion needs antigen context and validation."
+    },
+    {
+      "id": "naive_memory_like",
+      "label": "Naive/central-memory-like program",
+      "genes": [
+        "CCR7",
+        "SELL",
+        "TCF7",
+        "LEF1",
+        "IL7R",
+        "LTB",
+        "KLF2"
+      ],
+      "caution": "Not definitive naive or central-memory phenotype."
+    },
+    {
+      "id": "cycling",
+      "label": "Proliferation / cycling",
+      "genes": [
+        "MKI67",
+        "TOP2A",
+        "PCNA",
+        "CDK1",
+        "CCNB1",
+        "CENPF",
+        "UBE2C"
+      ],
+      "caution": "A state, not a cell lineage; cell cycle can dominate clustering."
+    },
+    {
+      "id": "ifn_response",
+      "label": "Interferon-response program",
+      "genes": [
+        "ISG15",
+        "IFIT1",
+        "IFIT2",
+        "IFIT3",
+        "MX1",
+        "OAS1",
+        "STAT1",
+        "IRF7"
+      ],
+      "caution": "Not a distinct lineage; may reflect treatment, inflammation or technical context."
+    },
+    {
+      "id": "stress",
+      "label": "Stress / immediate early response",
+      "genes": [
+        "FOS",
+        "JUN",
+        "ATF3",
+        "DUSP1",
+        "EGR1",
+        "HSPA1A",
+        "HSPA1B"
+      ],
+      "caution": "Can indicate dissociation stress or genuine activation."
+    },
+    {
+      "id": "antigen_presentation",
+      "label": "Antigen-presentation program",
+      "genes": [
+        "CD74",
+        "CIITA",
+        "HLA-DRA",
+        "H2-AB1",
+        "TAP1",
+        "B2M"
+      ],
+      "caution": "Expression in multiple lineages; not proof of functional antigen presentation."
+    },
+    {
+      "id": "hypoxia",
+      "label": "Hypoxia-associated program",
+      "genes": [
+        "VEGFA",
+        "CA9",
+        "BNIP3",
+        "SLC2A1",
+        "LDHA",
+        "PGK1"
+      ],
+      "caution": "Not proof of measured oxygen exposure; metabolic states can overlap."
+    }
+  ],
+  "limitations": [
+    "The panels are authored compact hypotheses, not an exhaustive download from CellMarker or a trained reference model.",
+    "No call of malignant identity, invariant NKT, TEMRA, functional exhaustion, clonotype or developmental potential from expression alone.",
+    "No inference of absence from non-significant markers or sparse RNA detection.",
+    "Mouse/human symbol matching is heuristic; other species, Ensembl IDs, mixed-species data and prefixes require explicit mapping."
+  ]
+}

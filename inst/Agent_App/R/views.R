@@ -1,0 +1,77 @@
+palette <- c("#377B85","#E19A46","#7763B1","#74A95A","#D86E83","#6685B6","#A18A63","#5AAEAA")
+plot_style <- function() ggplot2::theme_minimal(base_size=12)+ggplot2::theme(
+ plot.title=ggplot2::element_text(face="bold",size=14,color="#1D3442"),
+ panel.grid.minor=ggplot2::element_blank(),legend.position="right")
+qc_plot <- function(s) {
+  need(s,"loaded")
+  pre <- s$raw[[]]
+  pre$phase <- "Before filter"
+  d <- pre[,c("nCount_RNA","nFeature_RNA","percent.mt","phase")]
+  if(at_least(s,"filtered")) {
+    post <- s$object[[]]; post$phase <- "After filter"
+    d <- rbind(d,post[,names(d)])
+  }
+  z <- do.call(rbind,lapply(c("nFeature_RNA","nCount_RNA","percent.mt"),function(f)
+    data.frame(phase=d$phase,metric=f,value=d[[f]])))
+  z$metric <- factor(z$metric,levels=c("nFeature_RNA","nCount_RNA","percent.mt"),
+      labels=c("Detected genes","UMI counts","Mitochondrial %"))
+  z$phase <- factor(z$phase,levels=c("Before filter","After filter"))
+  ggplot2::ggplot(z,ggplot2::aes(phase,value,fill=phase))+ggplot2::geom_boxplot(outlier.alpha=.2,width=.55)+
+    ggplot2::facet_wrap(~metric,scales="free_y")+ggplot2::scale_fill_manual(values=c("#93B9BB","#1D777B"))+
+    ggplot2::labs(x=NULL,y=NULL)+plot_style()+ggplot2::theme(legend.position="none",axis.text.x=ggplot2::element_text(angle=20,hjust=1))
+}
+pca_plot <- function(s) {
+  need(s,"embedded")
+  Seurat::ElbowPlot(s$object,ndims=ncol(Seurat::Embeddings(s$object,"pca")))+plot_style()
+}
+umap_plot <- function(s,labels=TRUE) {
+  need(s,"clustered")
+  g <- if(labels && "cluster_label" %in% names(s$object[[]])) "cluster_label" else "seurat_clusters"
+  Seurat::DimPlot(s$object,reduction="umap",group.by=g,label=TRUE,repel=TRUE,pt.size=.65)+
+    ggplot2::labs(title=NULL)+plot_style()
+}
+feature_plot <- function(s) {
+  need(s,"normalized")
+  if(is.null(s$feature)) stop("Select a gene first.")
+  if(at_least(s,"clustered")) return(Seurat::FeaturePlot(s$object,features=s$feature$gene,reduction="umap",
+       cols=c("#E9ECED","#187E85"),pt.size=.65)+plot_style())
+  d <- data.frame(value=as.numeric(SeuratObject::LayerData(s$object,assay="RNA",layer="data")[s$feature$gene,]))
+  ggplot2::ggplot(d,ggplot2::aes(value))+ggplot2::geom_histogram(bins=30,fill="#187E85")+
+    ggplot2::labs(title=s$feature$gene,x="Log-normalized expression",y="Cells")+plot_style()
+}
+cluster_table <- function(s) {
+  need(s,"clustered")
+  z <- as.data.frame(table(as.character(s$object$seurat_clusters)),stringsAsFactors=FALSE)
+  names(z) <- c("cluster","cells")
+  z$percent <- round(z$cells/sum(z$cells)*100,1)
+  z$label <- vapply(z$cluster,function(x) if(is.null(s$annotation[[x]])) "" else s$annotation[[x]],character(1))
+  z
+}
+composition_table <- function(s,field) {
+  need(s,"clustered")
+  if(!field %in% names(s$object[[]])) stop("Select metadata field.")
+  z <- as.data.frame(table(group=s$object[[]][[field]],cluster=s$object$seurat_clusters,useNA="no"),stringsAsFactors=FALSE)
+  z$percent <- ave(z$Freq,z$group,FUN=function(x) 100*x/sum(x))
+  z
+}
+composition_plot <- function(s,field) {
+  z <- composition_table(s,field)
+  ggplot2::ggplot(z,ggplot2::aes(group,percent,fill=cluster))+ggplot2::geom_col()+
+    ggplot2::labs(x=field,y="% within group",fill="Cluster")+plot_style()+
+    ggplot2::theme(axis.text.x=ggplot2::element_text(angle=35,hjust=1))
+}
+connectivity_plot <- function(s) {
+  if(is.null(s$connectivity) || !nrow(s$connectivity$table)) stop("No candidate links yet.")
+  d <- s$connectivity$table
+  # Only strongest returned candidate per ordered pair; not a sum across arbitrary panel.
+  z <- aggregate(score~sender+receiver,d,max)
+  ggplot2::ggplot(z,ggplot2::aes(receiver,sender,fill=score))+ggplot2::geom_tile(color="white")+
+    ggplot2::scale_fill_gradient(low="#E5F1EF",high="#136E75")+
+    ggplot2::labs(x="Receiver cluster",y="Sender cluster",fill="Max score")+plot_style()+
+    ggplot2::coord_equal()
+}
+audit_table <- function(s) {
+  if(!length(s$audit)) return(data.frame())
+  do.call(rbind,lapply(s$audit,function(e) data.frame(time=e$time,tool=e$tool,origin=e$origin,status=e$status,
+        revision=e$revision,arguments=as.character(json(e$args)),message=if(is.null(e$message)) "" else e$message)))
+}

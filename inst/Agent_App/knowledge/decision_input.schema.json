@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BERLIN structured advisory decision input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["hypotheses", "recommendation_id", "confidence", "rationale"],
+  "properties": {
+    "hypotheses": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["cause_id", "assessment", "evidence_refs"],
+        "properties": {
+          "cause_id": {"type": "string"},
+          "assessment": {"enum": ["supports", "contradicts", "neutral", "unmeasured"]},
+          "evidence_refs": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+        }
+      }
+    },
+    "recommendation_id": {"type": "string"},
+    "confidence": {"enum": ["low", "medium", "high"]},
+    "rationale": {"type": "string", "minLength": 1, "maxLength": 1000}
+  }
+}
