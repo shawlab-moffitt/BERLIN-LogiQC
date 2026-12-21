@@ -25,7 +25,6 @@ survey_plan <- function() list(
   list(phase = "clustering", tool = "run_marker_dotplot", args = function(s) list(top_n = 3),
        when = function(s) if (!at_least(s, "clustered")) "needs clustering" else if (is.null(s$markers)) "needs markers" else if (identical(s$berlin$dotplot$source, "Top 3 upregulated markers per cluster")) "already drawn" else ""),
   list(phase = "clustering", tool = "review_cluster_qc", args = function(s) list(), when = function(s) if (!at_least(s, "clustered")) "needs clustering" else ""),
-  list(phase = "annotation", tool = "rank_cell_identities", args = function(s) list(), when = function(s) if (!at_least(s, "clustered")) "needs clustering" else if (!survey_annotation_ready(s)) "confirm the annotation context (species, specimen, sorting) first" else ""),
   list(phase = "annotation", tool = "run_scflowgate", args = function(s) list(context = "auto", restrict_to_sort = "no", k = 10),
        when = function(s) if (!at_least(s, "clustered")) "needs clustering" else if (!survey_annotation_ready(s) || !survey_ready_species(s)) "needs confirmed human or mouse species" else ""),
   list(phase = "annotation", tool = "load_scgate_database", args = function(s) list(),
@@ -38,6 +37,7 @@ survey_plan <- function() list(
        when = function(s) if (!at_least(s, "clustered")) "needs clustering" else if (!survey_annotation_ready(s) || !survey_ready_species(s)) "needs confirmed human or mouse species" else
          if (!requireNamespace("SingleR", quietly = TRUE) || !requireNamespace("celldex", quietly = TRUE)) "SingleR/celldex not installed" else
          if (is.na(ref_default_singler(s))) "no reference downloaded yet (run predownload_references.R)" else ""),
+  list(phase = "annotation", tool = "rank_cell_identities", args = function(s) list(), when = function(s) if (!at_least(s, "clustered")) "needs clustering" else if (!survey_annotation_ready(s)) "confirm the annotation context (species, specimen, sorting) first" else ""),
   list(phase = "annotation", tool = "score_functional_programs", args = function(s) list(groups = "default", custom = "none"),
        when = function(s) if (!at_least(s, "clustered")) "needs clustering" else if (!is.null(s$programs)) "already run" else ""),
   list(phase = "annotation", tool = "score_tam_subtypes", args = function(s) list(clusters = "auto"),

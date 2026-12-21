@@ -123,7 +123,7 @@ cl_umap_grid <- function(s) {
 cl_levels_panel <- function() panel("Clustering levels",
   uiOutput("cl_status"),DTOutput("cl_summary"),
   div(class="inline-inputs",radioButtons("cl_view","Show",c("Cluster tree"="tree","UMAP at each level"="umap"),inline=TRUE)),
-  plotOutput("cl_plot",height=520),
+  fig_output("cl_plot",height=520),
   div(class="inline-inputs",uiOutput("cl_marker_level_ui"),action("cl_markers_run","Top markers at this level")),DTOutput("cl_markers"),
   div(class="inline-inputs",uiOutput("cl_active_ui"),action("cl_set_active","Make this level active")),
   tags$p(class="muted","Making another level active clears markers, annotation proposals and comparison results, as reclustering does; then find markers again."),

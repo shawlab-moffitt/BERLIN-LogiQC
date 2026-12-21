@@ -110,7 +110,7 @@ cmp_group_choices <- function(s) {
   if(!is.null(s$clustering) && length(s$clustering$levels)>1) ch <- c(ch,setNames(paste0("level:",s$clustering$levels),paste0("Clusters at resolution ",cl_fmt(s$clustering$levels))))
   if(length(s$condition$groupings)) ch <- c(ch,setNames(paste0("custom:",names(s$condition$groupings)),paste0("Your grouping: ",names(s$condition$groupings))))
   f <- setdiff(cmp_meta_fields(s),c(s$condition$design$condition_field,s$condition$design$replicate_field))
-  c(ch,setNames(f,paste0("Metadata: ",f)))
+  c(ch,labelled(f,paste0("Metadata: ",f)))
 }
 cmp_source_values <- function(s,source) if(startsWith(source,"level:")) {r<-as.numeric(sub("^level:","",source)); if(!cl_col(r) %in% names(s$object[[]])) stop("That clustering level is not kept; recluster first.")
   as.character(s$object[[cl_col(r)]][,1])} else switch(source,cluster={need(s,"clustered");as.character(s$object$seurat_clusters)},
@@ -347,8 +347,8 @@ condition_ui <- function() tabPanel("Condition comparison",value="condition",
     div(class="inline-inputs",uiOutput("cmp_comp_group_ui"),
       selectInput("cmp_comp_bars","One bar per",c("Replicate (faceted by condition)"="replicate","Condition"="condition")),
       radioButtons("cmp_comp_layout","Layout",c("Each bar sums to 100%"="bars","Condition share within each group"="groups"),inline=TRUE)),
-    action("cmp_comp_run","Draw composition"),plotOutput("cmp_comp_plot",height=430),
-    div(class="download-row",downloadButton("cmp_comp_png","PNG"),downloadButton("cmp_comp_pdf","PDF"),downloadButton("cmp_comp_csv","Proportions CSV")),
+    action("cmp_comp_run","Draw composition"),fig_output("cmp_comp_plot",height=430),
+    div(class="download-row",downloadButton("cmp_comp_csv","Proportions CSV")),
     tags$h4("Difference in proportion across replicates"),DTOutput("cmp_comp_stats"),textOutput("cmp_comp_caveat")),
   panel("4 · Differential genes within each group",
     div(class="inline-inputs",uiOutput("cmp_de_group_ui"),
@@ -356,8 +356,8 @@ condition_ui <- function() tabPanel("Condition comparison",value="condition",
     div(class="inline-inputs",numericInput("cmp_de_min","Min cells per group",10,3,500),numericInput("cmp_de_fdr","FDR",.05,.001,.25,step=.01),
       numericInput("cmp_de_lfc","Min |log2FC|",.5,0,5,step=.25)),
     action("cmp_de_run","Find differential genes"),textOutput("cmp_de_caveat"),DTOutput("cmp_de_summary"),
-    uiOutput("cmp_de_pick_ui"),uiOutput("cmp_de_heading"),plotOutput("cmp_de_volcano",height=420),DTOutput("cmp_de_table"),
-    div(class="download-row",downloadButton("cmp_de_xlsx","All results (Excel)"),downloadButton("cmp_volcano_png","Volcano PNG")),
+    uiOutput("cmp_de_pick_ui"),uiOutput("cmp_de_heading"),fig_output("cmp_de_volcano",height=420),DTOutput("cmp_de_table"),
+    div(class="download-row",downloadButton("cmp_de_xlsx","All results (Excel)")),
     subtitle=paste("Both methods loop over the groups: each cluster's cells are subset and test is compared with reference inside it.",
       "Positive log2FC = higher in the test group; for FindMarkers, log2FC = avg_log2FC, pct_test / pct_reference = pct.1 / pct.2, p_value / fdr = p_val / p_val_adj.",
       "Every table names the cluster and its identity. The Excel file has the design, a summary, every group's full unfiltered table (one sheet per cluster, named with its identity) and the composition.")))

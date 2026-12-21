@@ -6,6 +6,7 @@ library(ggplot2)
 library(DT)
 source("R/ui_helpers.R")
 source("R/engine.R")
+source("R/figure_export.R")
 source("R/qc.R")
 source("R/playbook.R")
 source("R/annotation.R")
@@ -136,18 +137,18 @@ ui <- fluidPage(
               panel("Potential data problems",uiOutput("qc_findings"),DTOutput("qc_coverage"),
                 action("qc_interpret","Generate agent QC interpretation"),uiOutput("qc_interpretation"),
                 subtitle="Evidence-backed warnings, alternative explanations and recommended follow-up."),
-              panel("Library depth & complexity",plotOutput("qc_depth",height=340),plotOutput("qc_mito_depth",height=340),
-                plotOutput("qc_flag_plot",height=360),DTOutput("qc_flag_table")),
-              panel("Capture-level review",DTOutput("qc_groups"),DTOutput("qc_group_map"),plotOutput("qc_captures",height=750),
+              panel("Library depth & complexity",fig_output("qc_depth",height=340),fig_output("qc_mito_depth",height=340),
+                fig_output("qc_flag_plot",height=360),DTOutput("qc_flag_table")),
+              panel("Capture-level review",DTOutput("qc_groups"),DTOutput("qc_group_map"),fig_output("qc_captures",height=750),
                 tags$details(tags$summary("Detailed distributions, top genes and adaptive cutoffs"),
                   DTOutput("qc_distributions"),DTOutput("qc_top_genes"),DTOutput("qc_thresholds")),
                 subtitle="Capture labels are mapped to anonymous codes for the agent; actual mapping remains local."),
               panel("Identity and mixture consistency",DTOutput("qc_identity_coverage"),DTOutput("qc_identity_groups"),uiOutput("qc_identity_caveat"),
                 subtitle="Optional sex-linked and cross-lineage expression clues; not donor-sex calls, biological labels or doublet calls."),
-              panel("Threshold sensitivity",plotOutput("qc_sensitivity",height=280),DTOutput("qc_sensitivity_table"),
+              panel("Threshold sensitivity",fig_output("qc_sensitivity",height=280),DTOutput("qc_sensitivity_table"),
                 subtitle="Compare pooled versus capture-specific MAD filtering; sensitivity shows candidate plans, not applied exclusions."),
               panel("Optional doublet scoring",tags$p("High depth is only a heuristic. scDblFinder estimates candidate multiplets using the confirmed fraction and capture grouping. Requires optional packages and at least 100 eligible cells per group. Run after creating a permissive QC preview if needed."),
-                action("qc_doublet_run","Run scDblFinder"),uiOutput("qc_doublet_status"),plotOutput("qc_doublet_plot",height=290),DTOutput("qc_doublet_table")),
+                action("qc_doublet_run","Run scDblFinder"),uiOutput("qc_doublet_status"),fig_output("qc_doublet_plot",height=290),DTOutput("qc_doublet_table")),
               be_doubletfinder_panel(),
               panel("Preview an exclusion plan",
                 radioButtons("qc_mode","Filtering strategy",choices=c("Capture-adaptive MAD"="adaptive","Global numeric thresholds"="global"),selected="adaptive",inline=TRUE),
@@ -163,25 +164,25 @@ ui <- fluidPage(
                 checkboxInput("qc_use_mt","Enable mitochondrial exclusion (review preparation and gene coverage first)",FALSE),
                 checkboxInput("qc_remove_doublets","Exclude existing predicted doublets",FALSE),
                 action("filter","Preview proposed filters"),
-                uiOutput("qc_preview_status"),plotOutput("qc_retention",height=300),DTOutput("qc_preview_groups"),
+                uiOutput("qc_preview_status"),fig_output("qc_retention",height=300),DTOutput("qc_preview_groups"),
                 DTOutput("qc_preview_reasons"),tags$details(tags$summary("Exact preview cutoffs"),DTOutput("qc_preview_cutoffs")),
                 actionButton("qc_approve","Review & apply current preview",class="btn-primary"),
                 tags$p(class="muted","Approval applies the exact cached preview and invalidates downstream analyses. The agent cannot approve a plan."),
                 downloadButton("download_qc","QC cell metrics / flags CSV"),downloadButton("download_qc_report","QC HTML report")),
-              panel("Before and after approved filtering",plotOutput("qc_plot",height=380),uiOutput("qc_stats")),
+              panel("Before and after approved filtering",fig_output("qc_plot",height=380),uiOutput("qc_stats")),
               panel("Post-cluster QC review",action("qc_post_run","Review cluster quality and PCs"),uiOutput("qc_post_status"),
-                DTOutput("qc_post_clusters"),plotOutput("qc_pc_plot",height=300),DTOutput("qc_pc_table"),
+                DTOutput("qc_post_clusters"),fig_output("qc_pc_plot",height=300),DTOutput("qc_pc_table"),
                 selectInput("qc_umap_metric","QC overlay",choices=c("Mitochondrial %"="mt_pct","UMIs"="umis","Genes"="features","Top 20 %"="top20_pct","Stress %"="stress_pct")),
-                plotOutput("qc_umap_plot",height=350),
+                fig_output("qc_umap_plot",height=350),
                 subtitle="Evaluate capture dominance, low-quality clusters, and correlations between QC metrics and PCs; associations are not proof of a technical artifact."),
               be_cycle_panel()),
             tabPanel("Embedding",value="embedding",
-              panel("Principal components",plotOutput("pca_plot",height=275)),
-              panel("UMAP",uiOutput("norm_status"),plotOutput("umap",height=440),subtitle="Cells grouped by graph cluster or provisional label."),
-              panel("Cluster composition",DTOutput("clusters"),uiOutput("group_picker"),plotOutput("composition",height=290)),
+              panel("Principal components",fig_output("pca_plot",height=275)),
+              panel("UMAP",uiOutput("norm_status"),fig_output("umap",height=440),subtitle="Cells grouped by graph cluster or provisional label."),
+              panel("Cluster composition",DTOutput("clusters"),uiOutput("group_picker"),fig_output("composition",height=290)),
               panel("Batch integration check",uiOutput("int_summary"),
                 radioButtons("int_color","Colour UMAPs by",c("Batch"="batch","Cluster"="cluster"),inline=TRUE),
-                plotOutput("int_umaps",height=420),
+                fig_output("int_umaps",height=420),
                 tags$h4("Unintegrated (rows) vs integrated clusters (columns), cells"),DTOutput("int_cluster_tab"),
                 downloadButton("download_int_xlsx","Integration check (Excel)"),
                 subtitle="Shown when step 3 integrates a batch column: the active, integrated clustering against an unintegrated clustering of the same SCTransform PCA."),
@@ -204,7 +205,7 @@ ui <- fluidPage(
                     div(class="inline-inputs",numericInput("lr_pct","Min fraction detected",.1,.01,1,step=.05),
                         numericInput("lr_max","Maximum returned links",100,1,1000),
                         action("lr","Screen candidate links")),
-                    plotOutput("network",height=380),DTOutput("lr_table"),downloadButton("download_lr","Download links CSV"),
+                    fig_output("network",height=380),DTOutput("lr_table"),downloadButton("download_lr","Download links CSV"),
                     subtitle="Sender ligand × receiver receptor, using mean log-normalized expression.")),
             tabPanel("Report",value="report",
               panel("Interpretation & export",tags$p("Generate a narrative using aggregate evidence, then download an independent HTML report with plots, methods, audit log and environment."),
@@ -233,7 +234,7 @@ ui <- fluidPage(
               actionButton("suggest_interpret","Interpret clusters and markers",class="prompt-button"))),
           div(class="survey-box",
             actionButton("survey_run","Survey all methods",icon=icon("list-check"),class="btn-default wide"),
-            radioButtons("survey_mode",NULL,inline=FALSE,selected="after",choices=c(
+            radioButtons("survey_mode",NULL,inline=FALSE,selected="auto",choices=c(
               "Autopilot: run everything without stopping"="auto",
               "Evaluate after (stops for your QC approval)"="after",
               "Evaluate each step (stops for QC approval; low-quality data)"="each",
@@ -253,6 +254,7 @@ ui <- fluidPage(
   )
 )
 server <- function(input,output,session) {
+  fig_export_server(input,output,session)
   s <- reactiveVal(new_state())
   chat <- reactiveVal(list())
   busy <- reactiveVal(FALSE)
@@ -382,6 +384,7 @@ server <- function(input,output,session) {
     uni<-paste(nrow(st$object),head(rownames(st$object),1));g<-st$berlin$dotplot$genes;last<-isolate(expr_last())
     if(!identical(uni,last$universe)||!identical(g,last$genes)) {
       updateSelectizeInput(session,"expr_vln_genes",choices=rownames(st$object),selected=if(length(g)) head(g,6) else isolate(input$expr_vln_genes),server=TRUE)
+      if(!identical(uni,last$universe)) updateSelectizeInput(session,"feature_genes",choices=rownames(st$object),selected=isolate(input$feature_genes),server=TRUE)
       expr_last(list(universe=uni,genes=g))}})
   output$expr_vln_group_ui<-renderUI({req(at_least(s(),"clustered"));f<-expr_group_fields(s());cur<-isolate(input$expr_vln_group)
     selectInput("expr_vln_group","Group by",choices=c("Cluster (with identity)"="cluster",f),selected=if(!is.null(cur)&&cur %in% c("cluster",f)) cur else "cluster")})
@@ -395,25 +398,18 @@ server <- function(input,output,session) {
   expr_vln_fig<-reactive({v<-expr_vln();req(v,at_least(s(),"clustered"));expr_violin(s(),v$genes,v$group,v$split,v$style)})
   expr_vln_dims<-reactive({v<-expr_vln();req(v);ng<-if(identical(v$group,"cluster")) length(unique(s()$object$seurat_clusters)) else length(unique(s()$object[[v$group]][,1]))
     expr_violin_size(length(v$genes),ng*(if(identical(v$split,"none")) 1 else 1.6))})
-  output$expr_vln_plot_ui<-renderUI({req(expr_vln());plotOutput("expr_vln_fig",height=paste0(round(96*expr_vln_dims()[["height"]]),"px"))})
-  output$expr_vln_fig<-renderPlot(expr_vln_fig(),bg="white")
-  vln_file<-function(ext) downloadHandler(function() paste0("BERLIN_violin_",format(Sys.Date(),"%Y%m%d"),".",ext),function(file) {
-    sz<-expr_vln_dims();ggplot2::ggsave(file,expr_vln_fig(),width=sz[["width"]],height=sz[["height"]],dpi=300,bg="white",device=if(ext=="pdf") grDevices::cairo_pdf else "png")})
-  output$expr_vln_png<-vln_file("png");output$expr_vln_pdf<-vln_file("pdf")
-  output$be_dot_plot_ui<-renderUI({req(s()$berlin$dotplot);plotOutput("be_dot_fig",height=paste0(round(96*be_dot_size(s())[["height"]]),"px"))})
-  output$be_dot_fig<-renderPlot({req(s()$berlin$dotplot);be_dot_fig(s(),input$be_dot_color %||% "scaled",style=input$be_dot_style %||% "scpubr")},bg="white")
-  dot_file<-function(ext) downloadHandler(function() paste0("BERLIN_dot_heatmap_",format(Sys.Date(),"%Y%m%d"),".",ext),function(file) {
-    req(s()$berlin$dotplot);sz<-be_dot_size(s())
-    ggplot2::ggsave(file,be_dot_fig(s(),input$be_dot_color %||% "scaled",style=input$be_dot_style %||% "scpubr"),width=sz[["width"]],height=sz[["height"]],dpi=300,bg="white",device=if(ext=="pdf") grDevices::cairo_pdf else "png")})
-  output$be_dot_png<-dot_file("png");output$be_dot_pdf<-dot_file("pdf")
+  output$expr_vln_plot_ui<-renderUI({req(expr_vln());fig_output("expr_vln_fig",height=paste0(round(96*expr_vln_dims()[["height"]]),"px"))})
+  output$expr_vln_fig <- fig_render("expr_vln_fig",expr_vln_fig(),bg="white",size=function() expr_vln_dims())
+  output$be_dot_plot_ui<-renderUI({req(s()$berlin$dotplot);fig_output("be_dot_fig",height=paste0(round(96*be_dot_size(s())[["height"]]),"px"))})
+  output$be_dot_fig <- fig_render("be_dot_fig",{req(s()$berlin$dotplot);be_dot_fig(s(),input$be_dot_color %||% "scaled",style=input$be_dot_style %||% "scpubr")},bg="white",size=function() be_dot_size(s()))
   output$be_dot_csv<-downloadHandler(function() "BERLIN_dot_heatmap_table.csv",function(file) {req(s()$berlin$dotplot);write.csv(s()$berlin$dotplot$table,file,row.names=FALSE)})
   output$be_dot_table<-renderDT({req(s()$berlin$dotplot);x<-s()$berlin$dotplot$table;ids<-unique(x$cluster)
     idn<-setNames(vapply(ids,function(k) cl_identity(s(),k),""),ids); dt(cbind(cluster=x$cluster,identity=unname(idn[x$cluster]),x[,setdiff(names(x),"cluster"),drop=FALSE]))})
-  output$be_dot_missing<-renderText({req(s()$berlin$dotplot);paste("Unobserved:",paste(s()$berlin$dotplot$missing,collapse=", "))})
+  output$be_dot_missing<-renderText({req(s()$berlin$dotplot);m<-s()$berlin$dotplot$missing;if(!length(m)) "" else paste("Not measured in this dataset:",paste(m,collapse=", "))})
   observeEvent(input$be_cycle_run,manual("score_berlin_cell_cycle",list(),"qc"))
   output$be_cycle_table<-renderDT({req(s()$berlin$cycle);dt(s()$berlin$cycle$table)})
   observeEvent(input$be_tsne_run,manual("run_berlin_tsne",list(dims=input$be_tsne_dims,perplexity=input$be_tsne_perp),"embedding"))
-  output$be_tsne_fig<-renderPlot({req(s()$berlin$tsne);Seurat::DimPlot(s()$object,reduction="tsne",group.by=if(at_least(s(),"clustered")) "seurat_clusters" else "orig.ident")})
+  output$be_tsne_fig <- fig_render("be_tsne_fig",{req(s()$berlin$tsne);Seurat::DimPlot(s()$object,reduction="tsne",group.by=if(at_least(s(),"clustered")) "seurat_clusters" else "orig.ident")})
   observeEvent(input$be_res_run,manual("compare_berlin_resolutions",list(resolutions=input$be_res_values),"embedding"))
   observeEvent(input$be_reg_run,manual("preview_berlin_regression",list(covariate=input$be_reg_cov,dims=20),"qc"))
   output$be_reg_table<-renderDT({req(s()$berlin$regression);dt(s()$berlin$regression$table)})
@@ -637,7 +633,7 @@ server <- function(input,output,session) {
       custom=if(nzchar(trimws(input$prog_custom %||% ""))) input$prog_custom else "none"),"reference")))
   output$prog_status <- renderUI({z<-s()$programs; if(is.null(z)) return(empty_note("Not scored yet (the survey and Autopilot score the default programs)."))
     tags$p(class="muted",paste0(z$method," on the ",expr_assay_label(z$assay),"; ",length(z$labels)," programs."))})
-  output$prog_heat <- renderPlot({req(s()$programs);prog_heatmap(s())},bg="white")
+  output$prog_heat <- fig_render("prog_heat",{req(s()$programs);prog_heatmap(s())},bg="white")
   output$prog_table <- renderDT({z<-s()$programs;req(z);dt(z$table,12)})
   # ---- Macrophage (TAM) subtypes ----
   output$tam_clusters_ui <- renderUI({req(at_least(s(),"clustered"));ks<-unique(as.character(s()$object$seurat_clusters));ks<-ks[order(suppressWarnings(as.numeric(ks)),ks)]
@@ -647,13 +643,13 @@ server <- function(input,output,session) {
   output$tam_status <- renderUI({z<-s()$tam; if(is.null(z)) return(empty_note("Not scored yet. The survey and Autopilot run it when macrophage-like clusters exist."))
     tags$p(class="muted",paste0("Clusters ",paste(z$clusters,collapse=", ")," (",z$reason,"); ",z$method," on the ",expr_assay_label(z$assay),". Genes measured per subset: ",
       paste0(z$labels,": ",unlist(z$genes_used)[names(z$labels)],collapse=", "),"."))})
-  output$tam_plot <- renderPlot({req(s()$tam);tam_plot(s())},bg="white")
+  output$tam_plot <- fig_render("tam_plot",{req(s()$tam);tam_plot(s())},bg="white")
   output$tam_table <- renderDT({z<-s()$tam;req(z);dt(z$table,10)})
   # ---- Clustering levels ----
   output$cl_status <- renderUI({z<-s()$clustering; if(is.null(z)) return(empty_note("Cluster the data (step 5) to build the levels."))
     tags$p(paste0("Kept resolutions: ",paste(cl_fmt(z$levels),collapse=", "),". Active: ",cl_fmt(z$active)," (",length(unique(s()$object$seurat_clusters))," clusters)."))})
   output$cl_summary <- renderDT({z<-s()$clustering;req(z);x<-z$summary;x$active<-ifelse(x$resolution==z$active,"\u2713 active","");dt(x,8)})
-  output$cl_plot <- renderPlot({req(s()$clustering);if(identical(input$cl_view,"umap")) cl_umap_grid(s()) else cl_tree_plot(s())},bg="white")
+  output$cl_plot <- fig_render("cl_plot",{req(s()$clustering);if(identical(input$cl_view,"umap")) cl_umap_grid(s()) else cl_tree_plot(s())},bg="white")
   output$cl_marker_level_ui <- renderUI({z<-s()$clustering;req(z);ch<-setNames(as.character(z$levels),paste("res",cl_fmt(z$levels)))
     selectInput("cl_marker_level","Level",choices=c(ch,"All levels"="all"),selected=cmp_sel("cl_marker_level",c(ch,"all"),"all"))})
   output$cl_active_ui <- renderUI({z<-s()$clustering;req(z);ch<-setNames(as.character(z$levels),paste("res",cl_fmt(z$levels)))
@@ -747,10 +743,7 @@ server <- function(input,output,session) {
   output$cmp_de_group_ui <- cmp_group_ui("cmp_de_group","Test within each")
   observeEvent(input$cmp_comp_run,manual("run_composition",list(group_by=input$cmp_comp_group %||% "cluster",bars_by=input$cmp_comp_bars %||% "replicate"),"condition"))
   cmp_comp_fig <- reactive({req(s()$condition$composition);cmp_composition_plot(s(),input$cmp_comp_layout %||% "bars")})
-  output$cmp_comp_plot <- renderPlot(cmp_comp_fig(),bg="white")
-  comp_file <- function(ext) downloadHandler(function() paste0("BERLIN_composition_",format(Sys.Date(),"%Y%m%d"),".",ext),function(file)
-    ggplot2::ggsave(file,cmp_comp_fig(),width=max(7,2+.7*length(unique(s()$condition$composition$table$bar))),height=5.5,dpi=300,bg="white",device=if(ext=="pdf") grDevices::cairo_pdf else "png"))
-  output$cmp_comp_png <- comp_file("png"); output$cmp_comp_pdf <- comp_file("pdf")
+  output$cmp_comp_plot <- fig_render("cmp_comp_plot",cmp_comp_fig(),bg="white",size=function() c(width=max(7,2+.7*length(unique(s()$condition$composition$table$bar))),height=5.5))
   output$cmp_comp_csv <- downloadHandler(function() "BERLIN_composition.csv",function(file) {req(s()$condition$composition);write.csv(s()$condition$composition$table,file,row.names=FALSE)})
   output$cmp_comp_stats <- renderDT({z<-s()$condition$composition;req(z);if(is.null(z$stats)) return(dt(data.frame()));x<-z$stats;x$p_value<-signif(x$p_value,3);x$fdr<-signif(x$fdr,3);dt(x,12)})
   output$cmp_comp_caveat <- renderText({req(s()$condition$composition);s()$condition$composition$caveat})
@@ -764,11 +757,10 @@ server <- function(input,output,session) {
   output$cmp_de_heading <- renderUI({x<-s()$condition$diffexp;req(x,input$cmp_de_pick,x$tables[[input$cmp_de_pick]]);r<-x$summary[x$summary$group==input$cmp_de_pick,][1,]
     tags$h4(paste0(cmp_group_title(x,input$cmp_de_pick),": ",x$design$test," vs ",x$design$reference," (",r$cells_test," vs ",r$cells_reference," cells; ",
       if(x$method=="pseudobulk") "pseudobulk edgeR" else "FindMarkers within this cluster",")"))})
-  output$cmp_de_volcano <- renderPlot({req(s()$condition$diffexp,input$cmp_de_pick);cmp_volcano(s(),input$cmp_de_pick)},bg="white")
+  output$cmp_de_volcano <- fig_render("cmp_de_volcano",{req(s()$condition$diffexp,input$cmp_de_pick);cmp_volcano(s(),input$cmp_de_pick)},bg="white",size=function() c(width=7,height=5.5))
   output$cmp_de_table <- renderDT({x<-s()$condition$diffexp;req(x,input$cmp_de_pick);t<-x$tables[[input$cmp_de_pick]];req(t)
     t$log2FC<-round(t$log2FC,3);t$p_value<-signif(t$p_value,3);t$fdr<-signif(t$fdr,3);t$logCPM<-round(t$logCPM,2);dt(t,10)})
   output$cmp_de_xlsx <- downloadHandler(function() paste0("BERLIN_condition_DE_",format(Sys.Date(),"%Y%m%d"),".xlsx"),function(file) write_condition_xlsx(s(),file))
-  output$cmp_volcano_png <- downloadHandler(function() "BERLIN_volcano.png",function(file) {req(input$cmp_de_pick);ggplot2::ggsave(file,cmp_volcano(s(),input$cmp_de_pick),width=7,height=5.5,dpi=300,bg="white")})
   output$norm_batch_ui <- renderUI({req(at_least(s(),"loaded"));f<-norm_correction_choices(s());cur<-isolate(input$norm_batch)
     sel<-if(!is.null(cur)&&cur %in% c("none",f)) cur else integration_default_batch(s())
     tagList(selectInput("norm_batch","Integrate across batch",choices=c("None"="none",f),selected=sel),
@@ -778,7 +770,20 @@ server <- function(input,output,session) {
   observeEvent(input$pca,manual("pca",list(npcs=input$npcs),"embedding"))
   observeEvent(input$cluster,manual("cluster_umap",list(dims=input$dims,resolution=input$resolution,k=input$k,levels=input$res_levels %||% "0.2,0.5,1.0,2.0"),"embedding"))
   observeEvent(input$markers,manual("find_markers",list(min_pct=input$min_pct,logfc=input$logfc,max_cells=input$max_test),"markers"))
-  observeEvent(input$inspect,manual("inspect_gene",list(gene=trimws(input$gene)),"expression"))
+  observeEvent(input$inspect,{g<-input$feature_genes; if(!length(g)) {showNotification("Choose at least one gene.",type="warning");return()}
+    manual("inspect_gene",list(gene=paste(g,collapse=",")),"expression")})
+  output$feature_split_ui <- renderUI({req(at_least(s(),"clustered"));f<-expr_group_fields(s());f<-f[vapply(f,function(k) length(unique(s()$object[[k]][,1]))<=4,TRUE)]
+    selectInput("feature_split","Split by",choices=c("None"="none",f),selected=cmp_sel("feature_split",c("none",f),"none"))})
+  gene_dims <- reactive({z<-s()$feature;req(z);n<-length(z$genes %||% z$gene);sp<-!identical(input$feature_split %||% "none","none")
+    k<-if(sp) length(unique(s()$object[[input$feature_split]][,1])) else 1
+    nc<-if(sp) 1 else min(3,n); nr<-ceiling(n/nc); c(width=if(sp) 3.4*k+0.6 else 3.6*nc+0.4,height=3.4*nr+0.2)})
+  gene_fig <- reactive({req(s()$feature);feature_plot(s(),input$feature_split %||% "none")})
+  output$gene_plot_ui <- renderUI({req(s()$feature);fig_output("gene_plot",height=paste0(round(100*gene_dims()[["height"]]),"px"))})
+  output$gene_table <- renderDT({z<-s()$feature;req(z$table);t<-z$table
+    w<-reshape(t,idvar="cluster",timevar="gene",direction="wide",sep="_"); names(w)<-sub("^(mean|pct_detected)_(.*)$","\\2: \\1",names(w))
+    w<-cbind(cluster=w$cluster,identity=vapply(w$cluster,function(k) if(k=="all") "" else cl_identity(s(),k),""),w[,-1,drop=FALSE])
+    w<-w[order(suppressWarnings(as.numeric(w$cluster))),];names(w)<-sub(": pct_detected$",": % detected",names(w));dt(w,15)})
+
   observeEvent(input$open_annotation_markers,updateTabsetPanel(session,"analysis_tab",selected="annotation"))
   observeEvent(input$lr,manual("screen_connectivity",list(min_pct=input$lr_pct,top_n=input$lr_max),"connectivity"))
   output$stage_badge <- renderUI(span(class="stage-pill",icon("circle"),toupper(s()$stage)))
@@ -811,7 +816,7 @@ server <- function(input,output,session) {
   output$qc_warn <- renderUI({if(at_least(s(),"loaded") && !length(mt_genes(s()$object))) div(class="warning","No MT-/mt- mitochondrial genes detected. Mitochondrial percentage is unavailable, not zero.")})
   available <- function(stage) validate(need_ui(at_least(s(),stage),paste("Complete",stage,"stage first.")))
   need_ui <- shiny::need
-  output$qc_plot <- renderPlot({available("loaded");qc_plot(s())})
+  output$qc_plot <- fig_render("qc_plot",{available("loaded");qc_plot(s())})
   output$qc_stats <- renderUI({if(!is.null(s()$qc)) div(class="info-strip",paste("Retained",s()$qc$after,"of",s()$qc$before,"cells | removed",s()$qc$removed))})
   output$qc_sidebar <- renderUI({
     st<-s();if(st$stage=="empty") return(tags$small("Load a count matrix first."))
@@ -837,26 +842,26 @@ server <- function(input,output,session) {
   })
   qc_ready <- function() validate(need_ui(!is.null(s()$qc_diagnostics),"Run intensive QC diagnostics first."))
   output$qc_coverage <- renderDT({qc_ready();dt(s()$qc_diagnostics$coverage)})
-  output$qc_depth <- renderPlot({qc_ready();qc_depth_plot(s())})
-  output$qc_mito_depth <- renderPlot({qc_ready();validate(need_ui(any(is.finite(s()$qc_diagnostics$cells$mt_pct)),"Mitochondrial metric unavailable."));qc_mito_depth_plot(s())})
-  output$qc_flag_plot <- renderPlot({qc_ready();qc_flag_plot(s())})
+  output$qc_depth <- fig_render("qc_depth",{qc_ready();qc_depth_plot(s())})
+  output$qc_mito_depth <- fig_render("qc_mito_depth",{qc_ready();validate(need_ui(any(is.finite(s()$qc_diagnostics$cells$mt_pct)),"Mitochondrial metric unavailable."));qc_mito_depth_plot(s())})
+  output$qc_flag_plot <- fig_render("qc_flag_plot",{qc_ready();qc_flag_plot(s())})
   output$qc_flag_table <- renderDT({qc_ready();dt(s()$qc_diagnostics$flag_counts)})
   output$qc_groups <- renderDT({qc_ready();dt(s()$qc_diagnostics$groups)})
   output$qc_group_map <- renderDT({qc_ready();dt(s()$qc_diagnostics$map)})
-  output$qc_captures <- renderPlot({qc_ready();qc_capture_plot(s())})
+  output$qc_captures <- fig_render("qc_captures",{qc_ready();qc_capture_plot(s())})
   output$qc_distributions <- renderDT({qc_ready();dt(s()$qc_diagnostics$distributions)})
   output$qc_top_genes <- renderDT({qc_ready();dt(s()$qc_diagnostics$dataset$top_genes)})
   output$qc_thresholds <- renderDT({qc_ready();dt(s()$qc_diagnostics$thresholds)})
   output$qc_identity_coverage <- renderDT({qc_ready();dt(s()$qc_diagnostics$identity$coverage)})
   output$qc_identity_groups <- renderDT({qc_ready();dt(s()$qc_diagnostics$identity$groups)})
   output$qc_identity_caveat <- renderUI({if(!is.null(s()$qc_diagnostics)) div(class="info-strip",s()$qc_diagnostics$identity$caveat)})
-  output$qc_sensitivity <- renderPlot({qc_ready();qc_sensitivity_plot(s())})
+  output$qc_sensitivity <- fig_render("qc_sensitivity",{qc_ready();qc_sensitivity_plot(s())})
   output$qc_sensitivity_table <- renderDT({qc_ready();dt(s()$qc_diagnostics$sensitivity)})
   output$qc_doublet_status <- renderUI({
     st<-s();if(is.null(st$qc_doublets)) return(empty_note("Not scored. High complexity alone cannot establish a doublet."))
     z<-st$qc_doublets$summary;div(class="info-strip",paste(z$scored,"scored;",z$not_scored,"not scored.",z$caveat))
   })
-  output$qc_doublet_plot <- renderPlot({validate(need_ui(!is.null(s()$qc_doublets),"No scDblFinder scores."));qc_doublet_plot(s())})
+  output$qc_doublet_plot <- fig_render("qc_doublet_plot",{validate(need_ui(!is.null(s()$qc_doublets),"No scDblFinder scores."));qc_doublet_plot(s())})
   output$qc_doublet_table <- renderDT({validate(need_ui(!is.null(s()$qc_doublets),"No scDblFinder scores."));dt(s()$qc_doublets$summary$groups)})
   output$qc_preview_status <- renderUI({
     st<-s();if(is.null(st$qc_preview)) return(empty_note(if(is.null(st$qc_applied)) "No active exclusion plan; generate a preview." else "A plan was approved. Generate a new preview to refilter."))
@@ -865,15 +870,15 @@ server <- function(input,output,session) {
       lapply(z$warnings,function(w) div(class="warning",w)))
   })
   preview_or_applied <- function() {p<-s()$qc_preview;if(is.null(p)) p<-s()$qc_applied;validate(need_ui(!is.null(p),"No preview or approved plan."));p}
-  output$qc_retention <- renderPlot({preview_or_applied();qc_retention_plot(s())})
+  output$qc_retention <- fig_render("qc_retention",{preview_or_applied();qc_retention_plot(s())})
   output$qc_preview_groups <- renderDT({p<-preview_or_applied();dt(p$summary$groups)})
   output$qc_preview_reasons <- renderDT({p<-preview_or_applied();dt(p$summary$reasons)})
   output$qc_preview_cutoffs <- renderDT({p<-preview_or_applied();dt(p$cutoffs)})
   output$qc_post_status <- renderUI({if(is.null(s()$qc_post)) empty_note("Complete clustering and run review.") else div(class="info-strip",s()$qc_post$caveat)})
   output$qc_post_clusters <- renderDT({validate(need_ui(!is.null(s()$qc_post),"Run post-cluster review."));dt(s()$qc_post$clusters)})
-  output$qc_pc_plot <- renderPlot({validate(need_ui(!is.null(s()$qc_post),"Run post-cluster review."));qc_pc_plot(s())})
+  output$qc_pc_plot <- fig_render("qc_pc_plot",{validate(need_ui(!is.null(s()$qc_post),"Run post-cluster review."));qc_pc_plot(s())})
   output$qc_pc_table <- renderDT({validate(need_ui(!is.null(s()$qc_post),"Run post-cluster review."));dt(s()$qc_post$correlations)})
-  output$qc_umap_plot <- renderPlot({available("clustered");qc_ready();validate(need_ui(any(is.finite(s()$qc_diagnostics$cells[[input$qc_umap_metric]])),"Metric unavailable."));qc_umap_plot(s(),input$qc_umap_metric)})
+  output$qc_umap_plot <- fig_render("qc_umap_plot",{available("clustered");qc_ready();validate(need_ui(any(is.finite(s()$qc_diagnostics$cells[[input$qc_umap_metric]])),"Metric unavailable."));qc_umap_plot(s(),input$qc_umap_metric)})
   output$download_qc <- downloadHandler(function() "BERLIN_QC_cell_metrics_local.csv",function(file) {
     d<-qc_require(s());z<-cbind(d$cells,as.data.frame(d$flags))
     if(!is.null(s()$qc_preview)) z$preview_retained<-unname(s()$qc_preview$keep[z$cell])
@@ -882,8 +887,8 @@ server <- function(input,output,session) {
     write.csv(z,file,row.names=FALSE)
   })
   output$download_qc_report <- downloadHandler(function() paste0("BERLIN_QC_report_",Sys.Date(),".html"),function(file) write_report(s(),file,qc_only=TRUE))
-  output$pca_plot <- renderPlot({available("embedded");pca_plot(s())})
-  output$umap <- renderPlot({available("clustered");umap_plot(s())})
+  output$pca_plot <- fig_render("pca_plot",{available("embedded");pca_plot(s())})
+  output$umap <- fig_render("umap",{available("clustered");umap_plot(s())})
   dt <- function(x,n=8) {
     if(!ncol(x)) x <- data.frame(Status="No results yet.")
     DT::datatable(x,rownames=FALSE,escape=TRUE,options=list(pageLength=n,scrollX=TRUE,autoWidth=TRUE))
@@ -897,13 +902,12 @@ server <- function(input,output,session) {
     good <- setdiff(good,c("seurat_clusters","cluster_label","simulated_truth",grep("_snn_res\\.",good,value=TRUE)))
     selectInput("group_field","Group by metadata",choices=c("Choose a field"="",good))
   })
-  output$composition <- renderPlot({available("clustered");validate(need_ui(!is.null(input$group_field) && nzchar(input$group_field),"Attach metadata and choose a categorical field."));composition_plot(s(),input$group_field)})
+  output$composition <- fig_render("composition",{available("clustered");validate(need_ui(!is.null(input$group_field) && nzchar(input$group_field),"Attach metadata and choose a categorical field."));composition_plot(s(),input$group_field)})
   output$marker_table <- renderDT({validate(need_ui(!is.null(s()$markers),"Run marker discovery first."));m<-s()$markers
     ids<-unique(as.character(m$cluster)); idn<-setNames(vapply(ids,function(k) cl_identity(s(),k),""),ids)
     m<-cbind(cluster=as.character(m$cluster),identity=unname(idn[as.character(m$cluster)]),m[,setdiff(names(m),"cluster"),drop=FALSE]); dt(m,10)})
-  output$gene_plot <- renderPlot({validate(need_ui(!is.null(s()$feature),"Inspect a gene to visualize expression."));feature_plot(s())})
-  output$gene_summary <- renderText({if(!is.null(s()$feature)) json(s()$feature$summary,TRUE)})
-  output$network <- renderPlot({validate(need_ui(!is.null(s()$connectivity) && nrow(s()$connectivity$table)>0,"No candidate links to plot."));connectivity_plot(s())})
+  output$gene_plot <- fig_render("gene_plot",{validate(need_ui(!is.null(s()$feature),"Choose genes and press Show on UMAP."));gene_fig()},bg="white",size=function() gene_dims())
+  output$network <- fig_render("network",{validate(need_ui(!is.null(s()$connectivity) && nrow(s()$connectivity$table)>0,"No candidate links to plot."));connectivity_plot(s())})
   output$lr_table <- renderDT({validate(need_ui(!is.null(s()$connectivity),"Run ligand–receptor screening first."));dt(s()$connectivity$table)})
   output$audit <- renderDT({dt(audit_table(s()),15)})
   # Connection check after the page first renders: the data-sharing box starts ticked only if the API works.
@@ -1107,7 +1111,7 @@ server <- function(input,output,session) {
         row("Clusters >90% from one batch",paste0(round(100*z$single_batch_clusters_fraction$unintegrated),"%"),paste0(round(100*z$single_batch_clusters_fraction$integrated),"%")))),
       tags$p(paste0(z$method," over '",z$batch_field,"'. Cluster agreement (ARI): ",z$ari_unintegrated_vs_integrated,".")),
       if(grepl("nested",z$note)) tags$p(class="int-warn",sub("^.*?check\\. ","",z$note)) else NULL)})
-  output$int_umaps <- renderPlot({req(s()$integration); integration_umaps(s(),input$int_color)})
+  output$int_umaps <- fig_render("int_umaps",{req(s()$integration); integration_umaps(s(),input$int_color)})
   output$int_cluster_tab <- renderDT({req(s()$integration); dt(s()$integration$comparison$cluster_crosstab,10)})
   output$download_int_xlsx <- downloadHandler(function() paste0("BERLIN_integration_check_",format(Sys.Date(),"%Y%m%d"),".xlsx"),
     function(file) write_integration_xlsx(s(),file))

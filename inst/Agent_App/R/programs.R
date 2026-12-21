@@ -105,7 +105,7 @@ programs_ui_panel <- function() panel("Functional programs (written to the Seura
     `Functional programs`=lineage_kb$group[lineage_kb$category=="Functional programs"],`Other gene sets`=lineage_kb$group[!lineage_kb$category %in% c("T-cell states","Functional programs")]),
     selected=prog_default_groups(),multiple=TRUE,options=list(plugins=list("remove_button"))),
   textAreaInput("prog_custom","Your own programs (optional, one per line: Name: GENE1, GENE2, GENE3)","",rows=2),
-  action("prog_run","Score and prioritize programs"),uiOutput("prog_status"),plotOutput("prog_heat",height=420),DTOutput("prog_table"),
+  action("prog_run","Score and prioritize programs"),uiOutput("prog_status"),fig_output("prog_heat",height=420),DTOutput("prog_table"),
   subtitle="Prioritized = most raised in the cluster relative to other clusters. Final cell type = your approved label, else the pending proposal, else the top-ranked identity; columns update when you approve identities.")
 
 # ---- Macrophage (TAM) functional subtypes: Ma, Black & Qian, Trends Immunol 2022;43:546-563 (doi:10.1016/j.it.2022.04.008) ----
@@ -190,5 +190,5 @@ tam_ui_panel <- function() panel("Macrophage functional subtypes (Ma, Black & Qi
     "(IFN-, Reg-, Inflam-, LA-, Angio-, RTM- and Prolif-TAMs; signature genes from its Table 1) and writes",tags$code("tam_subtype"),"(cluster),",tags$code("tam_subtype_cell"),
     "and one",tags$code("tam_..."),"score per subset into the object; other cells stay empty."),
   div(class="inline-inputs",uiOutput("tam_clusters_ui"),action("tam_run","Score TAM subtypes")),
-  uiOutput("tam_status"),plotOutput("tam_plot",height=380),DTOutput("tam_table"),
+  uiOutput("tam_status"),fig_output("tam_plot",height=380),DTOutput("tam_table"),
   subtitle="Auto picks clusters annotated as macrophage / monocyte / myeloid, else clusters with a high macrophage core score. Compare subtype shares between conditions in Metadata or Condition comparison (column tam_subtype_cell).")

@@ -15,6 +15,8 @@ Install the optional SingleR/scGate dependencies separately: `Rscript install_re
 
 ## Evidence-based cell identity annotation
 
+- **Order of work:** run reference mapping first (step 2 of the Annotation tab: **Run scFlowGate**, then SingleR/scGate/Azimuth if wanted), then **Rank all clusters**. Survey and Autopilot follow the same order. Until a cluster has been reviewed or has a staged proposal, its label everywhere in the app (dot heatmap, tables, condition comparison) is the scFlowGate cluster call, marked "scFlowGate (not reviewed)"; the marker-ranking top label is used only when scFlowGate has not run or no gate passed. A run restricted to the sorted population is preferred over an unrestricted one.
+- **Cluster under review:** a header that stays at the top of the Annotation tab shows the selected cluster (picker with ← / → to step through), a UMAP with that cluster highlighted, its cell count, current label and scFlowGate call. Candidates, evidence (3), staging (4) and decisions (5) are sub-tabs under it, so you always know which cluster you are judging.
 - 52 curated identity panels and 8 independent functional state panels, with human and mouse marker variants and explicit limitations.
 - Rank cell identities from positive cluster-versus-rest differential markers, core/supporting genes, same-cluster lineage-marker detection, incompatible-lineage co-enrichment, gene panel availability and a small experimental-context adjustment.
 - The user confirms species, tissue, preparation, sorting/enrichment, model, expected/unexpected populations and study question. Context alone cannot create marker evidence.
@@ -222,14 +224,18 @@ The **Expression plots** tab draws:
 
 - **Dot heatmap** of one of three gene choices:
   - **Lineage gene sets** (the default): 35 preset lineage and cell-state sets (T, CD4, CD8, Treg, γδ, NK, ILC; naive, cytotoxic, effector-like, progenitor and terminally exhausted, tissue-resident, proliferation, interferon; B and plasma cells; monocytes, macrophages, DC subsets, neutrophils, mast cells; erythroid, platelets; endothelial, fibroblasts, pericytes, epithelial, melanocytic, ovarian; mitochondrial/stress). Mouse or human symbols are used to match the dataset. The sets are in `knowledge/lineage_gene_sets.csv`, which you can edit.
-  - **Top markers per cluster**: each cluster's top upregulated markers (adjusted p < 0.05, ranked by log2 fold change, each gene once). The survey and Autopilot draw this one automatically.
+  - **Top markers per cluster**: each cluster's top upregulated markers (adjusted p < 0.05, detected in at least 25% of the cluster, ranked by log2FC × detection difference, unnamed predicted genes left out, each gene once). The survey and Autopilot draw this one automatically.
   - **My gene list**: up to 30 genes.
   
   Genes are grouped under their set or cluster. Dot size is the % of cells in the cluster with the gene detected; colour is expression, z-scored per gene across clusters by default (or mean log expression). Clusters are labelled with their reviewed, proposed or top-ranked identity, marked **[outside sort]** when a sorted population is declared.
 - **Violin plots** of up to 12 genes (filled from the latest dot heatmap), grouped by cluster or any metadata column and optionally **split by** a condition such as KO vs WT.
-- **Gene on UMAP** for one gene.
+- **Genes on UMAP**: up to 9 genes, one square panel each with expressing cells drawn on top, optionally split by a condition (e.g. KO vs WT, same colour scale within a gene), with a table of mean expression and % detected per cluster for every gene.
 
-With **SCpubr** installed (`install.packages(c("SCpubr","viridis","forcats"))`), plots use SCpubr's `do_DotPlot` and `do_ViolinPlot`. **Style → Basic** gives the plain version, which is also used if SCpubr can't draw. Plots download as PNG or PDF, and the dot heatmap table as CSV. Agent tools: `run_lineage_dotplot`, `list_lineage_gene_sets`, `run_marker_dotplot`, `run_berlin_dotplot`.
+With **SCpubr** installed (`install.packages(c("SCpubr","viridis","forcats"))`), plots use SCpubr's `do_DotPlot` and `do_ViolinPlot`. **Style → Basic** gives the plain version, which is also used if SCpubr can't draw. Plots download through **Download figure** (see below), and the dot heatmap table as CSV. Agent tools: `run_lineage_dotplot`, `list_lineage_gene_sets`, `run_marker_dotplot`, `run_berlin_dotplot`.
+
+### Downloading figures (PNG, PDF, SVG, TIFF)
+
+Every figure has a **Download figure** button under it. It opens one dialog: format (PNG, PDF, SVG or TIFF with LZW compression), width and height in inches, cm or mm, and resolution in dpi for PNG/TIFF (72–1200; 300 is the default, 600 for line art). Size starts at the figure as shown on screen, or at a figure-specific size for the dot heatmap, violins, genes on UMAP, composition and volcano plots. The file is redrawn by the same code as the on-screen figure, so it matches what you see. PDF and SVG are vector files; install `svglite` (`install.packages("svglite")`) for SVGs whose text stays editable in Illustrator or Inkscape (without it, R's built-in SVG device is used, which turns text into outlines). UMAPs with tens of thousands of cells give large SVGs; PNG/TIFF at 300–600 dpi or PDF are smaller.
 
 ### Condition comparison: treatment or genotype
 
@@ -281,7 +287,7 @@ The agent is told why a tool failed when the reason is one of the app's own fixe
 
 ### Autopilot: run everything without stopping
 
-Choose **Autopilot** in the survey box and press **Survey all methods**. Choosing Autopilot is your approval for its default decisions, and the run goes from the loaded data to annotation without stopping:
+**Autopilot** is the default mode in the survey box: press **Survey all methods** to run it, or pick another mode first if you want to approve QC yourself. Choosing Autopilot is your approval for its default decisions, and the run goes from the loaded data to annotation without stopping:
 - **QC:** it previews and applies the adaptive QC plan.
 - **Annotation context:** it confirms the context, using a methods-text draft if you made one. Otherwise it infers the species from the gene-symbol case and leaves specimen and sorting as unknown.
 

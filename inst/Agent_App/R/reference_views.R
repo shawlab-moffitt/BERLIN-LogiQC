@@ -60,7 +60,7 @@ reference_ui <- function() tabPanel("Reference mapping",value="reference",
     DTOutput("ref_debate_table"),
     tags$p(class="muted","Final identities are staged as proposals; you approve them on the approval card or in Annotation."),
     uiOutput("ref_cluster_choice"),action("ref_agent_review","Ask agent to compare this cluster"),
-    DTOutput("ref_comparison"),tags$h4("Pairwise exact-label agreement / gate overlap (latest eight runs)"),DTOutput("ref_agreement"),uiOutput("ref_notes"),uiOutput("ref_run_picker"),plotOutput("ref_plot",height=400),
+    DTOutput("ref_comparison"),tags$h4("Pairwise exact-label agreement / gate overlap (latest eight runs)"),DTOutput("ref_agreement"),uiOutput("ref_notes"),uiOutput("ref_run_picker"),fig_output("ref_plot",height=400),
     tags$p("The prediction overlay is advisory. See Annotation for marker evidence, context question and human approval. New reference results invalidate pending proposals and flag previously reviewed labels for re-review."),
     div(class="download-row",downloadButton("ref_summary_csv","Aggregate evidence CSV"),downloadButton("ref_predictions_csv","Local predictions CSV"),downloadButton("ref_evidence_json","Provenance and aggregate evidence JSON"))))
 reference_bind <- function(input,output,session,s,busy,manual,run_agent,notify_error,dt) {
@@ -175,7 +175,7 @@ reference_bind <- function(input,output,session,s,busy,manual,run_agent,notify_e
       tags$p(paste("Reference context:",r$provenance$context_fit)),
       if(!is.null(r$provenance$shared_genes))tags$p(paste("Shared genes:",r$provenance$shared_genes))else NULL)
   })
-  output$ref_plot<-renderPlot({
+  output$ref_plot <- fig_render("ref_plot",{
     req(at_least(s(),"clustered"));r<-selected();req(r)
     q<-s()$object;pred<-r$predictions
     lab<-if(r$scope=="cluster") pred$label[match(as.character(q$seurat_clusters),pred$cluster)] else pred$label[match(colnames(q),pred$unit)]

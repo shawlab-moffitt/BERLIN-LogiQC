@@ -14,6 +14,8 @@ de_cluster_identity <- function(s,k) {
   }
   p <- a$proposals[[k]]
   if(!is.null(p) && identical(p$status,"pending_context_review")) return(pick(p$cell_type,"Proposed (awaiting review)",p$candidate_id))
+  g <- sfg_cluster_call(s,k)
+  if(!is.null(g)) return(pick(g,"scFlowGate (not reviewed)",NULL))
   x <- Filter(function(z) identical(as.character(z$cluster),k),a$ranking$clusters)
   if(length(x) && NROW(x[[1]]$ranking)) {
     lab <- ann_top_label(x[[1]],with_state=FALSE)
@@ -23,6 +25,17 @@ de_cluster_identity <- function(s,k) {
   pick("","Not annotated",NULL)
 }
 
+# Starting label from the latest scFlowGate run (cluster call), when it was run on the current clusters.
+# Prefers a run restricted to the sorted population (finer states) over the unrestricted one.
+sfg_cluster_call <- function(s,k) {
+  runs <- Filter(function(r) identical(r$method,"scFlowGate"),s$reference$runs %||% list()); if(!length(runs)) return(NULL)
+  runs <- runs[order(vapply(runs,function(r) isTRUE(r$provenance$restricted_to_sort),TRUE),decreasing=TRUE)]
+  n <- table(as.character(s$object$seurat_clusters))
+  for(r in runs) {q <- r$provenance$cluster_qc; if(is.null(q)) next; i <- match(k,as.character(q$cluster))
+    if(is.na(i) || !identical(as.integer(q$n_cells[i]),as.integer(n[[k]] %||% -1L))) next
+    lab <- as.character(q$cluster_call[i]); if(length(lab) && !is.na(lab) && nzchar(lab) && !grepl("nresolved|^No |none",lab,ignore.case=TRUE)) return(lab)}
+  NULL
+}
 de_panel_markers <- function(s,panel_id) {
   if(is.null(panel_id) || !panel_id %in% names(ann_panels)) return(list(core=character(),support=character()))
   sp <- tryCatch(ann_species(s),error=function(e) "human"); if(!sp %in% c("human","mouse")) sp <- "human"

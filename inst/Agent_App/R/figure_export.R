@@ -1,0 +1,81 @@
+# Figure export: every figure gets a "Download figure" button that opens one dialog
+# (format PNG / PDF / SVG / TIFF, width, height, units, resolution). The figure is redrawn
+# from the same code as the on-screen plot, so the file matches what is shown.
+
+fig_formats <- c("PNG"="png","PDF (vector)"="pdf","SVG (vector, editable)"="svg","TIFF (LZW)"="tiff")
+
+# UI: the plot plus a small download button under it.
+fig_output <- function(id,height="400px",...) {
+  tagList(plotOutput(id,height=height,...),
+    tags$div(class="fig-dl-row",tags$button(type="button",class="btn btn-default btn-xs fig-dl-btn",
+      onclick=sprintf("Shiny.setInputValue('fig_dl_open','%s',{priority:'event'})",id),icon("download")," Download figure")))
+}
+
+# Server: drop-in for renderPlot that also remembers how to redraw the figure for export.
+# `size` (optional) is a function returning c(width=, height=) in inches, used as the dialog default.
+fig_render <- function(id,expr,...,size=NULL,env=parent.frame(),quoted=FALSE) {
+  q <- if(quoted) expr else substitute(expr)
+  dom <- shiny::getDefaultReactiveDomain()
+  if(!is.null(dom)) {if(is.null(dom$userData$figs)) dom$userData$figs <- new.env(); assign(id,list(q=q,env=env,size=size),envir=dom$userData$figs)}
+  shiny::renderPlot(q,...,env=env,quoted=TRUE)
+}
+
+fig_open_device <- function(file,format,width,height,dpi) {
+  cairo <- isTRUE(capabilities("cairo"))
+  switch(format,
+    png=grDevices::png(file,width=width,height=height,units="in",res=dpi,bg="white",type=if(cairo) "cairo" else getOption("bitmapType")),
+    tiff=grDevices::tiff(file,width=width,height=height,units="in",res=dpi,bg="white",compression="lzw",type=if(cairo) "cairo" else getOption("bitmapType")),
+    pdf=if(cairo) grDevices::cairo_pdf(file,width=width,height=height,bg="white") else grDevices::pdf(file,width=width,height=height,bg="white",useDingbats=FALSE),
+    svg=if(requireNamespace("svglite",quietly=TRUE)) svglite::svglite(file,width=width,height=height,bg="white") else grDevices::svg(file,width=width,height=height,bg="white"),
+    stop("Unknown figure format."))
+}
+
+# Draw a registered figure into a file. Returns invisibly; errors (e.g. nothing to plot yet) propagate.
+fig_write <- function(fig,file,format="png",width=7,height=5,dpi=300) {
+  stopifnot(is.numeric(width),is.numeric(height),width>0,height>0,width<=60,height<=60,dpi>=72,dpi<=1200)
+  fig_open_device(file,format,width,height,dpi); on.exit(grDevices::dev.off(),add=TRUE)
+  x <- eval(fig$q,fig$env)
+  if(inherits(x,c("gg","ggplot","patchwork"))) print(x) else if(inherits(x,"grob")||inherits(x,"gtable")) grid::grid.draw(x)
+  else if(inherits(x,"recordedplot")) grDevices::replayPlot(x)
+  invisible(file)
+}
+
+fig_size_from_screen <- function(session,id) {
+  w <- session$clientData[[paste0("output_",id,"_width")]]; h <- session$clientData[[paste0("output_",id,"_height")]]
+  if(is.null(w)||is.null(h)||!is.finite(w)||w<=0) return(c(width=7,height=5))
+  c(width=max(3,round(w/96,1)),height=max(2.5,round(h/96,1)))
+}
+
+# Server: one dialog and one download handler shared by every figure.
+fig_export_server <- function(input,output,session) {
+  cur <- reactiveVal(NULL)
+  observeEvent(input$fig_dl_open,{
+    id <- input$fig_dl_open; figs <- session$userData$figs
+    if(is.null(figs)||!exists(id,envir=figs,inherits=FALSE)) {showNotification("This figure cannot be exported yet.",type="warning");return()}
+    f <- get(id,envir=figs); sz <- tryCatch(if(is.function(f$size)) f$size() else NULL,error=function(e) NULL)
+    if(is.null(sz)) sz <- fig_size_from_screen(session,id)
+    cur(id); last <- session$userData$fig_last %||% list(format="png",dpi=300,units="in")
+    showModal(modalDialog(title="Download figure",size="s",easyClose=TRUE,
+      selectInput("fig_dl_format","Format",fig_formats,selected=last$format),
+      div(class="inline-inputs",
+        numericInput("fig_dl_w","Width",value=round(sz[["width"]],2),min=.5,max=60,step=.5),
+        numericInput("fig_dl_h","Height",value=round(sz[["height"]],2),min=.5,max=60,step=.5),
+        selectInput("fig_dl_units","Units",c("inches"="in","cm"="cm","mm"="mm"),selected=last$units)),
+      conditionalPanel("input.fig_dl_format == 'png' || input.fig_dl_format == 'tiff'",
+        numericInput("fig_dl_dpi","Resolution (dpi)",value=last$dpi,min=72,max=1200,step=50)),
+      tags$p(class="muted","SVG and PDF are vector files (resolution does not apply). Size defaults to the figure as shown; journals often ask for 3.5 in (single column) or 7 in (double column) wide."),
+      footer=tagList(modalButton("Cancel"),downloadButton("fig_dl_go","Download",class="btn-primary"))))
+  })
+  output$fig_dl_go <- downloadHandler(
+    filename=function() paste0("BERLIN_",cur() %||% "figure","_",format(Sys.time(),"%Y%m%d_%H%M"),".",input$fig_dl_format %||% "png"),
+    content=function(file) {
+      k <- c("in"=1,cm=1/2.54,mm=1/25.4)[[input$fig_dl_units %||% "in"]]
+      w <- as.numeric(input$fig_dl_w)*k; h <- as.numeric(input$fig_dl_h)*k; dpi <- as.numeric(input$fig_dl_dpi %||% 300)
+      if(!is.finite(w)||!is.finite(h)||w<=0||h<=0||w>60||h>60) {showNotification("Width and height must be between 0 and 60 inches.",type="error");stop("bad size")}
+      if(!is.finite(dpi)) dpi <- 300; dpi <- min(1200,max(72,dpi))
+      session$userData$fig_last <- list(format=input$fig_dl_format,dpi=dpi,units=input$fig_dl_units)
+      tryCatch(fig_write(get(cur(),envir=session$userData$figs),file,input$fig_dl_format,w,h,dpi),
+        error=function(e) {showNotification(paste("Figure not ready:",conditionMessage(e)),type="error");stop(e)})
+      removeModal()
+    })
+}

@@ -164,10 +164,10 @@ metadata_ui <- function() tabPanel("Metadata",value="metadata",
     subtitle="Saved subsets can restrict the summaries and tests here, and are groupings (subset vs other) in the Condition comparison tab. Barcodes stay on this computer."),
   panel("2 · Summarize a column",
     div(class="inline-inputs",uiOutput("meta_sum_col_ui"),uiOutput("meta_sum_by_ui"),action("meta_sum_run","Summarize")),
-    plotOutput("meta_sum_plot",height=380),DTOutput("meta_sum_table"),downloadButton("meta_sum_csv","Summary CSV")),
+    fig_output("meta_sum_plot",height=380),DTOutput("meta_sum_table"),downloadButton("meta_sum_csv","Summary CSV")),
   panel("3 · Test for enrichment",
     div(class="inline-inputs",uiOutput("meta_enr_groups_ui"),uiOutput("meta_enr_feature_ui"),uiOutput("meta_enr_rep_ui"),action("meta_enr_run","Test")),
-    uiOutput("meta_enr_summary"),plotOutput("meta_enr_plot",height=420),
+    uiOutput("meta_enr_summary"),fig_output("meta_enr_plot",height=420),
     tags$h4("Replicate-level test"),uiOutput("meta_enr_rep_note"),DTOutput("meta_enr_rep_table"),
     tags$h4("Cell-level test"),DTOutput("meta_enr_table"),downloadButton("meta_enr_csv","Results CSV"),
     subtitle=paste("Categorical feature (e.g. cluster) across groups (e.g. condition): observed vs expected cells, Fisher's exact test one-vs-rest and a chi-square test.",
@@ -178,8 +178,8 @@ metadata_bind <- function(input,output,session,s,busy,notify_error,dt) {
   scope <- reactive(input$meta_scope %||% "all")
   output$meta_cols_ui <- renderUI({req(at_least(s(),"loaded")); f<-meta_columns(s())
     selectizeInput("meta_cols","Columns shown",choices=f,selected=sel("meta_cols",f,meta_default_columns(s())),multiple=TRUE,options=list(plugins=list("remove_button")))})
-  output$meta_scope_ui <- renderUI({req(at_least(s(),"loaded")); sb<-names(meta_subsets(s()))
-    selectInput("meta_scope","Cells",choices=c("All cells"="all",setNames(sb,paste0("Subset: ",sb))),selected=sel("meta_scope",c("all",sb),"all"))})
+  output$meta_scope_ui <- renderUI({req(at_least(s(),"loaded")); sb<-names(meta_subsets(s())) %||% character()
+    selectInput("meta_scope","Cells",choices=c("All cells"="all",labelled(sb,paste0("Subset: ",sb))),selected=sel("meta_scope",c("all",sb),"all"))})
   # The table data: chosen columns, categories as factors so DT offers drop-down filters.
   meta_view <- reactive({req(at_least(s(),"loaded"),length(input$meta_cols)); m<-meta_frame(s())
     m<-m[rownames(m) %in% meta_cells(s(),scope()),intersect(input$meta_cols,names(m)),drop=FALSE]
@@ -188,8 +188,10 @@ metadata_bind <- function(input,output,session,s,busy,notify_error,dt) {
   output$meta_table <- DT::renderDT(DT::datatable(meta_view(),rownames=FALSE,filter="top",escape=TRUE,
     options=list(pageLength=10,scrollX=TRUE,autoWidth=TRUE,search=list(regex=FALSE,caseInsensitive=TRUE))),server=TRUE)
   filtered_cells <- reactive({v<-meta_view(); i<-input$meta_table_rows_all; if(is.null(i)) v$cell else v$cell[i]})
-  filter_text <- reactive({v<-meta_view(); f<-input$meta_table_search_columns; g<-input$meta_table_search
-    parts<-c(if(length(f)) paste0(names(v)[which(nzchar(f))],": ",f[nzchar(f)]),if(!is.null(g) && nzchar(g)) paste0("search: ",g))
+  filter_text <- reactive({v<-meta_view(); f<-as.character(unlist(input$meta_table_search_columns)); g<-input$meta_table_search
+    k<-which(!is.na(f) & nzchar(trimws(f)) & seq_along(f)<=ncol(v))
+    pretty<-gsub('^\\[|\\]$|"','',f); pretty<-gsub(",",", ",gsub(" \\.\\.\\. ","–",pretty))
+    parts<-c(if(length(k)) paste0(names(v)[k],": ",pretty[k]),if(length(g)==1 && !is.na(g) && nzchar(trimws(g))) paste0("search: ",g))
     if(length(parts)) paste(parts,collapse="; ") else "no filter"})
   output$meta_count <- renderUI({n<-length(filtered_cells()); tags$p(tags$strong(format(n,big.mark=","))," of ",format(nrow(meta_view()),big.mark=","),
     " cells match (",filter_text(),").")})
@@ -208,7 +210,7 @@ metadata_bind <- function(input,output,session,s,busy,notify_error,dt) {
   output$meta_sum_by_ui <- renderUI({req(at_least(s(),"loaded")); f<-meta_columns(s(),"categorical",60); selectInput("meta_sum_by","Split by",choices=c("None"="none",f),selected=sel("meta_sum_by",c("none",f),"none"))})
   meta_sum <- reactiveVal(NULL)
   observeEvent(input$meta_sum_run,{req(input$meta_sum_col); tryCatch(meta_sum(meta_summary(s(),input$meta_sum_col,input$meta_sum_by %||% "none",scope())),error=notify_error)})
-  output$meta_sum_plot <- renderPlot({z<-meta_sum();req(z);meta_summary_plot(z)},bg="white")
+  output$meta_sum_plot <- fig_render("meta_sum_plot",{z<-meta_sum();req(z);meta_summary_plot(z)},bg="white")
   output$meta_sum_table <- renderDT({z<-meta_sum();req(z);dt(z$table,12)})
   output$meta_sum_csv <- downloadHandler(function() "BERLIN_metadata_summary.csv",function(file) {z<-meta_sum();req(z);write.csv(z$table,file,row.names=FALSE)})
   # Enrichment
@@ -226,7 +228,7 @@ metadata_bind <- function(input,output,session,s,busy,notify_error,dt) {
     tagList(tags$p(paste0(z$feature," across ",z$groups,", ",format(z$cells,big.mark=",")," cells",if(!identical(z$subset,"all")) paste0(" in subset '",z$subset,"'") else "",". ",
       if(z$type=="categorical") paste0("Chi-square test of independence: p = ",signif(z$chi_square$p_value,3),".") else paste0("Kruskal-Wallis: p = ",signif(z$kruskal$p_value,3),"."))),
       tags$p(class="muted",z$caveat))})
-  output$meta_enr_plot <- renderPlot({z<-meta_enr();req(z);meta_enrichment_plot(z)},bg="white")
+  output$meta_enr_plot <- fig_render("meta_enr_plot",{z<-meta_enr();req(z);meta_enrichment_plot(z)},bg="white")
   output$meta_enr_rep_note <- renderUI({z<-meta_enr();req(z); if(is.null(z$replicate_level)) tags$p(class="muted",if(z$type=="numeric") "Not available for numeric features." else "Choose a replicate column for this test.") else tags$p(class="muted",z$replicate_note)})
   output$meta_enr_rep_table <- renderDT({z<-meta_enr();req(z,z$replicate_level);x<-z$replicate_level;x$p_value<-signif(x$p_value,3);x$fdr<-signif(x$fdr,3);dt(x,10)})
   output$meta_enr_table <- renderDT({z<-meta_enr();req(z);x<-z$cell_level;x$p_value<-signif(x$p_value,3);x$fdr<-signif(x$fdr,3);dt(x,10)})

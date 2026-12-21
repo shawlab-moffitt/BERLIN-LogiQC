@@ -30,11 +30,26 @@ umap_plot <- function(s,labels=TRUE) {
   Seurat::DimPlot(s$object,reduction="umap",group.by=g,label=TRUE,repel=TRUE,pt.size=.65)+
     ggplot2::labs(title=NULL)+plot_style()
 }
-feature_plot <- function(s) {
+# Square UMAP panel per gene; expressing cells drawn on top; optional split by a metadata column (shared colour scale per gene).
+feature_plot <- function(s,split="none",ncol=NULL) {
   need(s,"normalized")
   if(is.null(s$feature)) stop("Select a gene first.")
-  if(at_least(s,"clustered")) return(Seurat::FeaturePlot(s$object,features=s$feature$gene,reduction="umap",
-       cols=c("#E9ECED","#187E85"),pt.size=.65)+plot_style())
+  genes <- s$feature$genes %||% s$feature$gene
+  if(at_least(s,"clustered")) {
+    u <- Seurat::Embeddings(s$object,"umap"); a <- s$feature$assay %||% "RNA"; x <- SeuratObject::LayerData(s$object,assay=a,layer="data")
+    sp <- if(!identical(split,"none") && split %in% names(s$object[[]])) as.character(s$object[[split]][,1]) else NULL
+    one <- function(g) {d <- data.frame(x=u[,1],y=u[,2],v=as.numeric(x[g,]),grp=if(is.null(sp)) "" else sp); d <- d[order(d$v),]
+      p <- ggplot2::ggplot(d,ggplot2::aes(x,y,colour=v))+ggplot2::geom_point(size=if(nrow(d)>20000) .25 else if(nrow(d)>5000) .5 else .8,stroke=0)+
+        ggplot2::scale_colour_gradientn(colours=c("#E4E7EA","#9CC9CF","#2A8A94","#0B3C49"),limits=c(0,max(d$v,1e-6)),name=NULL)+
+        ggplot2::labs(title=g,x=NULL,y=NULL)+ggplot2::theme_void(base_size=11)+
+        ggplot2::theme(aspect.ratio=1,plot.title=ggplot2::element_text(face="bold.italic",hjust=.5,size=12),legend.key.width=grid::unit(5,"pt"),
+          legend.key.height=grid::unit(14,"pt"),panel.border=ggplot2::element_rect(colour="#D5DCE0",fill=NA,linewidth=.4),strip.text=ggplot2::element_text(face="bold"))
+      if(!is.null(sp)) p <- p+ggplot2::facet_wrap(~grp,nrow=1)
+      p}
+    ps <- lapply(genes,one)
+    nc <- ncol %||% if(is.null(sp)) min(3,length(genes)) else 1
+    return(patchwork::wrap_plots(ps,ncol=nc))
+  }
   d <- data.frame(value=as.numeric(SeuratObject::LayerData(s$object,assay="RNA",layer="data")[s$feature$gene,]))
   ggplot2::ggplot(d,ggplot2::aes(value))+ggplot2::geom_histogram(bins=30,fill="#187E85")+
     ggplot2::labs(title=s$feature$gene,x="Log-normalized expression",y="Cells")+plot_style()

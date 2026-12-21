@@ -9,6 +9,8 @@ at_least <- function(s, stage) match(s$stage, stages) >= match(stage, stages)
 need <- function(s, stage) if (!at_least(s,stage)) stop("Required workflow stage: ",stage, call.=FALSE)
 seed <- 42L
 get_counts <- function(s) SeuratObject::LayerData(s$object, assay="RNA", layer="counts")
+# Named choices for a menu; empty when there are none (setNames on an empty vector with a pasted prefix fails).
+labelled <- function(x,labels) if(!length(x)) character() else setNames(x,labels)
 # Columns written by the functional-program step; stale once clusters change.
 prog_cols_pattern <- "^prog_|^functional_program|^final_cell_type|^final_identity_program|^tam_"
 strip_program_cols <- function(obj) {for(k in grep(prog_cols_pattern,names(obj[[]]),value=TRUE)) obj[[k]] <- NULL; obj}
@@ -317,12 +319,21 @@ find_markers <- function(s,min_pct,logfc,max_cells) {
 }
 feature_gene <- function(s, gene) {
   need(s,"normalized")
-  # Gene is always a literal validated identifier, not executable R.
-  if(!gene %in% rownames(s$object)) stop("Gene not present. Use exact gene symbol.")
-  v <- as.numeric(SeuratObject::LayerData(s$object,assay="RNA",layer="data")[gene,])
-  groups <- if(at_least(s,"clustered")) as.character(s$object$seurat_clusters) else rep("all",length(v))
-  z <- lapply(split(v,groups),function(a) list(mean=round(mean(a),3),pct_detected=round(mean(a>0)*100,1)))
-  s$feature <- list(gene=gene,summary=list(gene=gene,by_cluster=z)); s$narrative <- NULL; s
+  # Genes are literal validated identifiers, not executable R. One or several (comma separated, up to 9).
+  genes <- unique(trimws(strsplit(paste(gene,collapse=","),",",fixed=TRUE)[[1]])); genes <- genes[nzchar(genes)]
+  if(!length(genes)) stop("Gene not present. Use exact gene symbol.")
+  if(length(genes)>9) stop("Choose at most 9 genes at a time.")
+  u <- expr_genes(s); miss <- setdiff(genes,u)
+  if(length(miss)) {hint <- u[match(tolower(miss),tolower(u))]
+    stop(paste0("Gene not present. Use exact gene symbol: ",paste(miss,collapse=", "),
+      if(any(!is.na(hint))) paste0(" (did you mean ",paste(hint[!is.na(hint)],collapse=", "),"?)") else ""))}
+  x <- SeuratObject::LayerData(s$object,assay=expr_assay(s),layer="data")[genes,,drop=FALSE]
+  groups <- if(at_least(s,"clustered")) as.character(s$object$seurat_clusters) else rep("all",ncol(x))
+  tab <- do.call(rbind,lapply(genes,function(g) {v<-as.numeric(x[g,]); do.call(rbind,lapply(split(v,groups),function(a)
+    data.frame(mean=round(mean(a),3),pct_detected=round(mean(a>0)*100,1))))|> (\(d) data.frame(gene=g,cluster=rownames(d),d,row.names=NULL))()}))
+  z <- lapply(setNames(genes,genes),function(g) {d<-tab[tab$gene==g,]; setNames(lapply(seq_len(nrow(d)),function(i) list(mean=d$mean[i],pct_detected=d$pct_detected[i])),d$cluster)})
+  s$feature <- list(gene=genes[1],genes=genes,table=tab,assay=expr_assay(s),
+    summary=if(length(genes)==1) list(gene=genes,by_cluster=z[[1]]) else list(genes=genes,by_cluster=z)); s$narrative <- NULL; s
 }
 annotate_cluster <- function(s,cluster,label) {
   need(s,"clustered")

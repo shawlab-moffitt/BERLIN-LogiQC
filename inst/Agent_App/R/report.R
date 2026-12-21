@@ -112,7 +112,7 @@ write_report <- function(s,path,qc_only=FALSE) {
     if(!qc_only && at_least(s,"clustered")) reference_report_sections(s,sec) else NULL,
     if(!qc_only) sec("BERLIN analyses",be_report(s)) else NULL,
     if(!qc_only) sec("Condition comparison",cmp_report(s)) else NULL,
-    if(!qc_only && !is.null(s$feature)) sec(paste("Feature:",s$feature$gene),paste0(safe_plot(feature_plot(s)),"<pre>",esc(json(s$feature$summary,TRUE)),"</pre>")) else NULL,
+    if(!qc_only && !is.null(s$feature)) sec(paste("Feature:",paste(s$feature$genes %||% s$feature$gene,collapse=", ")),paste0(safe_plot(feature_plot(s)),"<pre>",esc(json(s$feature$summary,TRUE)),"</pre>")) else NULL,
     if(!qc_only && !is.null(s$connectivity)) sec("Candidate cell-cell connectivity",paste0("<p>",esc(s$connectivity$caveat),"</p>",safe_plot(connectivity_plot(s)),html_table(s$connectivity$table,100))) else NULL,
     sec("Interpretation",if(is.null(s$narrative)) "<p>No agent interpretation saved. Generate it in the app or interpret from the evidence above.</p>" else
       paste0("<p>AI-assisted narrative for revision ",s$narrative$revision,"; verify independently.</p><pre>",esc(s$narrative$text),"</pre>")),

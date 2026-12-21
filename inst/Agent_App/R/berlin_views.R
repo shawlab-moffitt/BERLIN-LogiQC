@@ -18,7 +18,7 @@ be_cycle_panel <- function() panel("Cell cycle & regression sensitivity",
    subtitle="Scores are not regressed and no cells are removed; the preview shows how much a covariate would change the PCA.")
 be_tsne_panel <- function() panel("tSNE",
    div(class="inline-inputs",numericInput("be_tsne_dims","PCs",20,2,100),numericInput("be_tsne_perp","Perplexity",30,2,100),action("be_tsne_run","Run tSNE")),
-   plotOutput("be_tsne_fig",height=380),subtitle="An additional view; don't tune clusters to its geometry.")
+   fig_output("be_tsne_fig",height=380),subtitle="An additional view; don't tune clusters to its geometry.")
 be_resolution_panel <- function() panel("Compare clustering resolutions",
    div(class="inline-inputs",textInput("be_res_values","Resolutions","0.2,0.5,0.8,1.0"),action("be_res_run","Compare")),DTOutput("be_res_table"),
    subtitle="Uses the current graph; cluster counts and agreement (ARI) with the current clustering. Nothing is adopted.")

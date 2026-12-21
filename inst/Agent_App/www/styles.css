@@ -76,3 +76,18 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-sys
 .selectize-dropdown .active{background:#e7f2f4 !important;color:#163540}
 .sidebar .selectize-input{font-size:12px;min-height:34px}
 .sidebar .selectize-input .item{font-size:12px}
+
+/* Figure export button under each plot */
+.fig-dl-row{display:flex;justify-content:flex-end;margin:2px 0 10px}
+.fig-dl-btn{font-size:12px;padding:2px 9px;border-radius:6px;color:#2A5D67;border-color:#C9D6DA;background:#fff}
+.fig-dl-btn:hover{background:#EEF5F6}
+
+/* Annotation: cluster under review, kept visible above sub-tabs 3-5 */
+.ann-review-head{position:sticky;top:0;z-index:20;background:#fff;border:1px solid #D5DCE0;border-left:4px solid #C2410C;border-radius:8px;padding:10px 14px;margin:6px 0 10px;box-shadow:0 2px 6px rgba(15,23,42,.06)}
+.ann-head-grid{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ann-head-kicker{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#C2410C;font-weight:700;margin-bottom:2px}
+.ann-head-left .form-group{margin-bottom:0}
+.ann-head-facts{list-style:none;padding:0;margin:6px 0 0;font-size:13px}
+.ann-head-facts li{margin:2px 0}
+#ann_subtab{margin:4px 0 8px}
+.warn-note{color:#9A3412;background:#FFF7ED;border:1px solid #FED7AA;border-radius:6px;padding:6px 10px}

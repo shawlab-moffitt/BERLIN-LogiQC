@@ -15,22 +15,27 @@ annotation_ui <- function() {
       selectizeInput("ann_unexpected","Unexpected identities or lineages (not automatic exclusions)",choices=selection,multiple=TRUE),
       textAreaInput("ann_notes","Additional context",placeholder="Sampling site, treatment, enrichment, lineage restrictions or caveats",rows=2),
       action("ann_save","Confirm annotation context"),uiOutput("ann_context_status")),
-    panel("2 · Rank marker-supported identities",action("ann_rank","Rank all clusters"),uiOutput("ann_cluster_picker"),
+    panel("2 · Reference mapping, then rank marker-supported identities",uiOutput("ann_ref_status"),
+      div(class="inline-inputs",action("ann_run_sfg","Run scFlowGate"),actionButton("ann_open_ref2","Other reference methods (SingleR, scGate, Azimuth)",class="btn-default"),action("ann_rank","Rank all clusters")),
+      subtitle="Starting labels come from scFlowGate (flow-style gating) and stay provisional until you review each cluster. Run reference mapping first so the ranking and agent see that evidence."),
+    div(class="ann-review-head",uiOutput("ann_review_head")),
+    tabsetPanel(id="ann_subtab",type="pills",
+    tabPanel("Candidates",value="cand",panel("Ranked candidates for this cluster",
       action("ann_agent","Ask agent to review selected cluster"),DTOutput("ann_candidates"),
-      subtitle="Heuristic ranking, not classification probabilities. Context adjusts priority modestly but cannot establish molecular identity. Missing genes are unavailable, not zeros."),
-    panel("3 · Examine marker and state evidence",action("ann_open_ref","Open reference mapping"),DTOutput("ann_ref_comparison"),tags$h4("Positive cluster-versus-rest markers"),DTOutput("ann_markers"),
+      subtitle="Heuristic ranking, not classification probabilities. Context adjusts priority modestly but cannot establish molecular identity. Missing genes are unavailable, not zeros.")),
+    tabPanel("3 · Evidence",value="evidence",panel("3 · Examine marker and state evidence",action("ann_open_ref","Open reference mapping"),DTOutput("ann_ref_comparison"),tags$h4("Positive cluster-versus-rest markers"),DTOutput("ann_markers"),
       tags$h4("Functional programs (separate from cell identity)"),DTOutput("ann_states"),
       uiOutput("ann_candidate_picker"),uiOutput("ann_state_picker"),uiOutput("ann_panel_note"),DTOutput("ann_panel_evidence"),DTOutput("ann_conflicts"),
       div(class="inline-inputs",textInput("ann_query","Additional gene symbols",placeholder="CD3D, CD8A, NKG7"),action("ann_inspect","Inspect genes")),DTOutput("ann_query_table"),
-      subtitle="Positive DE is exploratory cell-level evidence. In/out detection is calculated on active counts. Check gene-specific evidence and independent biological validation."),
-    panel("4 · Stage a provisional identity",
+      subtitle="Positive DE is exploratory cell-level evidence. In/out detection is calculated on active counts. Check gene-specific evidence and independent biological validation.")),
+    tabPanel("4 · Stage identity",value="stage",panel("4 · Stage a provisional identity",
       conditionalPanel("input.ann_candidate === 'custom'",textInput("ann_custom","Custom identity label"),textInput("ann_support","At least two qualifying positive DE genes, comma-separated")),
       textAreaInput("ann_rationale","Reasoning (optional for curated candidates)",rows=2,placeholder="Evidence, alternatives, biological context and validation"),
       action("ann_stage","Stage candidate for human review"),uiOutput("ann_review_controls"),
-      subtitle="Every candidate requires a context question and an explicit researcher decision. The agent cannot approve or apply a cell label."),
-    panel("5 · Annotation decisions and visualization",DTOutput("ann_ledger"),plotOutput("ann_umap",height=400),
-      plotOutput("ann_state_umap",height=350),div(class="download-row",downloadButton("ann_download","Annotation ledger CSV"),downloadButton("ann_download_evidence","Annotation evidence + review history JSON")),
-      subtitle="Original graph cluster IDs are retained. Human-reviewed identities remain provisional; hold/reject does not silently replace a previously approved label."))
+      subtitle="Every candidate requires a context question and an explicit researcher decision. The agent cannot approve or apply a cell label.")),
+    tabPanel("5 · Decisions",value="decisions",panel("5 · Annotation decisions and visualization",DTOutput("ann_ledger"),fig_output("ann_umap",height=400),
+      fig_output("ann_state_umap",height=350),div(class="download-row",downloadButton("ann_download","Annotation ledger CSV"),downloadButton("ann_download_evidence","Annotation evidence + review history JSON")),
+      subtitle="Original graph cluster IDs are retained. Human-reviewed identities remain provisional; hold/reject does not silently replace a previously approved label."))))
 }
 annotation_bind <- function(input,output,session,s,busy,manual,run_agent,notify_error,dt) {
   current <- reactive({a<-s()$cell_annotation$ranking;g<-input$ann_cluster
@@ -60,10 +65,38 @@ annotation_bind <- function(input,output,session,s,busy,manual,run_agent,notify_
     tags$p(class="muted",paste("Confirmed context · panel species:",ann_species(s()),"·",s()$cell_annotation$context$specimen,"·",s()$cell_annotation$context$enrichment))
   })
   observeEvent(input$ann_rank,manual("rank_cell_identities",list(),"annotation"))
-  output$ann_cluster_picker<-renderUI({
+  # Cluster under review: picker, previous/next, highlighted UMAP and the cluster's current label, kept above sub-tabs 3-5.
+  output$ann_review_head<-renderUI({
     ids<-ann_cluster_ids(s());if(!length(ids)) return(empty_note("Run graph clustering and marker discovery first."))
-    old<-isolate(input$ann_cluster);selectInput("ann_cluster","Graph cluster",choices=ids,selected=if(length(old)&&old %in% ids)old else ids[1])
+    old<-isolate(input$ann_cluster);sel<-if(length(old)&&old %in% ids)old else ids[1]
+    lab<-setNames(ids,vapply(ids,function(k) paste0(k," · ",cl_identity(s(),k)),""))
+    div(class="ann-head-grid",
+      div(class="ann-head-left",tags$div(class="ann-head-kicker","Cluster under review"),
+        div(class="inline-inputs",actionButton("ann_prev","\u2190",class="btn-default btn-sm"),
+          selectInput("ann_cluster",NULL,choices=lab,selected=sel,width="260px"),actionButton("ann_next","\u2192",class="btn-default btn-sm")),
+        uiOutput("ann_head_facts")),
+      div(class="ann-head-plot",plotOutput("ann_focus_umap",height="210px",width="260px")))
   })
+  output$ann_head_facts<-renderUI({k<-input$ann_cluster;req(k,at_least(s(),"clustered"))
+    n<-sum(as.character(s()$object$seurat_clusters)==k);id<-de_cluster_identity(s(),k);g<-sfg_cluster_call(s(),k)
+    tags$ul(class="ann-head-facts",tags$li(tags$b("Cells: "),format(n,big.mark=","),sprintf(" (%.1f%%)",100*n/ncol(s()$object))),
+      tags$li(tags$b("Current label: "),if(nzchar(id$cell_type)) id$cell_type else "none",tags$span(class="muted",paste0(" \u2014 ",id$status))),
+      tags$li(tags$b("scFlowGate: "),g %||% tags$span(class="muted","not run, or no gate passed")))})
+  ann_step<-function(d){ids<-ann_cluster_ids(s());req(length(ids));i<-match(input$ann_cluster,ids);if(is.na(i)) i<-1
+    updateSelectInput(session,"ann_cluster",selected=ids[(i-1+d)%%length(ids)+1])}
+  observeEvent(input$ann_prev,ann_step(-1)); observeEvent(input$ann_next,ann_step(1))
+  output$ann_focus_umap<-renderPlot({k<-input$ann_cluster;req(k,at_least(s(),"clustered"));u<-Seurat::Embeddings(s()$object,"umap")
+    on<-as.character(s()$object$seurat_clusters)==k;d<-data.frame(x=u[,1],y=u[,2],on=on)[order(on),]
+    ggplot2::ggplot(d,ggplot2::aes(x,y,colour=on))+ggplot2::geom_point(size=if(nrow(d)>20000) .2 else .45,stroke=0)+
+      ggplot2::scale_colour_manual(values=c(`FALSE`="#DDE2E5",`TRUE`="#C2410C"),guide="none")+
+      ggplot2::annotate("text",x=stats::median(u[on,1]),y=stats::median(u[on,2]),label=k,fontface="bold",size=5,colour="#111827")+
+      ggplot2::theme_void()+ggplot2::theme(aspect.ratio=1)},bg="white")
+  output$ann_ref_status<-renderUI({if(!at_least(s(),"clustered")) return(NULL);r<-s()$reference$runs
+    m<-vapply(r,function(x) x$method,"");sfg<-any(m=="scFlowGate")
+    tags$p(class=if(sfg) "muted" else "warn-note",if(sfg) paste0("Reference mapping on file: ",paste(unique(m),collapse=", "),". Clusters without a review start from the scFlowGate call.")
+      else "scFlowGate has not run yet: run it first so each cluster starts from a gating-based label.")})
+  observeEvent(input$ann_run_sfg,manual("run_scflowgate",list(context="auto",restrict_to_sort="no",k=10),"annotation"))
+  observeEvent(input$ann_open_ref2,updateTabsetPanel(session,"analysis_tab",selected="reference"))
   output$ann_candidates<-renderDT({x<-current();req(x);dt(x$ranking,8)})
   output$ann_markers<-renderDT({
     req(input$ann_cluster,at_least(s(),"clustered"),!is.null(s()$markers))
@@ -146,8 +179,8 @@ annotation_bind <- function(input,output,session,s,busy,manual,run_agent,notify_
     run_agent(paste("Annotate graph cluster",input$ann_cluster,"only. Require confirmed context and markers, rank if needed, inspect measured marker and available reference mapping evidence, compare disagreements and plausible alternatives, propose one identity (or unassigned) and an independent state only if supported. Call propose_cell_identity and ask me the exact experimental-design plausibility question. Do not apply labels."))
   })
   output$ann_ledger<-renderDT({req(at_least(s(),"clustered"));dt(ann_ledger(s()),10)})
-  output$ann_umap<-renderPlot({req(at_least(s(),"clustered"));umap_plot(s())})
-  output$ann_state_umap<-renderPlot({req(at_least(s(),"clustered"),"annotation_state" %in% names(s()$object[[]]))
+  output$ann_umap <- fig_render("ann_umap",{req(at_least(s(),"clustered"));umap_plot(s())})
+  output$ann_state_umap <- fig_render("ann_state_umap",{req(at_least(s(),"clustered"),"annotation_state" %in% names(s()$object[[]]))
     Seurat::DimPlot(s()$object,reduction="umap",group.by="annotation_state",label=TRUE,repel=TRUE,pt.size=.65)+plot_style()})
   output$ann_download<-downloadHandler(function()"BERLIN_annotation_ledger.csv",function(file)write.csv(ann_ledger(s()),file,row.names=FALSE))
   output$ann_download_evidence<-downloadHandler(function()"BERLIN_annotation_evidence.json",function(file)writeLines(json(s()$cell_annotation,TRUE),file))
