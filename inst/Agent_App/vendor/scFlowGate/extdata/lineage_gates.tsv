@@ -1,0 +1,14 @@
+level1	lineage	positive_any	negative_all	note
+Immune	Progenitor	CD34;PROM1	CD3E;MS4A1;CD14;FCGR3B	CD34+ stem/progenitor gate
+Immune	B cell / plasma cell	MS4A1;CD79A;CD79B;CD19;JCHAIN;MZB1;SDC1	CD3E;CD3D;CD14;LYZ	CD19/CD20/CD79 (B) or CD138/JCHAIN (plasma)
+Immune	T cell	CD3E;CD3D;CD3G	MS4A1;CD79A;CD14;LYZ;CST3	CD3+ gate
+Immune	NK cell / ILC	KLRD1;NCAM1;KLRF1;GNLY;IL7R	CD3E;CD3D;CD3G;MS4A1;CD79A;CD14;LYZ	CD3- CD56/NKG2A/IL7R gate
+Immune	Monocyte / macrophage / DC	CD14;CSF1R;CD68;C1QA;LYZ;CST3;AIF1;FCER1A;CD1C;CLEC9A;LILRA4;IL3RA;CD1A;CD207	CD3E;MS4A1;CD79A;KLRF1	myeloid APC gate
+Immune	Granulocyte	FCGR3B;CXCR2;CEACAM8;CSF3R;CLC;SIGLEC8;MPO;ELANE	CD3E;MS4A1;CD79A	granulocyte gate (incl. immature granulocytes and PMN-MDSC)
+Immune	Mast cell / basophil	TPSAB1;CPA3;HDC;MS4A2;FCER1A	CD3E;MS4A1;CD79A	FcεRI/tryptase gate
+Non-immune	Keratinocyte / epithelial	KRT5;KRT14;KRT1;KRT10;KRT17	PECAM1;COL1A1	keratin+ gate (EPCAM left out: also on Langerhans cells)
+Non-immune	Melanocytic	PMEL;MLANA;TYR;DCT;SOX10	KRT5;PECAM1	melanocytic lineage gate (MITF left out: also in mast cells)
+Non-immune	Fibroblast	COL1A1;COL1A2;DCN;LUM;PDGFRA;FAP;PI16;COL15A1	PECAM1;CDH5;KRT5;ADIPOQ;PLIN1	collagen+ / PDGFRA+ gate (incl. CAFs, dermal subtypes, preadipocytes)
+Non-immune	Endothelial	PECAM1;CDH5;VWF;PLVAP;PROX1;CLDN5	KRT5;PTPRC	CD31/VE-cadherin gate
+Non-immune	Perivascular	RGS5;PDGFRB;ACTA2;MCAM;NOTCH3	PECAM1;CDH5;KRT5	pericyte / vSMC gate
+Non-immune	Adipocyte	ADIPOQ;PLIN1;LEP	PECAM1;CDH5;PTPRC;KRT5	adiponectin/perilipin+ gate (mostly snRNA-seq)

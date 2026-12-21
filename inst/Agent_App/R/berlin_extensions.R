@@ -136,18 +136,43 @@ be_overlap <- function(s,source,query="all",min_fc=.25,min_pct=.1,max_p=.05) {
     caveat="Descriptive intersection and Jaccard over observed genes; no enrichment p-value. Marker cutoffs depend on previous DE run.")
   ref_new_evidence(s,"New BERLIN marker-overlap evidence")
 }
-be_dotplot <- function(s,genes) {
-  need(s,"clustered");g<-unique(trimws(strsplit(genes,",",fixed=TRUE)[[1]]))
-  g<-g[nzchar(g)];if(!length(g)||length(g)>30) stop("Choose 1–30 exact gene symbols.")
-  x<-SeuratObject::LayerData(s$object,assay="RNA",layer="data");c<-get_counts(s)
-  found<-intersect(g,rownames(x));if(!length(found)) stop("No supplied genes observed.")
+be_dot_compute <- function(s,found) {
+  a<-expr_assay(s);x<-SeuratObject::LayerData(s$object,assay=a,layer="data");c<-if(a=="RNA") get_counts(s) else SeuratObject::LayerData(s$object,assay=a,layer="counts")
   cl<-as.character(s$object$seurat_clusters)
-  out<-do.call(rbind,lapply(sort(unique(cl)),function(k) {
+  do.call(rbind,lapply(sort(unique(cl)),function(k) {
     j<-which(cl==k)
     data.frame(cluster=k,gene=found,mean_log=as.numeric(Matrix::rowMeans(x[found,j,drop=FALSE])),
       detected_pct=100*as.numeric(Matrix::rowMeans(c[found,j,drop=FALSE]>0)),stringsAsFactors=FALSE)
   }))
-  s$berlin$dotplot<-list(table=out,missing=setdiff(g,found));s
+}
+be_dotplot <- function(s,genes) {
+  need(s,"clustered");g<-unique(trimws(strsplit(genes,",",fixed=TRUE)[[1]]))
+  g<-g[nzchar(g)];if(!length(g)||length(g)>30) stop("Choose 1–30 exact gene symbols.")
+  found<-intersect(g,expr_genes(s));if(!length(found)) stop("No supplied genes observed.")
+  s$berlin$dotplot<-list(assay=expr_assay(s),table=be_dot_compute(s,found),missing=setdiff(g,found),genes=found,source="Your gene list");s
+}
+# Top upregulated markers of each cluster (adjusted p < 0.05, ranked by log2 fold change), one gene used once.
+be_top_markers <- function(s,top_n=3) {
+  m<-s$markers;if(is.null(m)||!nrow(m)) stop("Run find_markers first.")
+  fc<-intersect(c("avg_log2FC","avg_logFC"),names(m))[1]
+  m<-m[m[[fc]]>0&m$p_val_adj<.05,,drop=FALSE];if(!nrow(m)) stop("No upregulated markers pass adjusted p < 0.05.")
+  cl<-sort(unique(as.character(s$object$seurat_clusters)));cl<-cl[order(suppressWarnings(as.numeric(cl)),cl)]
+  pick<-character();from<-character()
+  for(k in cl) {z<-m[as.character(m$cluster)==k,,drop=FALSE];z<-z[order(-z[[fc]]),,drop=FALSE];g<-setdiff(z$gene,pick);g<-head(g,top_n)
+    pick<-c(pick,g);from<-c(from,rep(k,length(g)))}
+  data.frame(gene=pick,cluster=from,stringsAsFactors=FALSE)
+}
+be_marker_dotplot <- function(s,top_n=3) {
+  need(s,"clustered");if(top_n<1||top_n>10) stop("Choose 1–10 markers per cluster.")
+  tm<-be_top_markers(s,top_n);found<-intersect(tm$gene,expr_genes(s))
+  s$berlin$dotplot<-list(assay=expr_assay(s),table=be_dot_compute(s,found),missing=character(),genes=found,marker_of=setNames(tm$cluster,tm$gene)[found],
+    source=paste0("Top ",top_n," upregulated markers per cluster"));s
+}
+# Cluster label for plots: "3 · CD8 T cell" when an identity is known (reviewed, proposed or top-ranked).
+be_cluster_label <- function(s,k) {
+  id<-if(exists("de_cluster_identity",mode="function")) tryCatch(de_cluster_identity(s,k)$cell_type,error=function(e) "") else ""
+  id<-sub(" \\(outside sort, potentially false\\)"," [outside sort]",id)
+  if(length(id)&&nzchar(id)&&!identical(id,"Unresolved")) paste0(k," \u00b7 ",id) else as.character(k)
 }
 be_cycle <- function(s) {
   need(s,"normalized")
@@ -232,6 +257,7 @@ be_summary <- function(s) {
     doubletfinder=if(!is.null(x$df)) list(table=x$df$table,caveat=x$df$caveat))
 }
 be_export <- function(s) {
+  if(exists("prog_write_final",mode="function")) s<-prog_write_final(s)
   q<-s$object;md<-q[[]];cells<-colnames(q)
   for(id in names(s$reference$runs)) {
     r<-s$reference$runs[[id]];x<-r$predictions

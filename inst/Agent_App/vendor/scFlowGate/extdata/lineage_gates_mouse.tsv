@@ -1,0 +1,14 @@
+level1	lineage	positive_any	negative_all	note
+Immune	Progenitor	Cd34;Kit;Prom1	Cd3e;Ms4a1;Cd14;Ly6g	CD34/c-Kit progenitor gate (Sca-1 left out: also on activated T cells)
+Immune	B cell / plasma cell	Ms4a1;Cd79a;Cd79b;Cd19;Jchain;Mzb1;Sdc1	Cd3e;Cd3d;Cd14;Lyz2	B / plasma cell gate
+Immune	T cell	Cd3e;Cd3d;Cd3g	Ms4a1;Cd79a;Cd14;Lyz2;C1qa	CD3+ gate
+Immune	NK cell / ILC	Ncr1;Klrb1c;Klrd1;Gzma;Il7r	Cd3e;Cd3d;Cd3g;Ms4a1;Cd79a;Cd14;Lyz2	CD3- NK1.1/NKp46/IL-7R gate
+Immune	Monocyte / macrophage / DC	Cd14;Csf1r;Cd68;C1qa;Lyz2;Adgre1;Fcgr1;Itgax;Clec9a;Xcr1;Siglech;Cd209a;Ccr2;Mgl2	Cd3e;Ms4a1;Cd79a;Ncr1	myeloid APC gate (F4/80, Ly6C/CCR2 monocytes, Siglec-H pDC)
+Immune	Granulocyte	Ly6g;Cxcr2;Csf3r;S100a8;S100a9;Retnlg;Siglecf;Mpo;Elane	Cd3e;Ms4a1;Cd79a	Ly6G/CXCR2 granulocyte gate incl. Siglec-F eosinophils
+Immune	Mast cell / basophil	Cpa3;Mcpt8;Prss34;Hdc;Ms4a2;Fcer1a;Cma1;Tpsb2	Cd3e;Ms4a1;Cd79a	mast cell (Cpa3, Mcpt) / basophil (Mcpt8, Prss34) gate
+Non-immune	Keratinocyte / epithelial	Krt5;Krt14;Krt1;Krt10;Krt17	Pecam1;Col1a1	keratin+ gate
+Non-immune	Melanocytic	Pmel;Mlana;Tyr;Dct;Sox10	Krt5;Pecam1	melanocytic gate
+Non-immune	Fibroblast	Col1a1;Col1a2;Dcn;Lum;Pdgfra;Fap;Pi16;Col15a1	Pecam1;Cdh5;Krt5;Adipoq;Plin1	collagen+/PDGFRA+ gate
+Non-immune	Endothelial	Pecam1;Cdh5;Vwf;Plvap;Prox1;Cldn5	Krt5;Ptprc	CD31/VE-cadherin gate
+Non-immune	Perivascular	Rgs5;Pdgfrb;Acta2;Mcam;Notch3	Pecam1;Cdh5;Krt5	pericyte / vSMC gate
+Non-immune	Adipocyte	Adipoq;Plin1;Lep	Pecam1;Cdh5;Ptprc;Krt5	adipocyte gate

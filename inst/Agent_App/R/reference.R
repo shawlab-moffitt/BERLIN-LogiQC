@@ -69,6 +69,7 @@ ref_tissue_fit <- function(s,tissue) {
 }
 ref_list <- function(s) {
   z<-ref_catalog[,setdiff(names(ref_catalog),"accessor")]
+  z$downloaded<-z$id %in% ref_predownloaded()
   z$installed<-vapply(z$method,function(m) if(m=="SingleR") all(vapply(c("SingleR","celldex","SummarizedExperiment"),ref_installed,logical(1))) else
     all(vapply(c("Azimuth","SeuratData"),ref_installed,logical(1))),logical(1))
   z$species_match<-z$species==ann_species(s)
@@ -78,6 +79,8 @@ ref_list <- function(s) {
   custom<-lapply(s$reference$custom,function(r)c(ref_meta(r),list(species_match=r$species==ann_species(s),context_fit=ref_tissue_fit(s,r$tissue))))
   list(catalog=z,custom=custom,scGate_installed=ref_installed("scGate"),SingleR_installed=ref_installed("SingleR"),
        local_Seurat_transfer=TRUE,gate_ids=as.list(names(ann_panels)),scGate_db_models=if(identical(s$reference$gate_db_species,ann_species(s))) as.list(names(s$reference$gate_db)) else list(),
+       scGate_db_collections=ref_gate_collections(s),scGate_db_cached=ref_gate_db_cached(),
+       scGate_advice="For human or mouse data prefer the official scGate models (they include negative markers). Run a whole mutually exclusive collection (mouse: HiTME) for one label per cell; local panel gates are positive-only and can pass related lineages.",
        note="Catalog lists documented references, not a guarantee they are currently downloadable. Human/mouse species mismatch is blocked. Tissue match is a clue, not proof. Public reference downloads require separate manual authorization; no query upload.")
 }
 ref_builtin <- function(s,id,method) {
@@ -86,8 +89,24 @@ ref_builtin <- function(s,id,method) {
   if(is.na(i)||ref_catalog$method[i]!=method) stop("Unknown reference ID for this method. Call list_annotation_references.")
   z<-ref_catalog[i,,drop=FALSE]
   if(!identical(z$species[[1]],ann_species(s))) stop("Reference species does not match confirmed query organism.")
-  if(!isTRUE(s$reference$allow_download)) stop("Researcher must authorize public reference downloads in Reference mapping.")
+  if(!isTRUE(s$reference$allow_download) && !ref_predownloaded(id)) stop("Researcher must authorize public reference downloads in Reference mapping (or run predownload_references.R once).")
   z
+}
+# References fetched by predownload_references.R are on disk, so using them needs no download permission.
+ref_predownloaded <- function(id=NULL) {
+  f<-file.path(ref_cache_dir(),"predownloaded.json")
+  ids<-if(file.exists(f)) tryCatch(as.character(unlist(jsonlite::fromJSON(f)$references)),error=function(e) character()) else character()
+  az<-ref_catalog$id[ref_catalog$method=="Azimuth"]
+  ids<-unique(c(ids,az[vapply(paste0(az,".SeuratData"),ref_installed,TRUE)]))
+  if(is.null(id)) ids else id %in% ids
+}
+# Default SingleR reference for the survey: the broad atlas of the confirmed species, immune atlas for blood/marrow.
+ref_default_singler <- function(s) {
+  sp<-tryCatch(ann_species(s),error=function(e) ""); spec<-tryCatch(ann_context(s)$specimen,error=function(e) "unknown")
+  pref<-if(identical(sp,"human")) (if(spec %in% c("blood","marrow","lymphoid","tonsil","spleen")) c("monaco","hpca") else c("hpca","blueprint"))
+        else if(identical(sp,"mouse")) c("immgen","mouse_rnaseq") else character()
+  ok<-pref[pref %in% ref_predownloaded() | isTRUE(s$reference$allow_download)]
+  if(length(ok)) ok[1] else NA_character_
 }
 ref_custom <- function(s,id) {
   ann_need(s)
@@ -182,11 +201,12 @@ ref_singler <- function(s,reference_id,level="main",scope="cell") {
   if(startsWith(reference_id,"custom")) {
     r<-ref_custom(s,reference_id);if(level!="main") stop("Custom reference has one registered label level (main).")
     rm<-ref_log_counts(r$counts);labs<-r$labels;de<-"wilcox";refname<-r$description
+    ref_require("scran")   # SingleR's Wilcoxon marker detection for single-cell references uses scran
     prov<-list(source=ref_meta(r),context_fit=ref_tissue_fit(s,r$tissue))
   } else {
     z<-ref_builtin(s,reference_id,"SingleR");ref_require(c("celldex","SummarizedExperiment"))
     # Only static documented accessors, never evaluate model-supplied expressions.
-    rr<-getExportedValue("celldex",z$accessor[[1]])()
+    rr<-ref_celldex_load(reference_id,z$accessor[[1]])
     field<-paste0("label.",level)
     if(!field %in% names(SummarizedExperiment::colData(rr))) stop("Requested reference label level is unavailable.")
     rm<-SummarizedExperiment::assay(rr,"logcounts");labs<-as.character(SummarizedExperiment::colData(rr)[[field]])
@@ -219,7 +239,7 @@ ref_run_gate <- function(s,model,id,label,prov,pos_thr,neg_thr) {
   q<-s$object
   if("is.pure" %in% names(q[[]])) q[["is.pure"]]<-NULL
   gated<-scGate::scGate(data=q,model=model,assay="RNA",slot="data",reduction="pca",seed=42,ncores=1,
-    pos.thr=pos_thr,neg.thr=neg_thr,verbose=FALSE,progressbar=FALSE)
+    pos.thr=pos_thr,neg.thr=neg_thr,verbose=FALSE,progressbar=FALSE,return.CellOntology=FALSE)
   m<-gated[[]]
   if(!"is.pure" %in% names(m)) stop("scGate output did not contain is.pure.")
   calls<-as.character(m$is.pure);labs<-ifelse(!is.na(calls)&calls=="Pure",label,NA_character_)
@@ -245,10 +265,14 @@ ref_scgate <- function(s,panel_id,pos_thr=.2,neg_thr=.2) {
 }
 ref_load_gate_db <- function(s) {
   ann_need(s);ref_require("scGate")
-  if(!isTRUE(s$reference$allow_download)) stop("Authorize public reference downloads first.")
   sp<-ann_species(s)
   if(!sp %in% c("human","mouse")) stop("Official scGate model DB requires confirmed human or mouse species.")
-  db<-scGate::get_scGateDB(destination=tempdir(),version="latest",verbose=FALSE)
+  # Cached across sessions so the model collection is downloaded once (delete the folder to refresh).
+  # Loading an existing local copy is not a download, so it does not need download authorization.
+  cache<-ref_cache_dir()
+  if(!ref_gate_db_cached()&&!isTRUE(s$reference$allow_download)) stop("Authorize public reference downloads first (the official scGate models are downloaded once, then reused).")
+  dir.create(cache,recursive=TRUE,showWarnings=FALSE)
+  db<-scGate::get_scGateDB(destination=cache,version="latest",verbose=FALSE)
   flatten<-function(x,prefix="") {
     if(is.data.frame(x)) return(setNames(list(x),prefix))
     if(!is.list(x)||is.null(names(x))) return(list())
@@ -257,8 +281,68 @@ ref_load_gate_db <- function(s) {
     out
   }
   models<-flatten(db[[sp]])
+  s$reference$gate_db_collections<-names(db[[sp]])
   if(!length(models)) stop("No recognized models for this species in downloaded DB.")
   s$reference$gate_db<-models;s$reference$gate_db_species<-sp;s
+}
+# Downloaded models and references live in <repository>/references when the app runs from a clone (kept out of git),
+# else in BERLIN's cache folder. Override with Sys.setenv(BERLIN_REF_DIR = "/path").
+ref_cache_dir <- function() {
+  env<-Sys.getenv("BERLIN_REF_DIR"); if(nzchar(env)) return(path.expand(env))
+  for(root in c("../..",".","..")) if(file.exists(file.path(root,".git"))||file.exists(file.path(root,"inst","Agent_App","app.R")))
+    return(file.path(normalizePath(root,mustWork=FALSE),"references"))
+  tools::R_user_dir("BERLIN","cache")
+}
+# celldex references: the classic ExperimentHub accessor first; if that download fails (server or firewall),
+# celldex's fetchReference() (gypsum server, celldex >= 1.13) gets the same reference from a different host.
+ref_celldex_gypsum <- c(hpca="hpca",monaco="monaco_immune",blueprint="blueprint_encode",dice="dice",
+  novershtern="novershtern_hematopoietic",immgen="immgen",mouse_rnaseq="mouse_rnaseq")
+ref_celldex_load <- function(id,accessor) {
+  e1<-NULL
+  r<-tryCatch(suppressMessages(getExportedValue("celldex",accessor)()),error=function(e) {e1<<-conditionMessage(e);NULL})
+  if(!is.null(r)) return(r)
+  if(!"fetchReference" %in% getNamespaceExports("celldex")) stop("celldex download failed (",gsub("\\s+"," ",e1),") and this celldex version has no fetchReference(); update celldex.")
+  r<-tryCatch(suppressMessages(celldex::fetchReference(ref_celldex_gypsum[[id]],"2024-02-26")),error=function(e) stop("celldex download failed by both routes. ExperimentHub: ",gsub("\\s+"," ",e1),"; gypsum: ",conditionMessage(e)))
+  r
+}
+ref_gate_db_cached <- function() dir.exists(file.path(ref_cache_dir(),"scGate_models-master"))
+# Collections whose models are designed to be mutually exclusive, so running them together gives one
+# label per cell. "generic" (and TME_broad) contain nested models (e.g. Tcell and CD8T), so most cells
+# would come out as "Multi".
+ref_gate_exclusive <- list(mouse=c("HiTME"),human=c("HiTME","PBMC","TME_HiRes","CD8_TIL","CD4_TIL","TME_broad"))
+ref_gate_recommended <- function(sp) if(identical(sp,"mouse")) "HiTME" else if(identical(sp,"human")) "HiTME" else NA_character_
+ref_gate_collections <- function(s) {
+  sp<-ann_species(s)
+  if(!identical(s$reference$gate_db_species,sp)||!length(s$reference$gate_db)) return(data.frame(collection=character(),models=integer(),exclusive=logical(),recommended=logical()))
+  ids<-names(s$reference$gate_db);col<-sub("/.*$","",ids)
+  u<-unique(col);data.frame(collection=u,models=as.integer(table(col)[u]),exclusive=u %in% ref_gate_exclusive[[sp]],
+    recommended=u==ref_gate_recommended(sp),stringsAsFactors=FALSE)
+}
+ref_scgate_db_collection <- function(s,collection,pos_thr=.2,neg_thr=.2) {
+  ann_need(s);ref_require("scGate")
+  sp<-ann_species(s)
+  if(!identical(s$reference$gate_db_species,sp)) stop("Load the official scGate models for the confirmed species first.")
+  ids<-names(s$reference$gate_db);ids<-ids[sub("/.*$","",ids)==collection]
+  if(!length(ids)) stop("Unknown official scGate collection for this species. Available: ",paste(unique(sub("/.*$","",names(s$reference$gate_db))),collapse=", "))
+  models<-setNames(s$reference$gate_db[ids],sub("^[^/]*/","",ids))
+  q<-s$object;drop<-intersect(names(q[[]]),c("is.pure","scGate_multi",grep("^is\\.pure_",names(q[[]]),value=TRUE)))
+  for(d in drop) q[[d]]<-NULL
+  gated<-scGate::scGate(data=q,model=models,assay="RNA",slot="data",reduction="pca",seed=42,ncores=1,
+    pos.thr=pos_thr,neg.thr=neg_thr,verbose=FALSE,progressbar=FALSE,return.CellOntology=FALSE)
+  m<-gated[[]]
+  if(!"scGate_multi" %in% names(m)) stop("scGate output did not contain scGate_multi.")
+  raw<-as.character(m$scGate_multi);raw[is.na(raw)]<-"Unassigned"
+  keep<-ifelse(raw %in% c("Unassigned","Multi"),NA_character_,raw)
+  npass<-rowSums(as.matrix(m[,paste0("is.pure_",names(models))[paste0("is.pure_",names(models)) %in% names(m)],drop=FALSE])=="Pure",na.rm=TRUE)
+  rows<-ref_cell_rows(s,rownames(m),raw,keep,score=NULL,aux=npass)
+  prov<-list(model="Official scGate model collection (run together, one label per cell)",source="carmonalab/scGate_models",
+    collection=collection,db_species=sp,models=as.list(names(models)),mutually_exclusive=collection %in% ref_gate_exclusive[[sp]],
+    package=ref_version("scGate"),pos_thr=pos_thr,neg_thr=neg_thr,auxiliary="Number of models the cell passed",
+    score_type="Gate pass; no probability",
+    caution=paste0("Cells passing no model are Unassigned; cells passing more than one are Multi. Both stay unresolved. ",
+      if(collection %in% ref_gate_exclusive[[sp]]) "" else "This collection contains nested models (e.g. T cell and CD8 T), so many cells will be Multi; prefer a mutually exclusive collection. ",
+      "A passing gate is marker evidence, not proof of identity. No cells were removed."))
+  ref_store(s,paste0("scgatecoll_",sp,"_",collection),"scGate",paste("scGate",sp,collection),rows,"cell",prov)
 }
 ref_scgate_db <- function(s,model_id,pos_thr=.2,neg_thr=.2) {
   ann_need(s);ref_require("scGate")
@@ -334,8 +418,10 @@ ref_compare <- function(s,cluster="all") {
   do.call(rbind,lapply(s$reference$runs,function(r) {
     x<-r$summary
     if(cluster!="all") x<-x[x$cluster==cluster,,drop=FALSE]
+    ins<-ann_label_in_sort(x$top_label,ann_context(s))
+    sort_check<-ifelse(is.na(ins),"",ifelse(ins,"inside sorted population","OUTSIDE SORTED POPULATION \u2014 potentially false"))
     data.frame(run_id=r$id,method=r$method,reference=r$reference,score_type=if(is.null(r$provenance$score_type)) "Method-specific" else r$provenance$score_type,
-      context_fit=if(is.null(r$provenance$context_fit)) "Review study context" else r$provenance$context_fit,x,row.names=NULL,stringsAsFactors=FALSE)
+      context_fit=if(is.null(r$provenance$context_fit)) "Review study context" else r$provenance$context_fit,x,sort_check=sort_check,row.names=NULL,stringsAsFactors=FALSE)
   }))
 }
 ref_agreement <- function(s,cluster) {

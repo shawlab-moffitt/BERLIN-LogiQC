@@ -42,6 +42,10 @@ are preserved; use a compatible R / Bioconductor environment. For a lighter depl
 the app dependencies and run the standalone app. Optional reference and QC packages have separate
 installation scripts. Seurat 5.1+ recommended to match the upstream BERLIN package.
 
+Optional for normalization and batch integration (sidebar step 3): `install.packages("harmony")` (Harmony method) and
+`BiocManager::install("glmGamPoi")` (faster SCTransform). SingleR with a custom single-cell
+reference also needs `scran` (installed by `install_reference_optional.R`).
+
 ## API
 
 No key is needed for manual use. For the agent, put your key in your personal R environment file,
@@ -80,6 +84,12 @@ inference for restricted data.
 | Optional covariate regression | Copy-only comparison of PC correlations after regression; no automatic adoption |
 | DoubletFinder | Per real capture, expected rate saved in QC, explicit exploratory pK, actual predictions, bounded 100–6,000 eligible cells/capture; no deletion |
 | Multi-resolution clustering | Same-graph sensitivity with ARI and number of clusters; preserve current graph clustering |
+| Survey modes (new) | Run every applicable method locally first (no model calls), then evaluate after (one read-only model pass) or evaluate each step (a [CONTINUE]/[STOP] check after QC, clustering and annotation, for low-quality data) |
+| scFlowGate (new) | Shaw-lab flow-cytometry-style gating (CD45 > lineage > cell type) from a paper-backed marker table, human and mouse tables, per-cluster PASS/NOTE/REVIEW lineage QC; bundled, or uses an installed scFlowGate ≥ 0.4.0 |
+| scGate mouse/human (updated) | Official human and mouse scGate collections run whole (one label per cell; mouse HiTME); BERLIN positive-only panels kept as a fallback |
+| Context from methods (new) | Paste a paper's methods to draft the study and annotation context with supporting quotes; the researcher saves it |
+| Sorted populations (new) | Declare e.g. CD8 T-cell sorted; identities outside the sort are flagged as potentially false in ranking, references, scGate and proposals |
+| Batch integration (new) | SCTransform v2 + CCA, RPCA or Harmony on a chosen batch column; stored separately and compared before vs after (ARI, batch mixing, identity cross-tables, Excel). Warns when batch is nested in condition |
 | tSNE / UMAP | Extra tSNE reduction and existing UMAP; use graph evidence, not embedding geometry |
 | Tissue-specific reference atlas | Seurat anchor label transfer, SingleR and optional Azimuth, all locally executed |
 | Export | Extended metadata, RDS with reference predictions and sensitivity assignments, cluster RDS, optional H5Seurat, HTML report, audit CSV |

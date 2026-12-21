@@ -2,13 +2,26 @@
 new_state <- function() list(object=NULL, raw=NULL, stage="empty", source=NULL,
   qc=NULL, qc_config=list(group_field="",preparation="unknown",data_kind="unknown",doublet_rate=0),
   qc_diagnostics=NULL,qc_preview=NULL,qc_applied=NULL,qc_doublets=NULL,qc_post=NULL, markers=NULL, feature=NULL, connectivity=NULL, annotation=NULL,
-  audit=list(), revision=0L, narrative=NULL,qc_narrative=NULL,playbook=pb_default(),cell_annotation=ann_default(),reference=ref_default(),berlin=be_default(),
+  audit=list(), revision=0L, narrative=NULL,qc_narrative=NULL,playbook=pb_default(),cell_annotation=ann_default(),reference=ref_default(),berlin=be_default(),condition=cmp_default(),
   agent=list(steps=list(),requests=list(),memory_start=1L))
 stages <- c("empty","loaded","filtered","normalized","embedded","clustered")
 at_least <- function(s, stage) match(s$stage, stages) >= match(stage, stages)
 need <- function(s, stage) if (!at_least(s,stage)) stop("Required workflow stage: ",stage, call.=FALSE)
 seed <- 42L
 get_counts <- function(s) SeuratObject::LayerData(s$object, assay="RNA", layer="counts")
+# Columns written by the functional-program step; stale once clusters change.
+prog_cols_pattern <- "^prog_|^functional_program|^final_cell_type|^final_identity_program|^tam_"
+strip_program_cols <- function(obj) {for(k in grep(prog_cols_pattern,names(obj[[]]),value=TRUE)) obj[[k]] <- NULL; obj}
+# Expression values for markers, dot heatmaps, violins and per-cluster FindMarkers: the RNA assay (log-normalized, default)
+# or the SCT assay (VST-corrected; prepared with PrepSCTFindMarkers when SCTransform ran per batch). Pseudobulk always uses raw RNA counts.
+expr_assay <- function(s) if(identical(s$expr_values,"SCT") && !is.null(s$object) && "SCT" %in% SeuratObject::Assays(s$object)) "SCT" else "RNA"
+expr_genes <- function(s) rownames(s$object[[expr_assay(s)]])   # genes measured in the chosen assay (SCT drops very rare genes)
+expr_assay_label <- function(a) if(identical(a,"SCT")) "SCT assay (VST-corrected)" else "RNA assay (log-normalized)"
+set_expression_values <- function(s,values) {
+  if(!values %in% c("RNA","SCT")) stop("Expression values must be RNA or SCT.")
+  if(identical(values,"SCT") && !(at_least(s,"normalized") && "SCT" %in% SeuratObject::Assays(s$object))) stop("SCT values need SCTransform normalization (step 3).")
+  s$expr_values <- values; s
+}
 mt_genes <- function(x, pattern="^(MT-|mt-)") grep(pattern, rownames(x), value=TRUE)
 qc_summary <- function(obj) {
   m <- obj[[]]
@@ -36,14 +49,26 @@ aggregate_context <- function(s) {
   if (s$stage=="empty") return(list(stage="empty"))
   out <- list(stage=s$stage, revision=s$revision, qc=qc_summary(s$object))
   if (!is.null(s$qc)) out$filter <- s$qc
+  if (at_least(s,"normalized") && exists("norm_label",mode="function")) out$normalization <- norm_label(s$norm)
+  if (at_least(s,"normalized") && length(s$norm$warnings)) out$normalization_warnings <- s$norm$warnings
+  if (s$stage=="filtered" && exists("integration_batch_fields",mode="function")) out$normalization_options <- list(methods=names(norm_methods),
+      batch_columns=integration_batch_fields(s),suggested_batch=integration_default_batch(s),integration_methods=names(integration_methods()),
+      regress_choices=head(norm_regress_choices(s),60),protected_condition=norm_protected(s))
+  if (!is.null(s$integration) && exists("integration_summary",mode="function")) out$integration <- integration_summary(s)
+  if (!is.null(s$survey) && exists("survey_context",mode="function")) out$survey <- survey_context(s)
   if (exists("qc_agent_summary",mode="function")) out$qc_workbench <- qc_agent_summary(s)
   if (exists("pb_agent_summary",mode="function")) out$playbook <- pb_agent_summary(s)
   if (at_least(s,"embedded")) out$pcs <- ncol(Seurat::Embeddings(s$object,"pca"))
   if (at_least(s,"clustered")) out$clusters <- as.list(table(as.character(s$object$seurat_clusters)))
   if (!is.null(s$markers)) out$top_markers <- format_markers(s$markers)
+  if (at_least(s,"normalized")) out$expression_values <- expr_assay_label(expr_assay(s))
+  if (!is.null(s$clustering) && exists("cl_agent_summary",mode="function")) out$clustering_levels <- cl_agent_summary(s)
+  if (!is.null(s$programs) && exists("prog_summary",mode="function")) out$functional_programs <- prog_summary(s)
+  if (!is.null(s$tam) && exists("tam_summary",mode="function")) out$macrophage_subtypes <- tam_summary(s)
   out$cell_annotation <- ann_agent_summary(s)
   out$reference_mapping <- ref_agent_summary(s)
   out$berlin <- be_summary(s)
+  if (exists("cmp_agent_summary",mode="function")) out$condition_comparison <- tryCatch(cmp_agent_summary(s),error=function(e) NULL)
   if (!is.null(s$feature)) out$feature <- s$feature$summary
   if (!is.null(s$connectivity)) out$connectivity <- list(method=s$connectivity$method,
     top=head(s$connectivity$table, 12), caveat=s$connectivity$caveat)
@@ -57,7 +82,22 @@ clear_downstream <- function(s,keep_cycle=FALSE,keep_df=FALSE,keep_tsne=FALSE) {
   if(keep_df) s$berlin$df<-old$df
   if(keep_tsne) s$berlin$tsne<-old$tsne
   s$markers <- s$feature <- s$connectivity <- s$annotation <- s$narrative <- s$qc_narrative <- s$qc_post <- NULL
+  s$integration <- NULL   # compared against the previous clustering; stale once upstream changes
+  s$clustering <- NULL
+  s$programs <- NULL
+  s$tam <- NULL
+  # Condition comparison results depend on clusters; groupings built on clusters or identities go too.
+  if(!is.null(s$condition)) {s$condition$diffexp <- s$condition$composition <- NULL
+    s$condition$groupings <- Filter(function(g) !g$source %in% c("cluster","identity") && !startsWith(g$source,"level:"),s$condition$groupings)}
   s
+}
+# Cell-cycle scores (S, G2M, phase, S - G2M) on log-normalized RNA, for regression at normalization.
+norm_score_cell_cycle <- function(s,obj) {
+  e<-new.env(parent=baseenv());utils::data("cc.genes.updated.2019",package="Seurat",envir=e); db<-e$cc.genes.updated.2019; u<-rownames(obj)
+  sf<-be_match(db$s.genes,u);gf<-be_match(db$g2m.genes,u)
+  if(min(length(sf),length(gf))<5) stop("Cannot score the cell cycle: fewer than 5 S or G2M marker genes are measured.")
+  obj<-Seurat::CellCycleScoring(obj,s.features=sf,g2m.features=gf,set.ident=FALSE,seed=seed,ctrl=min(10L,length(sf),length(gf)))
+  obj$CC.Difference<-obj$S.Score-obj$G2M.Score; obj
 }
 validate_counts <- function(x) {
   if (!is.matrix(x) && !inherits(x,"Matrix")) stop("Supply a numeric genes-by-cells matrix.")
@@ -78,7 +118,7 @@ make_object <- function(counts, meta=NULL) {
     if (!all(colnames(obj) %in% rownames(meta))) stop("Metadata rows must match count matrix cell names.")
     meta <- meta[colnames(obj),,drop=FALSE]
     if ("orig.ident" %in% names(meta) && !"input_orig_ident" %in% names(meta)) meta$input_orig_ident <- meta$orig.ident
-    drop <- c("nCount_RNA","nFeature_RNA","percent.mt","seurat_clusters","orig.ident","S.Score","G2M.Score","Phase",grep("^BERLIN_",names(meta),value=TRUE),"cluster_label","annotation_state","annotation_status",
+    drop <- c("nCount_RNA","nFeature_RNA","percent.mt","seurat_clusters","orig.ident","S.Score","G2M.Score","Phase",grep(prog_cols_pattern,names(meta),value=TRUE),grep("^BERLIN_",names(meta),value=TRUE),"cluster_label","annotation_state","annotation_status",
               grep("^(RNA|SCT|integrated)_snn_res\\.",names(meta),value=TRUE))
     meta <- meta[,setdiff(names(meta),drop),drop=FALSE]
     if(ncol(meta)) obj <- Seurat::AddMetaData(obj, metadata=meta)
@@ -171,16 +211,47 @@ attach_metadata <- function(s, path) {
   s <- ann_invalidate(s,"Metadata changed",reconfirm=TRUE)
   s
 }
-normalize_cells <- function(s,nfeatures,scale_factor) {
+normalize_cells <- function(s,nfeatures,scale_factor,method="sct",batch_field="none",integration="cca",regress="none",harmony_vars="none") {
   need(s,"filtered")
+  if(is.null(batch_field) || !nzchar(batch_field)) batch_field <- "none"
+  norm_validate(s,method,batch_field,integration)
+  regress <- norm_parse_vars(regress); harmony_vars <- setdiff(norm_parse_vars(harmony_vars),batch_field)
+  bad <- setdiff(regress,norm_regress_choices(s)); if(length(bad)) stop(paste0("Cannot regress out '",bad[1],"': choose cell-cycle scores, a QC metric or a metadata column without missing values."))
+  if(length(harmony_vars)) {if(!identical(integration,"harmony") || identical(batch_field,"none")) stop("Extra correction factors need Harmony integration with a batch column (step 3).")
+    badh <- setdiff(harmony_vars,integration_batch_fields(s)); if(length(badh)) stop(paste0("Cannot correct for '",badh[1],"' with Harmony: choose a categorical metadata column with 2-60 groups."))}
   # Rebuild from filtered counts so old reductions/graphs never survive re-normalization.
-  obj <- make_object(get_counts(s),s$object[[]])
+  counts <- get_counts(s)
+  obj <- make_object(counts,s$object[[]])
   set.seed(seed)
+  # Log-normalized RNA is always computed: markers, annotation and expression plots use it.
   obj <- Seurat::NormalizeData(obj,normalization.method="LogNormalize",scale.factor=scale_factor,verbose=FALSE)
   obj <- Seurat::FindVariableFeatures(obj,selection.method="vst",nfeatures=min(nfeatures,nrow(obj)-1),verbose=FALSE)
   if(length(Seurat::VariableFeatures(obj))<10) stop("Too few variable genes.")
-  obj <- Seurat::ScaleData(obj,features=Seurat::VariableFeatures(obj),verbose=FALSE)
-  s <- clear_downstream(s,keep_df=TRUE); s$object <- obj; s$stage <- "normalized"; s
+  if(any(norm_cc_terms %in% regress)) obj <- norm_score_cell_cycle(s,obj)
+  obj <- Seurat::ScaleData(obj,features=Seurat::VariableFeatures(obj),vars.to.regress=if(length(regress)) regress else NULL,verbose=FALSE)
+  if(method=="sct") {
+    # SCTransform per batch when integrating (one model per batch), else one model; PCA and integration use it.
+    tmp <- Seurat::CreateSeuratObject(counts=counts,min.cells=0,min.features=0)
+    if(length(regress)) tmp <- Seurat::AddMetaData(tmp,obj[[regress]])
+    if(!identical(batch_field,"none")) tmp[["RNA"]] <- split(tmp[["RNA"]],f=as.character(obj[[batch_field]][,1]))
+    tmp <- suppressWarnings(Seurat::SCTransform(tmp,vst.flavor="v2",variable.features.n=min(nfeatures,nrow(obj)-1),seed.use=seed,
+      vars.to.regress=if(length(regress)) regress else NULL,verbose=FALSE))
+    obj[["SCT"]] <- tmp[["SCT"]]; rm(tmp)
+    # Several SCT models (one per batch): make corrected values comparable across batches for markers and plots.
+    sct_prepared <- FALSE
+    if(length(slot(obj[["SCT"]],"SCTModel.list"))>1) {
+      p <- tryCatch(suppressWarnings(Seurat::PrepSCTFindMarkers(obj,assay="SCT",verbose=FALSE)),error=function(e) NULL)
+      if(!is.null(p)) {obj <- p; sct_prepared <- TRUE}}
+    Seurat::DefaultAssay(obj) <- "RNA"
+  }
+  s <- clear_downstream(s,keep_df=TRUE); s$object <- obj; s$stage <- "normalized"
+  s$norm <- list(method=method,batch_field=batch_field,integration=if(identical(batch_field,"none")) "none" else integration,
+                 nfeatures=nfeatures,scale_factor=scale_factor,regress=regress,harmony_vars=harmony_vars,
+                 warnings=norm_covariate_warnings(s,regress,harmony_vars),
+                 sct_prepared=if(method=="sct") sct_prepared else NA)
+  if(any(norm_cc_terms %in% regress)) s$berlin$cycle <- list(table=as.data.frame(table(cluster=rep("all",ncol(obj)),phase=obj$Phase)),
+    caveat="Seurat cell-cycle scores computed at normalization for regression.")
+  s
 }
 embed_cells <- function(s,npcs) {
   need(s,"normalized")
@@ -192,24 +263,44 @@ embed_cells <- function(s,npcs) {
   for (nm in names(obj@neighbors)) obj[[nm]] <- NULL
   for (nm in intersect(c("seurat_clusters","cluster_label","annotation_state","annotation_status",grep("^(RNA|SCT|integrated)_snn_res\\.",names(obj[[]]),value=TRUE)),names(obj[[]]))) obj[[nm]] <- NULL
   obj <- SeuratObject::`Idents<-`(obj,value="orig.ident")
-  n <- min(npcs,ncol(obj)-2,length(Seurat::VariableFeatures(obj))-2)
+  sct <- "SCT" %in% SeuratObject::Assays(obj)
+  vf <- if(sct) Seurat::VariableFeatures(obj[["SCT"]]) else Seurat::VariableFeatures(obj)
+  n <- min(npcs,ncol(obj)-2,length(vf)-2)
   if(n<3) stop("Insufficient cells/features for PCA.")
   set.seed(seed)
-  obj <- Seurat::RunPCA(obj,npcs=n,seed.use=seed,verbose=FALSE)
+  obj <- Seurat::RunPCA(obj,assay=if(sct) "SCT" else "RNA",features=vf,npcs=n,seed.use=seed,verbose=FALSE)
+  b <- s$norm$batch_field %||% "none"
+  if(sct && !identical(b,"none")) obj <- integrate_reduction(obj,as.character(obj[[b]][,1]),s$norm$integration,s$norm$harmony_vars %||% character())
+  Seurat::DefaultAssay(obj) <- "RNA"
   s <- clear_downstream(s,keep_cycle=TRUE,keep_df=TRUE); s$object <- obj; s$stage <- "embedded"; s
 }
-cluster_cells <- function(s,dims,resolution,k) {
+cluster_cells <- function(s,dims,resolution,k,levels="0.2,0.5,1.0,2.0") {
+  lv <- sort(unique(c(cl_parse_levels(levels),round(resolution,3))))
   need(s,"embedded")
   obj <- s$object
-  n <- min(dims,ncol(Seurat::Embeddings(obj,"pca")))
+  red <- if("integrated" %in% names(obj@reductions)) "integrated" else "pca"
+  n <- min(dims,ncol(Seurat::Embeddings(obj,red)))
   if(n<2) stop("At least two PCs are required.")
   k <- min(k,ncol(obj)-1)
   set.seed(seed)
-  obj <- Seurat::FindNeighbors(obj,dims=seq_len(n),k.param=k,verbose=FALSE)
-  obj <- Seurat::FindClusters(obj,resolution=resolution,random.seed=seed,verbose=FALSE)
-  obj <- Seurat::RunUMAP(obj,dims=seq_len(n),n.neighbors=k,seed.use=seed,verbose=FALSE)
+  if(red=="integrated") {
+    # Unintegrated clustering of the same SCT PCA, kept only for the integration check.
+    q <- Seurat::FindNeighbors(obj,reduction="pca",dims=seq_len(min(n,ncol(Seurat::Embeddings(obj,"pca")))),k.param=k,graph.name=c("unint_nn","unint_snn"),verbose=FALSE)
+    q <- Seurat::FindClusters(q,graph.name="unint_snn",resolution=resolution,random.seed=seed,verbose=FALSE)
+    q <- Seurat::RunUMAP(q,reduction="pca",dims=seq_len(min(n,ncol(Seurat::Embeddings(obj,"pca")))),n.neighbors=k,seed.use=seed,verbose=FALSE)
+    before_cl <- as.character(q$seurat_clusters); umap_before <- Seurat::Embeddings(q,"umap"); rm(q)
+  }
+  # Graph named RNA_snn whichever space built it, so later steps (resolution sweep) find it.
+  obj <- Seurat::FindNeighbors(obj,reduction=red,dims=seq_len(n),k.param=k,graph.name=c("RNA_nn","RNA_snn"),verbose=FALSE)
+  obj <- Seurat::FindClusters(obj,graph.name="RNA_snn",resolution=resolution,random.seed=seed,verbose=FALSE)
+  obj <- Seurat::RunUMAP(obj,reduction=red,dims=seq_len(n),n.neighbors=k,seed.use=seed,verbose=FALSE)
+  # Keep every resolution level; the requested resolution is the active one.
+  lvl <- cl_build_levels(obj,lv,round(resolution,3),red,n); obj <- lvl$obj
   for(nm in intersect(c("cluster_label","annotation_state","annotation_status"),names(obj[[]]))) obj[[nm]] <- NULL
+  obj <- strip_program_cols(obj)
   s <- clear_downstream(s,keep_cycle=TRUE,keep_df=TRUE,keep_tsne=TRUE); s$object <- obj; s$stage <- "clustered"
+  if(red=="integrated") s$integration <- integration_check(s,obj,before_cl,umap_before)
+  s$clustering <- lvl$info
   if(!is.null(s$berlin$cycle)) s$berlin$cycle$table<-as.data.frame(table(cluster=as.character(obj$seurat_clusters),phase=obj$Phase))
   s
 }
@@ -217,11 +308,12 @@ find_markers <- function(s,min_pct,logfc,max_cells) {
   need(s,"clustered")
   if(length(unique(s$object$seurat_clusters))<2) stop("Need at least two clusters for marker discovery.")
   set.seed(seed)
-  x <- Seurat::FindAllMarkers(s$object,only.pos=TRUE,min.pct=min_pct,logfc.threshold=logfc,
+  a <- expr_assay(s)
+  x <- Seurat::FindAllMarkers(s$object,assay=a,recorrect_umi=FALSE,only.pos=TRUE,min.pct=min_pct,logfc.threshold=logfc,
        max.cells.per.ident=max_cells,random.seed=seed,return.thresh=0.05,verbose=FALSE)
   s <- ann_invalidate(s,"Cluster markers recomputed")
   s$berlin$overlap <- NULL
-  s$markers <- x; s$narrative <- NULL; s
+  attr(x,"assay") <- a; s$markers <- x; s$narrative <- NULL; s
 }
 feature_gene <- function(s, gene) {
   need(s,"normalized")

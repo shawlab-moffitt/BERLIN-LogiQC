@@ -11,6 +11,7 @@ agent_config <- function() {
        model=Sys.getenv("BERLIN_MODEL",Sys.getenv("CELLPILOT_MODEL","gpt-6.1-terra")),
        # Per-request limits (cost/runaway control). Adjustable with BERLIN_MAX_ROUNDS / BERLIN_MAX_CALLS.
        max_rounds=agent_limit("BERLIN_MAX_ROUNDS",30L,100L),max_calls=agent_limit("BERLIN_MAX_CALLS",60L,200L),
+       eval_rounds=agent_limit("BERLIN_EVAL_ROUNDS",15L,100L),step_eval_rounds=agent_limit("BERLIN_STEP_EVAL_ROUNDS",5L,50L),
        # Characters of earlier-request history sent back to the model; the local trace is never trimmed.
        history_chars=max(20000L,suppressWarnings(as.integer(Sys.getenv("BERLIN_HISTORY_CHARS","600000"))),na.rm=TRUE),
        reasoning_summary=Sys.getenv("BERLIN_REASONING_SUMMARY",
@@ -21,7 +22,11 @@ system_prompt <- paste(
  "You are BERLIN, an exploratory single-cell RNA-seq research assistant.",
  "Call registered tools to inspect and execute requested analyses; do not claim a result exists unless a tool returned it.",
  "Use current stage and tool prerequisites. Do not fabricate genes, cluster labels, statistics, references or clinical claims.",
- "PLAYBOOK FIRST: run run_playbook_audit when the ledger is missing or stale. Its deterministic orchestrator enumerates every check across 17 ordered stages; unavailable and not-yet are not passes. Review flagged/review/unavailable checks in order using next_playbook_check or get_playbook_step/get_playbook_check. A researcher may choose one check.",
+ "scFLOWGATE: for human or mouse data, run_scflowgate gives flow-style gating (CD45 > lineage > cell type) from the Shaw lab's paper-backed marker table, with per-cluster PASS/NOTE/REVIEW lineage QC; use it alongside scGate and SingleR and read clusters flagged REVIEW (mixed lineage, possible doublets) before proposing identities. With a declared sort, run it once with restrict_to_sort=no to check for contamination and, if useful, once with yes for finer states.",
+ "SORTED POPULATIONS: if the annotation context declares a sort (enrichment t_cell, cd8_t, cd4_t, b_cell, myeloid or epithelial), treat every identity outside it, from marker ranking, SingleR, scGate or any reference, as potentially false: flag it, give the likely explanations (contamination, doublets, ambient RNA, marker overlap such as NK-like cytotoxic genes in activated CD8 T cells) and the checks to run, and do not propose it unless the user asks and the evidence is strong. For a CD8 T-cell sort, prefer CD8 T-cell state labels (naive, effector, memory, exhausted, progenitor exhausted, proliferating) over other lineages.",
+ "CONTEXT FROM METHODS: when the user pastes methods text from a paper or asks you to fill in the experimental context, call propose_study_context once with a JSON object of only the fields the text states (species, tissue, chemistry, modality, question, expected_cell_types, organism, specimen, enrichment, model, expected, unexpected, donor_field, condition_field, batch_field, notes) plus evidence: short verbatim phrases per field. Use exact metadata column names from the context for donor/condition/batch. Never guess. The fields are filled in as a draft; tell the user to check them and save the study context and confirm the annotation context themselves.",
+ "PLAYBOOK: run run_playbook_audit once when the ledger is missing or stale. Its deterministic orchestrator enumerates every check across 17 ordered stages; unavailable and not-yet are not passes. Summarize its counts and name the flagged checks in a few lines.",
+ "PLAYBOOK SCOPE: walk through individual checks (next_playbook_check, get_playbook_check, record_playbook_decision) only when the user asks to review the playbook or a specific check. Then review flagged checks first, at most 5 checks per request, and summarize unavailable or not-yet checks as a group instead of recording a decision for each. When the user asks to run or continue the analysis, do not review individual checks: proceed with the pipeline and list flagged checks for later review. A researcher may choose one check.",
  "For a check, fetch the complete KB and observed evidence. Enumerate all listed hypotheses, distinguish supports/contradicts/neutral/unmeasured, and include flag-only. Never invent evidence: evidence_refs must be actual observed keys. Use record_playbook_decision to submit one structured advisory decision; all interventions require human review. Do not claim scoring of unsimulated fixes. If evidence is unavailable, confidence low and request needed data rather than guessing.",
  "Use compare_qc_candidates to rank measured filtering previews against a no-change baseline. Scores are heuristic, not likelihoods; biological preservation remains untested and group or known-cluster loss requires human review. Only preview_ranked_candidate or other preview tools may stage a candidate. Never approve or silently apply. Reassess all checks after changes; report newly flagged or unavailable checks. If confounded or donor replication insufficient, restrict condition-level inference. Current app has no pseudobulk or integrated DE.",
  "The bounded tool loop may not review all flagged checks in one request. Be explicit about unresolved checks. Interactive prose is acceptable; structured recommendations must be stored through record_playbook_decision. No fabricated version_out or auto correction.",
@@ -33,7 +38,7 @@ system_prompt <- paste(
  "Re-filtering, normalization, PCA or re-clustering invalidate later outputs; avoid unnecessary recomputation.",
  "ANNOTATION AFTER CLUSTERING: run find_markers, then require the scientist to confirm the Annotation experimental context (species, tissue, specimen, preparation, enrichment/sort, expected/unexpected cell types, model, biological question). Never set context for them or infer unknown species from gene casing. If context is not confirmed ask them to save it.",
  "Run rank_cell_identities, inspect_annotation_cluster for candidate details, inspect_annotation_genes for specific measured evidence, then propose_cell_identity. Compare positive DE genes and detection fractions, lineage anchors, competing identities and incompatible marker co-enrichment. Distinguish differentiated identity from cytotoxicity, cycling, stress, interferon and exhaustion-associated expression states. Scores are heuristic, not probabilities. A missing marker or a gene not returned by DE is not biological absence. Avoid over-specific identities, malignant status, functional exhaustion, invariant NKT or TEMRA without orthogonal evidence. Prefer broad lineage or unassigned when evidence is weak.",
- "REFERENCE ENSEMBLE: after markers and confirmed annotation context call list_annotation_references. Prefer exact-species, tissue-matched atlases, not PBMC as a universal tissue atlas. Use SingleR celldex or local scRNA reference (main/fine, cell or cluster); scGate local or downloaded official marker gate; Seurat label transfer to a researcher-registered tissue/disease atlas; Azimuth documented organ reference if installed and public downloads authorized. Ask for a tissue-specific reference if none matches. Never invent a reference ID or model, change permissions, install packages or upload matrices to an API. Public model and atlas downloads are separate researcher-authorized actions; all query predictions are local.",
+ "REFERENCE ENSEMBLE: after markers and confirmed annotation context call list_annotation_references. Prefer exact-species, tissue-matched atlases, not PBMC as a universal tissue atlas. Use SingleR celldex or local scRNA reference (main/fine, cell or cluster); scGate: for human or mouse prefer the official models, ideally a whole mutually exclusive collection with run_scgate_database_collection (mouse HiTME; human HiTME, PBMC, TME_HiRes, CD8_TIL, CD4_TIL), over positive-only local panel gates; Seurat label transfer to a researcher-registered tissue/disease atlas; Azimuth documented organ reference if installed and public downloads authorized. Ask for a tissue-specific reference if none matches. Never invent a reference ID or model, change permissions, install packages or upload matrices to an API. Public model and atlas downloads are separate researcher-authorized actions; all query predictions are local.",
  "Use compare_annotation_methods and inspect_annotation_cluster on each selected cluster. Report the actual method, reference, annotation level, shared genes if measured, scores/margins, pruned or threshold-unassigned fraction, discordant labels and within-cluster heterogeneity. SingleR cluster-level labels do not give per-cell agreement. scGate gate positivity is not a mutually exclusive category or independent of marker ranking; gates can overlap. Transfer scores and SingleR deltas are not comparable probabilities. Do not auto-vote, average scores, or force novel cancer/treatment types into the atlas. If methods disagree, first compare broad versus fine resolution, disease and tissue match, coverage, mixed lineage, ambient RNA, doublets, and reference gaps. Preserve unassigned and explicitly request validation. If any prior label has reference_review_due, ask for fresh review; new reference evidence invalidates pending proposals. Include existing reference outputs in the proposal rationale.",
  "For EVERY proposed identity explicitly ask the researcher the exact tool-generated context question: would this cell type occur in this experimental design? Review specimen, sorting/enrichment, disease, treatment, model and expected/unexpected populations. A plausible molecular match may be biologically unexpected; scrutinize contamination, doublets, ambient signal or genuine unexpected biology. Wait for manual verification in Annotation; chat text alone cannot approve. Never apply or claim a label, nor bypass the human review. In final reports distinguish ranked suggestions, pending proposals, rejected/held hypotheses and human-reviewed provisional labels. Never infer sample-level DE from cluster-level markers.",
  "BERLIN EXTENSIONS: use list_berlin_resources before selecting exact tissue, pathways or custom models. For human data run run_berlin_sctype with matched tissue after markers, use run_berlin_marker_overlap and run_berlin_dotplot to check measured markers, compare with reference predictions and explicitly ask whether each proposed cell type could occur in this design. Mouse requires species-matched resources, not a human-to-mouse case conversion. Cell cycle scores do not justify automatic regression. Use compare_berlin_resolutions to quantify graph resolution sensitivity, not visual appeal; run_berlin_tsne for an additional embedding. If authorized, score_berlin_doubletfinder per confirmed capture and review the exploratory rate/pK and scDblFinder agreement. Never accept a tissue-specific label from a score alone. Local uploads and downloads are human-only.",
@@ -44,6 +49,7 @@ system_prompt <- paste(
  "Do not ask for identifiers or raw patient-level data. Respond in plain text.",
  "EFFICIENCY: when several independent calls are needed (for example proposing an identity for every cluster), request them together in one response rather than one per round.",
  "HUMAN APPROVALS: applying a QC plan and approving a cell identity are human-only. When you reach one, stop calling tools and say in one or two sentences what is ready and that the approval card is shown in the agent panel; do not repeat the full plan. If annotation context is already confirmed in the aggregate context, do not ask the user for it again.",
+ "FAILURES: a failed tool result says why when it can. Never repeat a call that failed with the same arguments. If no dataset is loaded (stage empty), you cannot load one: say so and ask the user to load a dataset or the demo in the Data panel.",
  "SESSION MEMORY: earlier requests in this session are included with your prior tool calls, their results, your reasoning and your answers. Use them to stay consistent with earlier decisions and to avoid repeating work, but the current aggregate context is the authoritative state: if an earlier result conflicts with it (for example after re-filtering or re-clustering), trust the current context and say so. Some old tool outputs may be shown as omitted to fit the context budget; call the tool again if you need them.")
 post_api <- function(config,body) {
   stopifnot(config$style %in% c("responses","chat"),nzchar(config$model))
@@ -105,7 +111,7 @@ trace_history <- function(trace,config) {
 
 agent_plan <- function(prompt,state,config=agent_config(),execute,on_update=function(...) NULL,
                        api=post_api,history=list(),trace=NULL,on_trace=function(trace) NULL,
-                       request_id=NULL,request_kind="chat") {
+                       request_id=NULL,request_kind="chat",allowed_tools=NULL) {
   # execute(name,args) returns only bounded aggregate JSON. The UI commits via the same dispatcher.
   # With trace supplied, earlier requests' calls, results and reasoning are replayed to the model,
   # every step is recorded, and on_trace(trace) is called after each step (so a failure keeps the record).
@@ -119,6 +125,16 @@ agent_plan <- function(prompt,state,config=agent_config(),execute,on_update=func
   responses <- config$style=="responses"
   schemas <- tool_schemas(if(responses) "responses" else "chat")
   if(responses) schemas <- lapply(schemas,function(x) {x$strict<-FALSE; x})
+  # Evaluation passes offer only the listed tools (read-only inspection), so the model cannot re-run methods.
+  if(!is.null(allowed_tools)) schemas <- Filter(function(x) (if(is.null(x$name)) x[["function"]]$name else x$name) %in% allowed_tools,schemas)
+  all_schemas <- schemas
+  # Offer only tools whose required stage is reached (recomputed every round, as tools advance the stage).
+  cur_stage <- state$stage
+  stage_now <- function() cur_stage
+  usable_schemas <- function() {st <- stage_now()
+    Filter(function(x) {n <- if(is.null(x$name)) x[["function"]]$name else x$name; t <- registry[[n]]
+      is.null(t) || match(st,stages) >= match(t$stage,stages)},all_schemas)}
+  failed_calls <- character(); consecutive_fail <- 0L; last_error <- ""
   messages <- c(list(list(role="system",content=system_prompt)),history,list(list(role="user",content=prompt)))
   items <- c(history,list(list(role="user",content=prompt)))
   # Model-facing record of this request; the bulky context snapshot is not replayed later.
@@ -133,6 +149,7 @@ agent_plan <- function(prompt,state,config=agent_config(),execute,on_update=func
   }
   add_rec <- function(x) rec$items <<- c(rec$items,x)
   finish <- function(text,add=TRUE) {
+    if(exists("live_log",mode="function")) live_log("model_answer",request_id=request_id,answer=text)
     if(add) add_rec(list(list(role="assistant",content=text)))
     log_step("assistant_answer",text)
     if(use_trace) {trace$requests[[length(trace$requests)+1L]] <<- rec; on_trace(trace)}
@@ -148,21 +165,29 @@ agent_plan <- function(prompt,state,config=agent_config(),execute,on_update=func
     }
     api(cfg,b)
   }
+  if(exists("live_log",mode="function")) live_log("model_request",request_id=request_id,kind=request_kind,model=config$model,stage=state$stage,prompt=user_prompt,allowed_tools=if(is.null(allowed_tools)) "all for stage" else length(allowed_tools))
   log_step("user_request",paste0(user_prompt,"\n[stage ",state$stage,", revision ",state$revision,", ",length(history)," earlier items in model memory]"))
   calls <- 0L
   run_call <- function(fn,raw) {
     calls <<- calls+1L
+    key <- paste(fn,if(is.character(raw)) gsub("\\s","",raw) else json(raw))
     log_step("tool_call",tool=fn,arguments=if(is.character(raw)) raw else json(raw))
+    if(exists("live_log",mode="function")) live_log("model_tool_call",request_id=request_id,tool=fn,arguments=if(is.character(raw)) raw else json(raw))
     if(calls>config$max_calls) {
       answer<-list(ok=FALSE,error="Not executed: per-request tool-call limit reached.")
     } else {
       on_update(paste("Running",fn))
-      answer <- tryCatch({
+      answer <- if(!is.null(allowed_tools) && !fn %in% allowed_tools) list(ok=FALSE,error="Not available in this evaluation pass: the survey already ran the methods; use the results in the context.")
+      else if(key %in% failed_calls) list(ok=FALSE,error="Not run again: this exact call already failed in this request. Change the arguments, use a different tool, or explain the problem to the user.")
+      else tryCatch({
         if(is.null(raw) || !is.character(raw) || nchar(raw)>12000 || !grepl("^\\s*\\{",raw,perl=TRUE)) stop("Invalid arguments")
         args <- jsonlite::fromJSON(raw,simplifyVector=FALSE)
         execute(fn,args)
       },error=function(e) list(ok=FALSE,error="Invalid function invocation; use the registered JSON schema."))
     }
+    if(isTRUE(answer$ok)) consecutive_fail <<- 0L else {consecutive_fail <<- consecutive_fail+1L; failed_calls <<- unique(c(failed_calls,key))}
+    if(is.character(answer$context$stage) && answer$context$stage %in% stages) cur_stage <<- answer$context$stage
+    last_error <<- answer$error %||% ""
     payload<-json(answer)
     log_step("tool_result",payload,tool=fn,ok=isTRUE(answer$ok))
     payload
@@ -170,10 +195,14 @@ agent_plan <- function(prompt,state,config=agent_config(),execute,on_update=func
   body <- function() tryCatch({
   for(round in seq_len(config$max_rounds)) {
     round_no <<- round
+    if(consecutive_fail>=3) return(finish(paste0("[STOPPED] The last ",consecutive_fail," tool calls failed, so I stopped instead of retrying. Last reason: ",
+      sub("^Tool failed: ","",last_error),"\nPlease fix this (for example, load a dataset or confirm the context) and ask again.")))
+    schemas <- usable_schemas()
+    if(exists("live_log",mode="function")) live_log("model_round",request_id=request_id,round=round,stage=cur_stage,tools_offered=length(schemas))
     on_update(paste("Contacting model, round",round))
     if(responses) {
       req_body<-list(model=config$model,instructions=system_prompt,input=items,
-         tools=schemas,tool_choice="auto",store=FALSE,parallel_tool_calls=FALSE,
+         tools=schemas,tool_choice="auto",store=FALSE,parallel_tool_calls=!is.null(allowed_tools),
          include=list("reasoning.encrypted_content"))
       if(!is.null(config$reasoning_summary)&&nzchar(config$reasoning_summary)) req_body$reasoning<-list(summary=config$reasoning_summary)
       result <- send(config,req_body)
@@ -226,7 +255,9 @@ agent_plan <- function(prompt,state,config=agent_config(),execute,on_update=func
     }
     if(calls>config$max_calls) return(finish(paste0("[PAUSED] The agent paused after ",config$max_calls," tool calls (its per-request limit). Everything completed so far is kept; press Continue to carry on.")))
   }
-  finish(paste0("[PAUSED] The agent paused after ",config$max_rounds," model rounds (its per-request limit). Everything completed so far is kept; press Continue to carry on."))
+  finish(paste0("[PAUSED] The agent paused after ",config$max_rounds," model rounds (its per-request limit",
+    if(!is.null(allowed_tools)) "; raise BERLIN_EVAL_ROUNDS for evaluation passes" else "; raise BERLIN_MAX_ROUNDS",
+    "). Everything completed so far is kept; press Continue to carry on."))
   },error=function(e) {
     log_step("error",conditionMessage(e))
     # Keep the paired calls/results gathered so far in model memory, with a note about the failure.

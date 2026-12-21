@@ -11,7 +11,7 @@ gate_qc_pending <- function(s) {
 gate_ann_pending <- function(s) {
   Filter(function(p) identical(p$status,"pending_context_review"),s$cell_annotation$proposals)
 }
-gate_ann_one_click <- function(p) isTRUE(p$eligible) && !isTRUE(p$requires_exception)
+gate_ann_one_click <- function(p) isTRUE(p$eligible) && !isTRUE(p$requires_exception) && !isTRUE(p$potentially_false)
 
 gate_continue_qc <- paste("I approved the QC plan. Continue the full analysis from here: normalize, run PCA, cluster with UMAP,",
   "find markers, review cluster-level QC, rank cell identities and propose an identity for each cluster for my review.",
@@ -43,6 +43,7 @@ agent_gate_bind <- function(input,output,session,s,busy,manual,run_agent) {
               onclick="Shiny.setInputValue('gate_ann',{cluster:this.dataset.cluster,decision:this.dataset.decision},{priority:'event'})","Expected: apply label"),
             tags$button(class="btn btn-default btn-xs",`data-cluster`=p$cluster,`data-decision`="unassigned",
               onclick="Shiny.setInputValue('gate_ann',{cluster:this.dataset.cluster,decision:this.dataset.decision},{priority:'event'})","Leave unassigned"))
+          else if(isTRUE(p$potentially_false)) tags$small(class="gate-note gate-flag","Outside the sorted population: potentially false. Review in the Annotation tab.")
           else tags$small(class="gate-note","Weak or conflicting evidence: review this one in the Annotation tab."))
       })
       n_ok <- sum(vapply(pend,gate_ann_one_click,TRUE))

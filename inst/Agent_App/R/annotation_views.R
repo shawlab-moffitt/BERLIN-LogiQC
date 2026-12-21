@@ -9,7 +9,7 @@ annotation_ui <- function() {
       div(class="inline-inputs",
         selectInput("ann_organism","Species for marker panels",c("Use study context"="auto","Human"="human","Mouse"="mouse","Mixed / xenograft"="mixed","Other / unknown"="other","Synthetic demo"="synthetic")),
         selectInput("ann_specimen","Specimen",c("Unknown"="unknown","Blood / PBMC"="blood","Bone marrow"="marrow","Lymphoid tissue"="lymphoid","Tumor"="tumor","Other tissue"="tissue","Kidney"="kidney","Lung"="lung","Liver"="liver","Brain"="brain","Other nervous tissue"="nervous","Spleen"="spleen","Culture"="culture","Heart"="heart","Pancreas"="pancreas","Adipose"="adipose","Tonsil"="tonsil")),
-        selectInput("ann_enrichment","Sorting / enrichment",c("Unknown"="unknown","Unselected"="unselected","Immune-enriched"="immune","T-cell enriched"="t_cell","B-cell enriched"="b_cell","Epithelial enriched"="epithelial","Myeloid enriched"="myeloid","Culture"="culture","Other"="other"))),
+        selectInput("ann_enrichment","Sorting / enrichment",c("Unknown"="unknown","Unselected"="unselected","Immune-enriched"="immune","T-cell sorted / enriched"="t_cell","CD8 T-cell sorted"="cd8_t","CD4 T-cell sorted"="cd4_t","B-cell sorted / enriched"="b_cell","Epithelial enriched"="epithelial","Myeloid enriched"="myeloid","Culture"="culture","Other"="other"))),
       textAreaInput("ann_model","Experimental model / treatment / sorting gates",placeholder="e.g. mouse melanoma, CD45+ sorted, STING agonist vs vehicle",rows=2),
       selectizeInput("ann_expected","Expected identities or lineages",choices=selection,multiple=TRUE),
       selectizeInput("ann_unexpected","Unexpected identities or lineages (not automatic exclusions)",choices=selection,multiple=TRUE),
@@ -72,7 +72,7 @@ annotation_bind <- function(input,output,session,s,busy,manual,run_agent,notify_
   output$ann_states<-renderDT({x<-current();req(x);dt(x$states,8)})
   output$ann_candidate_picker<-renderUI({
     x<-current();if(is.null(x)) return(NULL)
-    r<-x$ranking;choices<-c("Unassigned"="unassigned",setNames(r$candidate_id,paste(r$cell_type,"—",r$evidence_tier)),"Custom identity hypothesis"="custom")
+    r<-x$ranking;choices<-c("Unassigned"="unassigned",if(NROW(r)) setNames(r$candidate_id,paste(r$cell_type,"\u2014",r$evidence_tier)) else character(),"Custom identity hypothesis"="custom")
     old<-isolate(input$ann_candidate)
     # Default follows the selected cluster instead of reusing another cluster's hypothesis.
     selectInput("ann_candidate","Candidate identity",choices=choices,selected=x$suggested_candidate)

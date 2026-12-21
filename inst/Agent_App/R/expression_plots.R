@@ -1,0 +1,109 @@
+# Expression plots tab: dot heatmap and violin plots for top markers, preset lineage gene sets or a gene list.
+# Expression is always log-normalized RNA. Figures are drawn locally; the agent gets only the gene/cluster table.
+
+lineage_table <- function() {
+  x <- utils::read.csv("knowledge/lineage_gene_sets.csv",stringsAsFactors=FALSE,check.names=FALSE)
+  x[nzchar(x$group),,drop=FALSE]
+}
+lineage_kb <- lineage_table()
+
+# Species for gene symbols: the confirmed context, else inferred from symbol case.
+lineage_species <- function(s) {
+  sp <- tryCatch(ann_species(s),error=function(e) "auto")
+  if(sp %in% c("human","mouse")) return(sp)
+  sp <- autopilot_infer_species(s); if(sp %in% c("human","mouse")) sp else "human"
+}
+
+lineage_choices <- function() split(lineage_kb$group,factor(lineage_kb$category,levels=unique(lineage_kb$category)))
+
+# Genes for the chosen groups, in group order; a gene listed in several groups is shown under the first.
+lineage_genes <- function(s,groups) {
+  groups <- unique(trimws(groups)); groups <- groups[nzchar(groups)]
+  bad <- setdiff(groups,lineage_kb$group)
+  if(!length(groups)) stop("Choose at least one lineage gene set.")
+  if(length(bad)) stop(paste0("Lineage gene set not found: ",paste(head(bad,3),collapse=", "),". Use list_lineage_gene_sets for the names."))
+  sp <- lineage_species(s)
+  rows <- lapply(groups,function(g) {r<-lineage_kb[lineage_kb$group==g,][1,];genes<-strsplit(r[[sp]],";",fixed=TRUE)[[1]]
+    data.frame(group=g,gene=trimws(genes),stringsAsFactors=FALSE)})
+  d <- do.call(rbind,rows); d <- d[!duplicated(d$gene),,drop=FALSE]
+  d$found <- d$gene %in% expr_genes(s)
+  d
+}
+
+be_lineage_dotplot <- function(s,groups) {
+  need(s,"clustered")
+  if(length(groups)==1) groups <- strsplit(groups,",",fixed=TRUE)[[1]]
+  d <- lineage_genes(s,groups); f <- d[d$found,,drop=FALSE]
+  if(!nrow(f)) stop("No genes of the chosen lineage sets are measured in this dataset.")
+  if(nrow(f)>80) stop("Choose fewer lineage gene sets (at most 80 genes).")
+  s$berlin$dotplot <- list(assay=expr_assay(s),table=be_dot_compute(s,f$gene),missing=d$gene[!d$found],genes=f$gene,group_of=setNames(f$group,f$gene),
+    source=paste0("Lineage gene sets (",length(unique(f$group)),")"),species=lineage_species(s))
+  s
+}
+
+# Cluster factor labelled with identities, for violins and dot plots.
+expr_cluster_factor <- function(s,labels=TRUE) {
+  cl <- as.character(s$object$seurat_clusters); lev <- unique(cl); lev <- lev[order(suppressWarnings(as.numeric(lev)),lev)]
+  lab <- if(labels) vapply(lev,function(k) be_cluster_label(s,k),"") else lev
+  factor(lab[match(cl,lev)],levels=lab)
+}
+
+expr_group_fields <- function(s) {
+  if(is.null(s$object)) return(character())
+  m <- s$object[[]]
+  ok <- vapply(names(m),function(k) {v<-m[[k]]; !is.numeric(v) && length(unique(v))>=2 && length(unique(v))<=40},TRUE)
+  setdiff(names(m)[ok],c("seurat_clusters",grep("_snn_res\\.",names(m),value=TRUE)))
+}
+
+expr_violin <- function(s,genes,group_by="cluster",split_by="none",style=c("scpubr","basic"),labels=TRUE) {
+  need(s,"clustered"); style <- match.arg(style)
+  genes <- unique(genes[genes %in% expr_genes(s)])
+  if(!length(genes)) stop("No measured genes chosen.")
+  if(length(genes)>12) stop("Choose at most 12 genes for violin plots.")
+  a <- expr_assay(s); q <- s$object; Seurat::DefaultAssay(q) <- a
+  q@meta.data$berlin_group <- if(identical(group_by,"cluster")) expr_cluster_factor(s,labels) else factor(as.character(q[[group_by]][,1]))
+  sp <- if(!identical(split_by,"none") && split_by %in% names(q[[]])) split_by else NULL
+  if(!is.null(sp)) {q@meta.data$berlin_split <- factor(as.character(q[[sp]][,1])); sp <- "berlin_split"}
+  nc <- min(3,length(genes))
+  if(style=="scpubr" && requireNamespace("SCpubr",quietly=TRUE)) {
+    p <- tryCatch({old<-options(SCpubr.verbose=FALSE);on.exit(options(old));
+      SCpubr::do_ViolinPlot(sample=q,features=genes,assay=a,group.by="berlin_group",split.by=sp,ncol=nc,order=FALSE,
+        plot_boxplot=is.null(sp),font.size=11,axis.text.x.angle=45,legend.position=if(is.null(sp)) "none" else "bottom",
+        legend.title=if(is.null(sp)) NULL else split_by,ylab=paste(genes,if(a=="SCT") "(SCT expr.)" else "(log expr.)"),xlab=rep("",length(genes)))},error=function(e) {if(exists("live_log",mode="function")) live_log("scpubr_violin_failed",error=conditionMessage(e));NULL})
+    if(!is.null(p)) return(p)
+  }
+  Seurat::VlnPlot(q,features=genes,assay=a,group.by="berlin_group",split.by=sp,pt.size=0,ncol=nc)&
+    ggplot2::theme(axis.text.x=ggplot2::element_text(angle=45,hjust=1),axis.title.x=ggplot2::element_blank())
+}
+expr_violin_size <- function(n_genes,n_groups) {nc<-min(3,n_genes);nr<-ceiling(n_genes/nc)
+  c(width=max(7,nc*max(3,1.6+.38*n_groups)),height=max(4,nr*3.6))}
+
+expression_ui <- function() tabPanel("Expression plots",value="expression",
+  panel("Genes to plot",
+    radioButtons("be_dot_mode","Genes",c("Lineage gene sets"="lineage","Top markers per cluster"="markers","My gene list"="list"),selected="lineage",inline=TRUE),
+    conditionalPanel("input.be_dot_mode === 'lineage'",
+      selectizeInput("expr_lineage","Lineage and cell-state gene sets",choices=lineage_choices(),multiple=TRUE,
+        selected=c("T cells (pan)","CD4 T cells","CD8 T cells","NK cells","B cells","Classical monocytes","Macrophages","cDC2"),
+        options=list(plugins=list("remove_button"))),
+      textOutput("expr_species")),
+    conditionalPanel("input.be_dot_mode === 'markers'",numericInput("be_dot_top","Markers per cluster",3,1,10,step=1)),
+    conditionalPanel("input.be_dot_mode === 'list'",
+      textAreaInput("be_dot_genes","Exact gene symbols (comma separated, up to 30)","CD3D,CD3E,MS4A1,LYZ,NKG7",rows=2)),
+    action("be_dot_run","Draw dot heatmap"),
+    subtitle="Lineage sets use mouse or human symbols to match the dataset. The violin gene list below is filled from the dot heatmap."),
+  panel("Dot heatmap",
+    div(class="inline-inputs",radioButtons("be_dot_color","Colour",c("Z-score per gene"="scaled","Mean log expression"="mean"),inline=TRUE),
+      radioButtons("be_dot_style","Style",c("SCpubr (if installed)"="scpubr","Basic"="basic"),inline=TRUE)),
+    uiOutput("be_dot_plot_ui"),
+    div(class="download-row",downloadButton("be_dot_png","PNG"),downloadButton("be_dot_pdf","PDF"),downloadButton("be_dot_csv","Table CSV")),
+    textOutput("be_dot_missing"),tags$details(tags$summary("Values per cluster"),DTOutput("be_dot_table")),
+    subtitle="Dot size: % of cells in the cluster with the gene detected. Colour: mean log-normalized expression, z-scored per gene across clusters by default. Clusters are labelled with their reviewed, proposed or top-ranked identity."),
+  panel("Violin plots",
+    selectizeInput("expr_vln_genes","Genes (up to 12)",choices=NULL,multiple=TRUE,options=list(maxItems=12,plugins=list("remove_button"),placeholder="Type gene symbols")),
+    div(class="inline-inputs",uiOutput("expr_vln_group_ui"),uiOutput("expr_vln_split_ui"),
+      radioButtons("expr_vln_style","Style",c("SCpubr (if installed)"="scpubr","Basic"="basic"),inline=TRUE)),
+    action("expr_vln_run","Draw violin plots"),uiOutput("expr_vln_plot_ui"),
+    div(class="download-row",downloadButton("expr_vln_png","PNG"),downloadButton("expr_vln_pdf","PDF")),
+    subtitle="Log-normalized RNA expression per cell. Split by a condition (e.g. KO vs WT) to compare it within each cluster."),
+  panel("Gene on UMAP",div(class="inline-inputs",textInput("gene","Exact gene symbol","CD3D"),action("inspect","Inspect gene")),
+    plotOutput("gene_plot",height=380),verbatimTextOutput("gene_summary")))

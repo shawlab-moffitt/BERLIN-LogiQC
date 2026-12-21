@@ -1,2 +1,15 @@
 .DS_Store
 *.bak
+TestData/
+*.rds
+*.Rds
+*.RDS
+*.h5
+*.h5ad
+*.h5Seurat
+*.mtx
+*.mtx.gz
+# real-time session logs (local only)
+log/
+# downloaded reference models (local only)
+references/

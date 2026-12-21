@@ -18,12 +18,23 @@ reference_ui <- function() tabPanel("Reference mapping",value="reference",
         selectInput("ref_single_scope","Prediction resolution",c("Per cell (inspect cluster heterogeneity)"="cell","Per cluster (large datasets)"="cluster"))),
     action("ref_single_run","Run SingleR"),tags$p(class="muted","Pruned calls remain unresolved. Cluster-level calls cannot estimate within-cluster label fractions.")),
   panel("4 · scGate marker models",
-    selectInput("ref_gate","Local panel gate",choices=setNames(names(ann_panels),vapply(ann_panels,function(p)p$label,character(1)))),
+    tags$p(tags$strong("Official scGate models (human and mouse; recommended)")),
+    action("ref_gate_load_db","Load official scGate models"),uiOutput("ref_gate_db_status"),
+    uiOutput("ref_gate_coll_choice"),action("ref_gate_coll_run","Run whole collection (one label per cell)"),
+    uiOutput("ref_gate_db_choice"),action("ref_gate_db_run","Run one official model"),
     div(class="inline-inputs",numericInput("ref_gate_pos","Positive UCell threshold",.2,.01,1,step=.05),
-       numericInput("ref_gate_neg","Negative threshold (official model)",.2,.01,1,step=.05)),
-    action("ref_gate_run","Run local scGate gate"),
-    tags$hr(),action("ref_gate_load_db","Load official scGate database"),uiOutput("ref_gate_db_choice"),action("ref_gate_db_run","Run official model"),
-    subtitle="Evaluate gate positivity without removing any cells. Local gates are positive-only. Official models may include hierarchical and negative signatures. Gates need not be mutually exclusive."),
+       numericInput("ref_gate_neg","Negative threshold",.2,.01,1,step=.05)),
+    tags$hr(),
+    tags$details(tags$summary("BERLIN marker-panel gate (positive-only fallback)"),
+      selectInput("ref_gate","Local panel gate",choices=setNames(names(ann_panels),vapply(ann_panels,function(p)p$label,character(1)))),
+      action("ref_gate_run","Run local scGate gate"),
+      tags$p(class="muted","Positive markers only, mapped to mouse gene names for mouse data. These can pass related lineages (for example NK markers in CD8 T cells); use them only for species or cell types the official models do not cover.")),
+    subtitle="Evaluate gate positivity without removing any cells. Official models use separate human and mouse gene sets, hierarchical levels and negative markers. The official models are downloaded once and then reused."),
+  panel("4b · scFlowGate flow-style gating (Shaw Lab)",
+    div(class="inline-inputs",selectInput("sfg_context","Candidate cell types",choices=c("Automatic (from specimen)"="auto",sfg_contexts)),
+      checkboxInput("sfg_restrict","Only cell types inside the declared sort",FALSE)),
+    action("sfg_run","Run scFlowGate"),uiOutput("sfg_status"),tableOutput("sfg_clusters"),
+    subtitle="Gates each cell CD45 > lineage > cell type from a curated marker table (human, or mouse when the species is mouse), and each cluster from its percent-positive profile. REVIEW marks mixed-lineage clusters or possible doublets. Runs on a copy; no cells are removed."),
   panel("5 · Seurat transfer to registered tissue atlas",uiOutput("ref_seurat_choice"),
     div(class="inline-inputs",numericInput("ref_seurat_dims","PCs",20,3,50,step=1),numericInput("ref_seurat_score","Min transfer score",.5,0,1,step=.05)),
     action("ref_seurat_run","Run Seurat label transfer"),
@@ -33,7 +44,21 @@ reference_ui <- function() tabPanel("Reference mapping",value="reference",
       numericInput("ref_az_score","Min transfer score",.5,0,1,step=.05)),
     action("ref_az_run","Run Azimuth"),
     subtitle="Requires compatible Azimuth/SeuratData installation. Low-scoring predictions are retained locally but marked unresolved; healthy-organ atlases may lack malignant or treatment-specific states."),
+  be_sctype_panel(),
+  be_custom_gate_panel(),
+  programs_ui_panel(),
+  tam_ui_panel(),
   panel("7 · Evidence comparison and agent review",
+    tags$h4("Consensus across methods"),tableOutput("ref_consensus"),
+    tags$h4("Agent reading of the marker genes"),
+    action("ref_agent_markers","Ask the agent to annotate each cluster from its upregulated genes"),
+    tags$p(class="muted","The model reads each cluster's top upregulated genes (log2FC, % detected) with the study context and names the cell type and state. It joins the consensus as 'Agent marker reading'."),
+    DTOutput("ref_agent_markers_table"),
+    tags$h4("Final consolidation"),
+    action("ref_agent_assign","Consolidate a final identity for every cluster"),
+    uiOutput("ref_consolidation_mode_note"),
+    DTOutput("ref_debate_table"),
+    tags$p(class="muted","Final identities are staged as proposals; you approve them on the approval card or in Annotation."),
     uiOutput("ref_cluster_choice"),action("ref_agent_review","Ask agent to compare this cluster"),
     DTOutput("ref_comparison"),tags$h4("Pairwise exact-label agreement / gate overlap (latest eight runs)"),DTOutput("ref_agreement"),uiOutput("ref_notes"),uiOutput("ref_run_picker"),plotOutput("ref_plot",height=400),
     tags$p("The prediction overlay is advisory. See Annotation for marker evidence, context question and human approval. New reference results invalidate pending proposals and flag previously reviewed labels for re-review."),
@@ -71,10 +96,12 @@ reference_bind <- function(input,output,session,s,busy,manual,run_agent,notify_e
   choices_for<-function(method) {
     z<-ref_list(s())$catalog
     z<-z[z$method==method&z$species_match,,drop=FALSE]
-    setNames(z$id,paste(z$name,"—",z$context_fit,ifelse(z$installed,"","[package missing]")))
+    if(!nrow(z)) return(character())   # nothing matches this species (e.g. the synthetic demo)
+    setNames(z$id,paste(z$name,"\u2014",z$context_fit,ifelse(z$installed,"","[package missing]")))
   }
   local_choices<-function() {
     r<-Filter(function(x)x$species==ann_species(s()),s()$reference$custom)
+    if(!length(r)) return(character())
     setNames(names(r),vapply(r,function(z)paste(z$id,z$description,z$tissue,sep=" · "),character(1)))
   }
   output$ref_single_choice<-renderUI({
@@ -90,6 +117,31 @@ reference_bind <- function(input,output,session,s,busy,manual,run_agent,notify_e
     req(at_least(s(),"loaded"));ch<-choices_for("Azimuth")
     selectInput("ref_az_id","Organ reference (species matched)",choices=if(length(ch))ch else c("No matched reference in catalog"=""))
   })
+  observeEvent(input$sfg_run,manual("run_scflowgate",list(context=input$sfg_context,restrict_to_sort=if(isTRUE(input$sfg_restrict))"yes"else"no",k=10),"reference"))
+  output$sfg_status<-renderUI({
+    req(at_least(s(),"clustered"));z<-scflowgate_summary(s());sp<-ann_species(s())
+    if(is.null(z$run_id)) return(tags$p(class="muted",if(sp %in% c("human","mouse")) paste0("Uses the ",sp," gate table.") else "Confirm human or mouse species in the Annotation context first."))
+    lin<-unlist(z$lineage_composition_pct);lin<-head(sort(lin,decreasing=TRUE),4)
+    tags$p(class="muted",sprintf("%s (%s, %s). Lineages: %s. Multi-lineage cells: %s%%.",z$run_id,z$species,z$context,
+      paste(sprintf("%s %s%%",names(lin),lin),collapse=", "),z$multi_lineage_pct))
+  })
+  output$sfg_clusters<-renderTable({z<-scflowgate_summary(s());req(!is.null(z$run_id));z$clusters[,setdiff(names(z$clusters),"qc_flags")]},striped=TRUE,spacing="xs")
+  output$ref_consensus<-renderTable({req(at_least(s(),"clustered"),length(s()$reference$runs)>0||!is.null(s()$cell_annotation$ranking));annotation_consensus(s())},striped=TRUE,spacing="xs")
+  # ref_agent_assign (final consolidation) is handled in app.R: single agent or three-agent debate.
+  output$ref_gate_db_status<-renderUI({
+    req(at_least(s(),"loaded"));sp<-ann_species(s())
+    if(identical(s()$reference$gate_db_species,sp)&&length(s()$reference$gate_db)) tags$p(class="muted",sprintf("Loaded %d official %s models.",length(s()$reference$gate_db),sp))
+    else if(!sp %in% c("human","mouse")) tags$p(class="muted","Official models need confirmed human or mouse species (set in Annotation).")
+    else if(ref_gate_db_cached()) tags$p(class="muted","A local copy exists; loading needs no download.")
+    else tags$p(class="muted","First use downloads the model collection from GitHub (authorize public reference downloads above).")
+  })
+  output$ref_gate_coll_choice<-renderUI({
+    req(at_least(s(),"loaded"));z<-ref_gate_collections(s())
+    if(!nrow(z)) return(selectInput("ref_gate_coll","Official collection",choices=c("Load official models first"="")))
+    lab<-paste0(z$collection," (",z$models," models",ifelse(z$recommended,", recommended",ifelse(z$exclusive,""," \u2014 nested, many cells will be Multi")),")")
+    selectInput("ref_gate_coll","Official collection",choices=setNames(z$collection,lab),selected=z$collection[which(z$recommended)[1]])
+  })
+  observeEvent(input$ref_gate_coll_run,{req(input$ref_gate_coll);manual("run_scgate_database_collection",list(collection=input$ref_gate_coll,pos_thr=input$ref_gate_pos,neg_thr=input$ref_gate_neg),"reference")})
   output$ref_gate_db_choice<-renderUI({
     req(at_least(s(),"loaded"))
     ids<-if(identical(s()$reference$gate_db_species,ann_species(s())))names(s()$reference$gate_db)else character()

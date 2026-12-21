@@ -7,12 +7,12 @@ agent_tab_for <- function(name) {
   tabs <- c(run_playbook_audit="playbook",record_playbook_decision="playbook",next_playbook_check="playbook",get_playbook_check="playbook",
     get_playbook_step="playbook",compare_qc_candidates="playbook",preview_ranked_candidate="qc",qc_diagnose="qc",preview_qc_global="qc",
     preview_qc_adaptive="qc",score_doublets="qc",review_cluster_qc="qc",normalize="embedding",pca="embedding",cluster_umap="embedding",
-    find_markers="markers",inspect_gene="markers",rank_cell_identities="annotation",run_singler="reference",run_scgate="reference",
-    load_scgate_database="reference",run_scgate_database_model="reference",run_seurat_reference="reference",run_azimuth="reference",
+    find_markers="markers",inspect_gene="expression",rank_cell_identities="annotation",run_singler="reference",run_scgate="reference",
+    load_scgate_database="reference",run_scgate_database_model="reference",run_scgate_database_collection="reference",run_seurat_reference="reference",run_azimuth="reference",
     propose_cell_identity="annotation",inspect_annotation_cluster="annotation",inspect_annotation_genes="annotation",
-    compare_annotation_methods="reference",screen_connectivity="connectivity",run_berlin_sctype="berlin",run_berlin_marker_overlap="berlin",
-    run_berlin_dotplot="berlin",score_berlin_cell_cycle="berlin",run_berlin_tsne="berlin",compare_berlin_resolutions="berlin",
-    run_berlin_custom_scgate="reference",score_berlin_doubletfinder="berlin",run_berlin_signature_gate="reference",preview_berlin_regression="berlin")
+    compare_annotation_methods="reference",screen_connectivity="connectivity",run_berlin_sctype="reference",run_berlin_marker_overlap="markers",
+    run_berlin_dotplot="expression",score_berlin_cell_cycle="qc",run_berlin_tsne="embedding",compare_berlin_resolutions="embedding",
+    run_berlin_custom_scgate="reference",score_berlin_doubletfinder="qc",run_berlin_signature_gate="reference",preview_berlin_regression="qc",compare_integration="embedding",propose_study_context="playbook",run_scflowgate="reference",get_scflowgate_summary="reference",run_marker_dotplot="expression",score_functional_programs="reference",score_tam_subtypes="reference",get_tam_subtypes="reference",get_functional_programs="reference",set_expression_values="markers",list_metadata_columns="metadata",summarize_metadata="metadata",test_metadata_enrichment="metadata",compare_cluster_levels="embedding",run_cluster_level_markers="embedding",set_active_cluster_level="embedding",run_agent_marker_annotation="reference",get_annotation_debate="reference",run_condition_de="condition",get_condition_de_genes="condition",run_composition="condition",define_cell_grouping="condition",get_condition_design="condition",run_lineage_dotplot="expression",list_lineage_gene_sets="expression")
   if(name %in% names(tabs)) unname(tabs[name]) else NULL
 }
 
@@ -26,8 +26,9 @@ agent_live_label <- function(name) {
     review_cluster_qc="QC review by cluster",rank_cell_identities="Candidate cell identities ranked",propose_cell_identity="Cell identity proposed for your review",
     review_cell_identity="Approve cell identity (human-only)",inspect_annotation_cluster="Cluster identity evidence",
     inspect_annotation_genes="Marker genes in a cluster",screen_connectivity="Ligand-receptor screen",run_berlin_sctype="ScType cell-type scores",
-    run_berlin_dotplot="Marker dot plot",run_singler="SingleR reference mapping",run_scgate="scGate gating",run_azimuth="Azimuth mapping",
-    compare_annotation_methods="Comparison of annotation methods",list_annotation_references="Available references")
+    run_berlin_dotplot="Dot heatmap of chosen genes",run_marker_dotplot="Dot heatmap of top markers per cluster",run_scflowgate="scFlowGate flow-style gating",get_scflowgate_summary="scFlowGate cluster summary",run_singler="SingleR reference mapping",run_scgate="scGate gating",run_azimuth="Azimuth mapping",
+    compare_annotation_methods="Comparison of annotation methods",list_annotation_references="Available references",
+    compare_integration="Integration check",score_functional_programs="Functional programs scored",score_tam_subtypes="Macrophage (TAM) subtypes scored",get_tam_subtypes="Macrophage (TAM) subtypes",get_functional_programs="Functional programs",list_metadata_columns="Metadata columns",summarize_metadata="Metadata summary",test_metadata_enrichment="Metadata enrichment test",compare_cluster_levels="Clustering levels",run_cluster_level_markers="Top markers at each clustering level",set_active_cluster_level="Active clustering level changed",run_agent_marker_annotation="Agent reading of marker genes",get_annotation_debate="Three-agent debate result",run_condition_de="Differential genes by condition",run_composition="Cluster composition by condition",define_cell_grouping="Cell grouping defined",get_condition_design="Comparison design",get_condition_de_genes="Differential genes in one group",run_lineage_dotplot="Lineage dot heatmap",list_lineage_gene_sets="Lineage gene sets")
   if(name %in% names(lab)) unname(lab[name]) else gsub("_"," ",name)
 }
 
@@ -35,7 +36,7 @@ agent_live_label <- function(name) {
 agent_live_thumb <- function(s,name) {
   f <- switch(name,qc_diagnose=function() qc_depth_plot(s),preview_qc_global=,preview_qc_adaptive=function() qc_retention_plot(s),
     pca=function() pca_plot(s),cluster_umap=function() umap_plot(s),inspect_gene=function() feature_plot(s),
-    screen_connectivity=function() connectivity_plot(s),NULL)
+    screen_connectivity=function() connectivity_plot(s),run_lineage_dotplot=function() be_dot_fig(s,style="basic"),run_composition=function() cmp_composition_plot(s),NULL)
   if(is.null(f)) return(NULL)
   tryCatch({
     p <- f(); if(is.null(p)) return(NULL)
@@ -57,7 +58,9 @@ agent_live_state_note <- function(s) {
 agent_live_args <- function(raw) {
   a <- tryCatch(jsonlite::fromJSON(raw,simplifyVector=TRUE),error=function(e) NULL)
   if(!length(a)) return("")
-  v <- vapply(a,function(x) paste(format(x,digits=3),collapse=","),"")
+  a <- a[!names(a) %in% c("decision_json")]            # long structured payloads are shown in their own tab
+  if(!length(a)) return("")
+  v <- vapply(a,function(x) {x<-paste(format(x,digits=3),collapse=","); if(nchar(x)>40) paste0(substr(x,1,40),"\u2026") else x},"")
   substr(paste(paste0(names(v),"=",v),collapse=", "),1,140)
 }
 

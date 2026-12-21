@@ -111,11 +111,13 @@ write_report <- function(s,path,qc_only=FALSE) {
     if(!qc_only && at_least(s,"clustered")) annotation_report_sections(s,sec) else NULL,
     if(!qc_only && at_least(s,"clustered")) reference_report_sections(s,sec) else NULL,
     if(!qc_only) sec("BERLIN analyses",be_report(s)) else NULL,
+    if(!qc_only) sec("Condition comparison",cmp_report(s)) else NULL,
     if(!qc_only && !is.null(s$feature)) sec(paste("Feature:",s$feature$gene),paste0(safe_plot(feature_plot(s)),"<pre>",esc(json(s$feature$summary,TRUE)),"</pre>")) else NULL,
     if(!qc_only && !is.null(s$connectivity)) sec("Candidate cell-cell connectivity",paste0("<p>",esc(s$connectivity$caveat),"</p>",safe_plot(connectivity_plot(s)),html_table(s$connectivity$table,100))) else NULL,
     sec("Interpretation",if(is.null(s$narrative)) "<p>No agent interpretation saved. Generate it in the app or interpret from the evidence above.</p>" else
       paste0("<p>AI-assisted narrative for revision ",s$narrative$revision,"; verify independently.</p><pre>",esc(s$narrative$text),"</pre>")),
-    sec("Methods and limitations",paste0("<p>Seurat RNA raw UMI counts; seed 42. QC thresholds, PCA, clustering settings and marker cutoffs are recorded in the audit log. Optional scDblFinder scores are predictions when available. Ambient RNA correction, cell calling, FASTQ/alignment QC, integration, biological replicate-aware testing and statistically calibrated ligand-receptor inference are not implemented.</p>",
+    sec("Methods and limitations",paste0("<p>Seurat RNA raw UMI counts; seed 42. Normalization: ",esc(if(exists("norm_label",mode="function")) norm_label(s$norm) else "LogNormalize"),
+  " (PCA, clustering and UMAP use this space; markers and expression plots use log-normalized RNA). QC thresholds, PCA, clustering settings and marker cutoffs are recorded in the audit log. Optional scDblFinder scores are predictions when available. Ambient RNA correction, cell calling, FASTQ/alignment QC, biological replicate-aware testing and statistically calibrated ligand-receptor inference are not implemented.</p>",
      "<p>When comparing conditions, first check sample replication, batch effects and compositional confounding. Validate labels and candidate signaling with independent assays.</p>")),
     if(!qc_only && !is.null(s$agent) && length(s$agent$steps)) sec("Agent decision trace",paste0(
       "<p>Every agent request in this session: reasoning summaries returned by the model, tool calls with validated arguments, tool results and answers, in order. ",
@@ -140,4 +142,14 @@ be_report <- function(s) {
     if(!is.null(x$resolutions)) paste0("<h3>Resolution sensitivity</h3><p>",esc(x$resolutions$caveat),"</p>",html_table(x$resolutions$table)) else "",
     if(!is.null(x$regression)) paste0("<h3>Regression sensitivity</h3><p>",esc(x$regression$caveat),"</p>",html_table(x$regression$table)) else "",
     if(!is.null(x$df)) paste0("<h3>DoubletFinder</h3><p>",esc(x$df$caveat),"</p>",html_table(x$df$table)) else "")
+}
+cmp_report <- function(s) {
+  d<-s$condition$design; if(is.null(d)) return("<p>No comparison design was confirmed.</p>")
+  x<-s$condition$diffexp; z<-s$condition$composition
+  paste0("<p>Design: ",esc(d$test)," vs ",esc(d$reference)," in '",esc(d$condition_field),"'; replicate column: ",esc(d$replicate_field),".</p>",
+    if(nzchar(d$descriptions)) paste0("<p>Groups: ",esc(d$descriptions),"</p>") else "",
+    if(!is.null(z)) paste0("<h3>Composition (",esc(z$group_label),")</h3>",safe_plot(cmp_composition_plot(s)),
+      if(!is.null(z$stats)) html_table(z$stats) else "","<p>",esc(z$caveat),"</p>") else "",
+    if(!is.null(x)) paste0("<h3>Differential genes within each group (",esc(x$group_label),", ",esc(x$method),")</h3><p>",esc(x$caveat),
+      " FDR < ",x$fdr,", |log2FC| >= ",x$min_log2fc,".</p>",html_table(x$summary,100)) else "")
 }

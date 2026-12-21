@@ -84,9 +84,266 @@ In the app, expand **API & data-sharing settings**, read the disclosure, check t
 - "Screen connectivity with 15% detection in sender and receiver, then summarize the top candidates."
 - "Rank marker-supported identities and propose a candidate for cluster 0. Ask if the identity could occur given my experimental design. Do not apply labels."
 
+### Experimental context from a paper's methods
+
+In **Playbook → Study context & design**, open **Fill from a paper's methods text**, paste the methods section and click **Draft context from methods**. It fills both the study context form (species, tissue, chemistry, modality, question, expected cell types, and which metadata columns are donor, condition and batch) and the Annotation context form (species for marker panels, specimen, sorting/enrichment, model/treatment, expected lineages). A table shows each drafted value next to the sentence that supports it. Nothing is saved: check the fields, then click **Save study context** and, in Annotation, **Confirm annotation context**. With API sharing on, the pasted text and the metadata column *names* (no values) go to the model; otherwise an offline keyword extraction is used. Values outside the allowed choices are left blank rather than guessed. You can also paste the methods into the agent chat and ask it to fill in the context (tool `propose_study_context`, which only drafts).
+
+### Sorted populations: flagging potentially false identities
+
+Set **Sorting / enrichment** in the Annotation context to the population that was sorted: **T-cell sorted**, **CD8 T-cell sorted**, **CD4 T-cell sorted**, B-cell, myeloid or epithelial. Any identity outside that population is then marked **potentially false** everywhere it appears:
+- in the marker ranking, where it is down-weighted and its top label reads "(outside sort, potentially false)";
+- in SingleR, scGate and reference comparisons, in a `sort_check` column;
+- in proposals, where the review question explains why and one-click approval is turned off;
+- in the agent's instructions.
+
+Examples are NK, myeloid or CD4 labels in a CD8 T-cell sort. Nothing is excluded automatically: contamination, doublets, ambient RNA and marker overlap are listed as the likely explanations. For example, activated or exhausted CD8 T cells express NK-like genes such as *Nkg7*, *Klrd1* and *Gzmb*.
+
+### Clustering and the differential-gene Excel export
+
+Clusters are found, not set: a shared-nearest-neighbour graph is built from the top principal components (`FindNeighbors`, default k = 20 neighbours on 20 PCs) and partitioned with Louvain community detection (`FindClusters`, default resolution 0.5, fixed seed). Higher resolution gives more, smaller clusters. **compare_berlin_resolutions** reports the cluster count and agreement (ARI) across resolutions.
+
+**Markers → All genes per cluster (Excel)** tests every gene in every cluster against all other cells (Wilcoxon, `FindAllMarkers`) with no detection, fold-change, p-value or cell-count filter, including down-regulated genes. The first sheet has all clusters with `cluster` as the first column; each cluster then has its own sheet, followed by an About sheet. Each row carries the cluster's cell type and whether it is human-reviewed, proposed or only top-ranked, and `cell_type_marker` flags genes from that cell type's marker panel: key markers that are upregulated (green), supporting markers (light green) and panel markers that are not upregulated (red, conflicting evidence). Requires the `openxlsx` package. This is separate from the filtered, upregulated-only marker table used for annotation.
+
+### scGate: official human and mouse models
+
+In **Reference → scGate**, click **Load official scGate models**. The official [scGate model collection](https://github.com/carmonalab/scGate_models) has separate human and mouse models that use positive and negative markers. It is downloaded once (after you authorize public reference downloads) and then reused from a local cache. **Run whole collection** runs every model of a collection together and gives one label per cell; cells passing none are *Unassigned*, and cells passing more than one are *Multi*. Use **HiTME** for mouse (T, NK, B, myeloid, stromal and other tumour-microenvironment types). For human, HiTME, PBMC, TME_HiRes, CD8_TIL (CD8 states such as TEX, TPEX, TRM) or CD4_TIL are mutually exclusive. The `generic` collections nest models (T cell, then CD8 T), so most cells come out as Multi when run together. The BERLIN marker-panel gates are positive-only fallbacks: on CD8 TILs they wrongly pass most cells as NK. scGate's own background cell-ontology download is turned off.
+
+### Pre-downloading references (one time)
+
+Run this once in R to fetch every public model and reference the app can use:
+
+```r
+setwd("~/Documents/GitHub/BERLIN-LogiQC/inst/Agent_App")
+source("predownload_references.R")
+```
+
+Everything goes into the repository's `references/` folder (not committed to git; set `BERLIN_REF_DIR` to use another folder). The official scGate models are already there. It downloads:
+- the official scGate models, human and mouse, if missing;
+- the celldex SingleR references: HPCA, Monaco, Blueprint, DICE and Novershtern (human), ImmGen and Mouse RNA-seq (mouse);
+- the ten Azimuth references, installed as SeuratData packages.
+
+SingleR references are fetched through ExperimentHub and, if that fails, through `celldex::fetchReference()` (a different server). Edit `SPECIES`, `GET_CELLDEX` or `GET_AZIMUTH` at the top to fetch less; the Azimuth references are 0.3–3 GB each. The script skips anything already present, so re-running it retries only what failed.
+
+After this, the app uses the downloaded references **without the download checkbox**, and **Survey all methods** also runs SingleR with the matching reference: Monaco for human blood or marrow, HPCA for other human tissue, ImmGen for mouse. Nothing about your data is uploaded; these are downloads only.
+
+### scFlowGate: flow-cytometry-style gating (Shaw Lab)
+
+**Reference → 4b · scFlowGate** gates each cell the way a cytometrist would: a CD45 split first, then lineage gates, then cell-type gates. The cell-type gates come from the lab's curated marker table, where each marker is backed by a key paper. Each marker is read as a kNN-smoothed pseudo-intensity and called negative (−), positive (+) or bright (++). Each cluster is also gated from its percent-positive profile and given a lineage QC status:
+- **REVIEW**: mixed lineage, possible doublets, or markers that contradict the call;
+- **NOTE**: a milder concern;
+- **PASS**: no concerns.
+
+The gate table follows the confirmed species:
+- **Human:** 89 types.
+- **Mouse:** 84 types in mouse gene symbols, with curated mouse markers. Examples are Ly6G for neutrophils, Siglec-F for eosinophils, Siglec-H for pDC, NK1.1/NKp46 for NK cells, I-A genes for MHC-II (C57BL/6 lack I-E), and Ly6C for monocytes.
+
+The mouse table leaves out human-only populations (CD56 NK subsets, TEMRA, and others). It adds mouse-defined immature and mature NK cells, KLRG1hi terminal effector CD8 T cells and CX3CR1+ TIM-3+ effector-like exhausted CD8 T cells, each with its key paper.
+
+**Candidate cell types** picks the context: blood, bone marrow, tissue/tumour, or all. With a sorted population declared, you can also test only the cell types inside the sort. Run once without this to check for contamination, and once with it for finer states.
+
+Results go into the reference comparison table, including the `sort_check` column. The agent can run scFlowGate (`run_scflowgate`) and read the per-cluster QC (`get_scflowgate_summary`, aggregate only). The app uses an installed scFlowGate ≥ 0.4.0 if present, otherwise the copy bundled in `vendor/scFlowGate`. `vendor/scFlowGate/extdata/mouse_gates_dropped.md` lists what the mouse table leaves out. Sparse markers such as *Tcf7* are under-read in 3′ data, so states that depend on them (e.g. TPEX) may be under-called.
+
+### Normalization and batch integration (whole analysis)
+
+Step 3 in the sidebar, **Normalization & integration**, chooses how the whole analysis is built:
+
+- **SCTransform (v2)** (default) or **LogNormalize**.
+- With SCTransform, **Integrate across batch** picks a metadata column (for example `sample`). SCTransform is fitted per batch, and PCA is integrated with **CCA** or **RPCA** (Seurat `IntegrateLayers`) or **Harmony** (needs the `harmony` package). The suggestion is the batch column from the study context, else the QC capture column, else a column named like `sample`, `capture`, `batch` or `orig.ident`. Choose **None** to skip integration.
+
+**Harmony is the default integration method** (when the `harmony` package is installed). Integrating over the sample column gives clusters that are shared lineage and differentiation states across conditions (e.g. KO and WT), which is what makes a cluster-by-cluster comparison possible. Integration only shapes PCA, clustering and UMAP; per-cluster DE and composition in Condition comparison use the uncorrected RNA data, so KO/WT differences remain testable. Integration can hide a state that exists in only one condition: compare with the unintegrated UMAP in Embedding → Batch integration check.
+
+**Expression values for markers and plots** (sidebar step 6): cluster markers, dot heatmaps, violins, per-cluster FindMarkers and markers per clustering level use the **RNA assay (log-normalized)** by default, or the **SCT assay (VST-corrected)** when chosen. When SCTransform ran per batch, the app runs `PrepSCTFindMarkers` so corrected values are comparable across samples. Pseudobulk DE always sums raw RNA counts. Each result records which values it used (dot heatmap subtitle, DE note, marker table). Agent tool: `set_expression_values`.
+
+Two optional settings in step 3 handle other sources of variation:
+
+- **Regress out**: covariates removed from the SCTransform residuals (or scaled data for LogNormalize) before PCA. Choose from cell-cycle scores (computed during normalization), QC metrics (`percent.mt`, `nCount_RNA`, `nFeature_RNA`) or any metadata column without missing values. For proliferation, **CC.Difference** (S − G2M) removes phase differences among cycling cells but keeps cycling and non-cycling cells apart; regressing S and G2M separately removes the proliferating population's distinct signal too.
+- **Harmony: also correct for**: with Harmony, extra categorical factors (e.g. sex) are corrected together with the batch column. CCA and RPCA integrate over one column only.
+
+The app warns when a choice would remove the biology you are testing: regressing or integrating over the comparison's condition (e.g. genotype), regressing S and G2M separately, or regressing a categorical factor (use Harmony for sample-like factors). On the CD8 TIL data, cell cycle and % mitochondrial correlate with the top 5 PCs at |r| = 0.46 and 0.60 without regression, and ~0 with it. The agent sets these with the `normalize` tool (`regress`, `harmony_vars`).
+
+PCA, clustering and UMAP then use the SCTransform or integrated space for every later step (markers, annotation, consensus, reports, Autopilot and the survey). Markers, annotation scores, dot heatmaps and violins always use log-normalized RNA, which is also computed, as Seurat recommends for differential expression.
+
+**Embedding → Batch integration check** compares the active, integrated clustering with an unintegrated clustering of the same SCTransform PCA. It shows UMAPs side by side (coloured by batch or cluster), cluster counts, cluster agreement (ARI), batch mixing (0 = each cluster from one batch, 1 = evenly mixed), the share of single-batch clusters, and a cross-table of unintegrated by integrated clusters. **Integration check (Excel)** downloads it. If the batch column is nested in (or identical to) a condition such as genotype, it warns that integration may remove real differences between those groups.
+
+The agent sets this with the `normalize` tool (`method`, `batch_field`, `integration`) and reads the check with `compare_integration`. `glmGamPoi` makes SCTransform faster.
+
+### Clustering at several resolutions
+
+Step 5 clusters at every resolution in **Resolutions to keep** (default 0.2, 0.5, 1.0, 2.0) and keeps them all; **Active resolution** (default 0.5) is the level that markers, annotation, expression plots and the condition comparison use. **Embedding → Clustering levels** shows for each level the number of clusters, the smallest cluster, the mean silhouette width (separation in the clustering space, on up to 2,000 cells), how cleanly its clusters split from the level below, and agreement (ARI) with the level below. It draws a cluster tree (how clusters split from level to level) or the UMAP at each level, and **Top markers at this level** lists each cluster's top upregulated genes, so you can tell a real split (distinct markers) from over-splitting (the parent's markers again). **Make this level active** switches levels without reclustering; markers, proposals and comparison results are cleared as after reclustering. Every level is also a grouping in the Condition comparison tab, e.g. composition at 0.2 and per-cluster DE at 1.0.
+
+Marker lists used for this and for the agent marker reading are ranked by log2FC × (% in cluster − % elsewhere), keep genes detected in at least 25% of the cluster, and leave out unnamed predicted genes (Gm…, …Rik, ENSMUSG…, LOC…). The survey computes markers at all levels, and its evaluation pass recommends a level (`compare_cluster_levels`); changing it stays with you. Agent tools: `compare_cluster_levels`, `run_cluster_level_markers`, `set_active_cluster_level`.
+
+### Agent reading of the marker genes
+
+**Reference mapping → 7 · Ask the agent to annotate each cluster from its upregulated genes** sends each cluster's top 20 upregulated genes (log2FC, % detected in the cluster and elsewhere) and the study context to the model, which names the most specific cell type and state the markers support, with confidence, key markers and a short rationale, and flags lineages outside a sorted population. The result is stored as the annotation method **Agent marker reading** and joins the consensus table with the other methods. Only gene names and summary numbers are sent. Agent tool: `run_agent_marker_annotation`.
+
+### Functional programs in the final Seurat object
+
+**Reference mapping → Functional programs** scores every cell for a library of programs: the T-cell states (stemness / self-renewal, naive / central memory, cytotoxic effector, effector-like CX3CR1+, progenitor exhausted, terminally exhausted, tissue-resident memory, proliferation, interferon response) and general programs (early activation NR4A/AP-1, inflammatory NF-kB/TNF, stress / heat shock, hypoxia / glycolysis, MHC-II antigen presentation, oxidative phosphorylation). Add your own as `Name: GENE1, GENE2, GENE3`. Scores are UCell (rank-based) when installed, else Seurat module scores, on the chosen expression values. Gene sets are in `knowledge/lineage_gene_sets.csv`.
+
+Each cluster's **prioritized program** is the one most raised relative to the other clusters (z of cluster mean scores, at least 0.5), with a second program; each cell also gets its own top program (at least 1 SD above average). Columns written to the object: `functional_program`, `functional_program_2nd`, `functional_program_cell`, `final_cell_type` (your approved label, else the pending proposal, else the top-ranked identity), `final_cell_type_status`, `final_identity_program` (e.g. "CD8 T cell · Stemness / self-renewal (TCF1+)") and one `prog_<program>` score per program. The final-cell-type columns refresh at export, so approving identities later is reflected in the downloaded RDS. The survey and Autopilot score the default programs, and the three-agent debate sees each cluster's prioritized programs. Agent tools: `score_functional_programs`, `get_functional_programs`.
+
+### Macrophage functional subtypes
+
+**Reference mapping → Macrophage functional subtypes** applies the TAM nomenclature of Ma, Black & Qian ([Trends Immunol 2022;43:546-563](https://doi.org/10.1016/j.it.2022.04.008)) to macrophage-like clusters. It scores the seven subsets from the paper's Table 1:
+
+| Subset | Function (from the paper) |
+|---|---|
+| IFN-TAMs (interferon-primed) | Immunosuppressive despite an M1-like profile: Treg recruitment, T-cell exhaustion, tryptophan degradation |
+| Reg-TAMs (immune regulatory) | T, NK and CD8 suppression; antigen presentation and checkpoint pathways |
+| Inflam-TAMs (inflammatory cytokine-enriched) | Chemokines that recruit and regulate immune cells (e.g. neutrophils) |
+| LA-TAMs (lipid-associated) | Phagocytosis, complement, lipid metabolism, ECM remodelling, immunosuppression |
+| Angio-TAMs (pro-angiogenic) | Angiogenesis, hypoxia / HIF signalling, metastasis |
+| RTM-TAMs (resident-tissue macrophage-like) | Kupffer-, alveolar-, microglia- and interstitial-like resident programs |
+| Prolif-TAMs (proliferating) | Cell cycle |
+
+The gene lists keep the table's genes, with its slash shorthand expanded (CCL2/3/4 → CCL2, CCL3, CCL4) and evident typos corrected (AOPE → APOE, FLOR2 → FOLR2, MACRO → MARCO, IL-10 → IL10, IL8 → CXCL8). RTM-TAMs combine the Kupffer-, alveolar-, microglia- and interstitial-like lists; the metallothionein-like variant is left out because its interferon genes overlap IFN-TAMs. The paper's mouse lists are short (Angio-TAMs has 5 genes), so mouse sets are its mouse genes plus its human genes in mouse case, leaving out human-only genes (HLA, CCL3L1, CXCL8, S100A12…). All lists are in `knowledge/lineage_gene_sets.csv` under "TAM subtypes (Ma 2022)".
+
+**Auto** uses clusters annotated as macrophage, monocyte or myeloid, else clusters with a high macrophage core score (CD68, CSF1R, C1QA/B/C, MRC1, CD163, APOE, ADGRE1…); you can choose clusters instead. Within those cells each signature is scored with UCell; a cell's subtype is the signature most raised relative to the other macrophage-like cells (z ≥ 0.5), else **Mixed / unpolarized**; a cluster's subtype is its most common cell subtype (at least 25% of cells). Columns written: `tam_subtype` (cluster), `tam_subtype_cell`, and one score per subset (`tam_IFN`, `tam_Reg`, `tam_Inflam`, `tam_LA`, `tam_Angio`, `tam_RTM`, `tam_Prolif`); other cells stay empty. Compare subtype shares between conditions with `tam_subtype_cell` in the Metadata tab or Condition comparison. The survey and Autopilot run it when macrophage-like clusters exist. Agent tools: `score_tam_subtypes`, `get_tam_subtypes`.
+
+### Final consolidation: one agent or a three-agent debate
+
+Choose **Final annotation consolidation** in the agent panel:
+
+- **1 agent reviews all evidence**: one tool-using agent reads the consensus, inspects disagreements and proposes an identity for every cluster.
+- **3 agents debate**: a *marker biologist* (marker genes and known biology), a *reference-mapping analyst* (agreement among the methods) and a *skeptical reviewer* (doublets, low quality, contamination, labels outside the sort, over-splitting) each label every cluster independently from the same evidence; each then sees the other two and revises, answering the strongest opposing point; a chair writes the final table. A label is final only when at least two panelists support it; otherwise the cluster is proposed as Unassigned. If the chair fails, a majority vote by lineage decides. That is 7 model requests per run.
+
+Both run the agent marker reading first if it has not run. **Consolidate a final identity for every cluster** (Reference mapping → 7) starts it, and survey or Autopilot evaluation runs it at the end. The debate's final table (with each panelist's label and how many changed their mind) is shown under the button and in the chat, and its identities are staged as proposals: you approve them on the approval card or in Annotation. Agent tool for reading the result: `get_annotation_debate`.
+
+### Final annotation: consensus across methods
+
+**Reference mapping → 7 · Evidence comparison** shows a **Consensus across methods** table. For each cluster it gives every method's call (marker ranking, scFlowGate cluster call and QC status, scGate, SingleR, Azimuth), the consensus lineage, how many methods agree, a suggested label and flags (REVIEW, outside sort). Different label names are compared by coarse lineage, and a generic T call agrees with CD8 or CD4 T. Ties go first to a lineage inside a declared sort, then to calls from reference methods over marker ranking alone.
+
+**Ask agent to propose a final identity for every cluster** has the agent read this table, inspect only the clusters where methods disagree, and propose one identity per cluster. Clusters where fewer than two methods agree, or with an unexplained flag, are proposed as "unassigned". It ends with a final annotation table. The evaluation pass after a survey or Autopilot ends with the same step. The labels stay proposals until you approve them on the approval card ("Approve all") or in the Annotation tab. The agent tool is `get_annotation_consensus`.
+
+### Expression plots: dot heatmap and violins
+
+The **Expression plots** tab draws:
+
+- **Dot heatmap** of one of three gene choices:
+  - **Lineage gene sets** (the default): 35 preset lineage and cell-state sets (T, CD4, CD8, Treg, γδ, NK, ILC; naive, cytotoxic, effector-like, progenitor and terminally exhausted, tissue-resident, proliferation, interferon; B and plasma cells; monocytes, macrophages, DC subsets, neutrophils, mast cells; erythroid, platelets; endothelial, fibroblasts, pericytes, epithelial, melanocytic, ovarian; mitochondrial/stress). Mouse or human symbols are used to match the dataset. The sets are in `knowledge/lineage_gene_sets.csv`, which you can edit.
+  - **Top markers per cluster**: each cluster's top upregulated markers (adjusted p < 0.05, ranked by log2 fold change, each gene once). The survey and Autopilot draw this one automatically.
+  - **My gene list**: up to 30 genes.
+  
+  Genes are grouped under their set or cluster. Dot size is the % of cells in the cluster with the gene detected; colour is expression, z-scored per gene across clusters by default (or mean log expression). Clusters are labelled with their reviewed, proposed or top-ranked identity, marked **[outside sort]** when a sorted population is declared.
+- **Violin plots** of up to 12 genes (filled from the latest dot heatmap), grouped by cluster or any metadata column and optionally **split by** a condition such as KO vs WT.
+- **Gene on UMAP** for one gene.
+
+With **SCpubr** installed (`install.packages(c("SCpubr","viridis","forcats"))`), plots use SCpubr's `do_DotPlot` and `do_ViolinPlot`. **Style → Basic** gives the plain version, which is also used if SCpubr can't draw. Plots download as PNG or PDF, and the dot heatmap table as CSV. Agent tools: `run_lineage_dotplot`, `list_lineage_gene_sets`, `run_marker_dotplot`, `run_berlin_dotplot`.
+
+### Condition comparison: treatment or genotype
+
+The **Condition comparison** tab compares two groups, such as KO vs WT or treated vs vehicle:
+
+1. **Experimental design.** Choose the condition column, the reference and test groups, and the biological replicate column (mouse, donor or sample), and describe each group. **Save to experimental design** writes the condition and replicate columns into the study context (Playbook) too, so the design audit, the report and the agent all use the same design. The tab suggests a design from the study context and column names, with a control-like group (WT, control, vehicle, untreated…) as reference. It shows cells and replicates per group, and warns when there are fewer than 2 replicates per group.
+2. **Cell groupings (optional).** Merge clusters, identities or metadata levels into named groups, one per line (`Tpex: 0, 1`). Unlisted levels go to a group you name ("Other"). Groupings built on clusters are cleared when you recluster.
+3. **Composition.** Stacked bars of the share of each cluster, identity, grouping or metadata level, one bar per replicate (faceted by condition) or per condition. A second layout shows each condition's share within each group, normalized to each condition's total cells (50% = no enrichment). With 2+ replicates per group it tests each group's proportion across replicates (t-test on arcsine-square-root proportions per replicate, as in propeller; BH-adjusted).
+4. **Differential genes within each group.** For each cluster (or identity, grouping or metadata level), test vs reference:
+   - **Pseudobulk across replicates (edgeR)**, recommended: counts are summed per replicate, then edgeR quasi-likelihood. Needs 2+ replicates per group, each replicate in one group.
+   - **Cell-level Wilcoxon**, exploratory: p-values are inflated because cells from one animal are not independent.
+   
+   The summary gives significant genes up and down per group; pick a group for its volcano plot and full table. **All results (Excel)** has the design, the summary, every group's full unfiltered table and the composition.
+
+The survey and Autopilot run composition and DE by cluster once a design is saved. Agent tools: `get_condition_design`, `define_cell_grouping`, `run_composition`, `run_condition_de`, `get_condition_de_genes`. The agent cannot set the design, and it sees counts, statistics and gene names only, not replicate names. The HTML report has a Condition comparison section.
+
+### Metadata explorer
+
+The **Metadata** tab works on the per-cell table (every metadata column plus cluster and identity):
+
+1. **Browse and search.** Choose the columns to show, type in the search box, or filter under each column header (drop-down lists for categories, sliders for numbers). It shows how many cells match. **Save subset** stores the filtered cells under a name, with a record of the filters used. Download the filtered rows as CSV or those cells as a Seurat RDS. Choose **Cells → Subset** to restrict the table, summaries and tests to a saved subset. Each subset is also a grouping (subset vs other) in the Condition comparison tab.
+2. **Summarize a column.** Counts and percentages for a category, or mean, median and quartiles for a number, optionally split by another column, with a stacked bar or violin plot.
+3. **Test for enrichment.**
+   - **Category vs groups** (e.g. clusters across conditions): observed vs expected cells, a one-vs-rest Fisher's exact test (odds ratio, BH) for every group and category, and a chi-square test; drawn as a heatmap of log2 observed/expected.
+   - **Number vs groups** (e.g. % mitochondrial by cluster): each group vs the rest (Wilcoxon, BH) and Kruskal-Wallis.
+   - Cell-level tests treat cells as independent, which overstates significance. With a **Replicate** column (mouse, donor, sample), the tab also tests per-replicate proportions (t-test or ANOVA on arcsine-square-root proportions); report this one when replicates exist. On the CD8 TIL data, cluster 0 is enriched in KO at cell level (p = 9e-6) but not across mice (p = 0.39, 2 vs 2).
+
+Barcodes stay on this computer; the agent can list columns and run summaries and tests (`list_metadata_columns`, `summarize_metadata`, `test_metadata_enrichment`), which return counts and statistics only.
+
+### Where the BERLIN extensions are
+
+The BERLIN tools sit in the workflow tabs they belong to:
+
+| Tool | Tab |
+|---|---|
+| Several 10x captures | Sidebar step 1, **Load several 10x captures** |
+| DoubletFinder; cell cycle and regression sensitivity | QC |
+| Resolution comparison; tSNE; batch integration check | Embedding |
+| Marker overlap with gene sets (Jaccard) | Markers |
+| ScType; custom hierarchical scGate models | Reference mapping |
+| Seurat RDS (all results), metadata CSV, H5Seurat, cluster subset | Report |
+
+### When a tool fails
+
+The agent is told why a tool failed when the reason is one of the app's own fixed messages, such as a missing stage ("needs the 'loaded' stage; the current stage is 'empty'"), invalid arguments, or a missing prerequisite. Anything else (file paths, package internals, data) stays on your computer, and the model gets a generic message. The agent:
+- is offered only tools usable at the current stage, with the list updated as the stage advances;
+- never re-runs a call that already failed with the same arguments;
+- stops after three failures in a row, telling you the reason (for example, that no dataset is loaded).
+
+### Autopilot: run everything without stopping
+
+Choose **Autopilot** in the survey box and press **Survey all methods**. Choosing Autopilot is your approval for its default decisions, and the run goes from the loaded data to annotation without stopping:
+- **QC:** it previews and applies the adaptive QC plan.
+- **Annotation context:** it confirms the context, using a methods-text draft if you made one. Otherwise it infers the species from the gene-symbol case and leaves specimen and sorting as unknown.
+
+It then runs every method, and the model evaluates once at the end if data sharing is on. Afterwards the chat lists each decision (⚠ marks ones to check, e.g. an inferred species or a QC plan removing over half the cells), how to undo it, and anything not run with the reason. Identity labels are still only proposed. Each decision is recorded in History with origin "autopilot".
+
+A **Next** line under the connection status always shows where the analysis is and the one thing to do next. Pressing a step's button too early now explains what is needed first instead of "Required workflow stage".
+
+### Step limits
+
+Each agent request stops with **[PAUSED]** (press Continue to carry on) when it reaches a limit. To raise a limit, add the line to `~/.Renviron` (`usethis::edit_r_environ()`), then restart R:
+
+| Variable | What it limits | Default | Maximum |
+|---|---|---|---|
+| `BERLIN_MAX_ROUNDS` | model rounds per chat request | 30 | 100 |
+| `BERLIN_MAX_CALLS` | tool calls per chat request | 60 | 200 |
+| `BERLIN_EVAL_ROUNDS` | rounds in the evaluation pass after a survey or Autopilot | 15 | 100 |
+| `BERLIN_STEP_EVAL_ROUNDS` | rounds in each per-phase check (Evaluate each step) | 5 | 50 |
+
+Evaluation passes may ask for several read-only inspections in one round.
+
+### Session log (for troubleshooting)
+
+**⬇ Download session log** (agent panel, or the History tab) saves a readable Markdown file covering:
+- where the analysis is and the next step;
+- the last survey or Autopilot run, with every step done, skipped or failed and the reason, the stop reason, and Autopilot's decisions;
+- the full executed-analysis log, with origin (you, agent, survey or autopilot), status and error messages;
+- the agent's steps;
+- the chat;
+- settings (mode chosen, model, data sharing, limits);
+- app commit and package versions.
+
+It contains no expression values, cell barcodes or API key. Send it when something gets stuck.
+
+The app also writes a **real-time event log** as things happen, so a run that stops or hangs still leaves a record. It has one line per event:
+- button presses, with the mode, data-sharing and busy state;
+- every tool run, with its origin, status and the exact error;
+- every prompt sent to the model, the tools offered and the tool calls made;
+- every Autopilot attempt and decision;
+- survey skips.
+
+The file is kept on your computer in the repository's `log/` folder (`BERLIN-LogiQC/log/session_*.log`, the 30 most recent are kept; the folder is not committed to git; set `BERLIN_LOG_DIR` to use another folder), and its last 400 lines are included in the session log.
+
+### Survey all methods: evaluate after, or evaluate each step
+
+**Survey all methods** in the agent panel runs every applicable method locally, in stage order, through the same tool dispatcher and audit log the agent uses. The survey itself makes no model calls. Pick one of three modes:
+- **Evaluate after (fast, fewest tokens):** the survey runs everything, then one model pass reads all the results together. In this pass the model can only inspect results and propose identities, so it cannot re-run methods. Proposals still need your approval.
+- **Evaluate each step (for low-quality data):** after each phase (QC, then clustering, then annotation), the model gets a short read-only check of that phase. Its first line must be **[CONTINUE]** or **[STOP]**. On [STOP], the survey halts and says what to fix before later steps build on a problem, such as a failed capture, mostly low-quality cells, or clusters driven by depth.
+- **No model evaluation:** survey only. Without data sharing turned on, both evaluation modes fall back to this.
+
+**What runs at each stage:**
+- **Before QC is applied:** playbook audit, QC diagnostics, QC candidate comparison and an adaptive preview. The survey then **stops for your QC approval**.
+- **After approval:** normalization, PCA, clustering/UMAP, the multi-resolution comparison, markers, cluster QC, identity ranking, scFlowGate, the official scGate collection (if already downloaded or downloads are authorized) and the method comparison.
+
+**Never run by the survey:**
+- Steps that need your decision: applying QC, approving identities, and doublet scoring, which needs your expected doublet rate.
+- Integration, which needs a choice of batch column.
+
+The live feed shows every step, with the time it took or the reason it was skipped. The survey record is part of the context the model sees (tool names and status only).
+
 ### Approving from the agent panel
 
-Applying a QC plan and approving a cell identity stay human-only: the agent cannot call those tools. When the agent stops at one, an approval card appears in the agent panel: **Approve QC plan** shows the cells kept and removed, and **Cell identities for your review** lists each proposed identity with **Expected: apply label** or **Leave unassigned** (plus **Approve all** when several are eligible). Proposals with weak, conflicting or exception-level evidence are not offered one-click approval and must be reviewed in the Annotation tab. With **Let the agent continue automatically after I approve** ticked (the default), the agent then carries on to the next stage, so "Run through the entire analysis" needs only your approvals. One-click identity approval records the answer "expected in this design"; use the Annotation tab when a more specific answer or note is needed. The simulated demo is loaded with its annotation context already confirmed (synthetic PBMC-like data expecting T, NK, B and myeloid cells), so it does not ask about the experimental design.
+Applying a QC plan and approving a cell identity stay human-only: the agent cannot call those tools. When the agent stops at one, an approval card appears in the agent panel: **Approve QC plan** shows the cells kept and removed, and **Cell identities for your review** lists each proposed identity with **Expected: apply label** or **Leave unassigned** (plus **Approve all** when several are eligible). Proposals with weak, conflicting or exception-level evidence are not offered one-click approval and must be reviewed in the Annotation tab. With **Let the agent continue automatically after I approve** ticked (the default), the agent then carries on to the next stage, so "Run through the entire analysis" needs only your approvals. One-click identity approval records the answer "expected in this design"; use the Annotation tab when a more specific answer or note is needed. The simulated demo is loaded with its annotation context already confirmed (simulated PBMC-like data with human gene symbols, expecting T, NK, B and myeloid cells, so SingleR and scGate references for human can be tried on it), so it does not ask about the experimental design.
 
 ### Live activity feed
 
@@ -120,7 +377,7 @@ What is sent: aggregate summaries (QC distributions, cluster sizes, top marker t
 
 ## Unit test suite
 
-130 offline, deterministic unit tests (testthat) cover 13 modules, including data protection (PRIV), input contracts, tool registry and validation, QC and human approval, the analysis pipeline (accuracy checked against the simulated truth), the 17-stage playbook, cell-identity review, original BERLIN resources, reference adapters, the agent tool loop (scripted mock models for both API styles), session memory, report/export, and the Shiny app. Each test has a stable ID (for example `QC-04`).
+254 offline, deterministic unit tests (testthat) cover 30 modules, including macrophage subtypes on simulated macrophages with planted subtypes (TAM), functional programs (PROG), covariates at normalization (COV), the metadata explorer (META), clustering levels (LVL), agent marker reading and the three-agent debate with a scripted model (AGA), normalization and batch integration (INT), the Expression plots tab (EXP), the condition comparison (CMP), the Excel export (DE), context from methods text (CTX), sorted-population checks (SORT), scFlowGate (SFG), the survey modes (SURV), the dot heatmap (DOT) and failure handling (FAIL), including data protection (PRIV), input contracts, tool registry and validation, QC and human approval, the analysis pipeline (accuracy checked against the simulated truth), the 17-stage playbook, cell-identity review, original BERLIN resources, reference adapters, the agent tool loop (scripted mock models for both API styles), session memory, report/export, and the Shiny app. Each test has a stable ID (for example `QC-04`).
 
 ```bash
 Rscript tests/run_unit_tests.R            # writes tests/results/

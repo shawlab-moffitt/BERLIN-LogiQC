@@ -8,7 +8,7 @@ setwd(BERLIN_APP_DIR)
 use_app_dir <- function(env=parent.frame()) withr::local_dir(BERLIN_APP_DIR,.local_envir=env)
 if(!exists("BERLIN_APP_LOADED",envir=globalenv())) {
   for(f in c("engine","qc","playbook","annotation","reference","berlin_extensions","registry","agent","agent_live","agent_gate","views",
-             "qc_views","berlin_views","report")) source(file.path("R",paste0(f,".R")),local=globalenv())
+             "qc_views","berlin_views","report","de_export","integration","context_extract","scflowgate","survey","autopilot","consensus","live_log","session_log","expression_plots","condition","cluster_levels","annotation_agents","metadata_explorer","programs")) source(file.path("R",paste0(f,".R")),local=globalenv())
   for(f in sort(list.files("plugins",pattern="\\.R$",full.names=TRUE))) source(f,local=globalenv())
   assign("BERLIN_APP_LOADED",TRUE,envir=globalenv())
 }
@@ -36,7 +36,7 @@ fx_filtered <- function() {
   .fx$filtered
 }
 fx_clustered <- function() {
-  if(is.null(.fx$clustered)) {s<-fx_run(fx_filtered(),"normalize",nfeatures=200)
+  if(is.null(.fx$clustered)) {s<-fx_run(fx_filtered(),"normalize",nfeatures=200,method="lognorm")
     s<-fx_run(s,"pca",npcs=15); s<-fx_run(s,"cluster_umap",dims=12,resolution=.5,k=15)
     .fx$clustered<-fx_run(s,"find_markers",min_pct=.1,logfc=.25,max_cells=300)}
   .fx$clustered
@@ -59,3 +59,18 @@ fmsg <- function(text) list(type="message",content=list(list(type="output_text",
 freason <- function(text,enc="ENC") list(type="reasoning",summary=list(list(type="summary_text",text=text)),encrypted_content=enc)
 mock_cfg <- function(...) modifyList(list(style="responses",model="mock",max_rounds=6L,max_calls=8L,history_chars=600000,reasoning_summary=""),list(...))
 item_types <- function(xs) vapply(xs,function(i) if(!is.null(i$type)) i$type else paste0("role:",i$role),"")
+fx_mouse_annotated <- function() {
+  if(is.null(.fx$mouse)) {
+    d<-demo_data(); g<-rownames(d$counts)
+    mg<-ifelse(startsWith(g,"MT-"),paste0("mt-",substring(g,4)),paste0(substr(g,1,1),tolower(substring(g,2))))
+    mg[g=="CD8B"]<-"Cd8b1"; mg[g=="LYZ"]<-"Lyz2"; mg[g=="FCGR3A"]<-"Fcgr4"
+    rownames(d$counts)<-make.unique(mg)
+    s<-qc_configure(load_counts(new_state(),d$counts,"simulated mouse demo",d$meta),"sample_id","scRNA","called_cells")
+    s<-fx_run(s,"qc_diagnose",mad_k=3); s<-fx_run(s,"preview_qc_global",min_features=20,max_features=500,max_mt=20,use_mt=1)
+    s<-fx_run(s,"apply_qc_preview",preview_id=s$qc_preview$id); s<-fx_run(s,"normalize",nfeatures=200,method="lognorm")
+    s<-fx_run(s,"pca",npcs=15); s<-fx_run(s,"cluster_umap",dims=12,resolution=.5,k=15)
+    s<-fx_run(s,"find_markers",min_pct=.1,logfc=.25,max_cells=300)
+    .fx$mouse<-ann_configure(s,"mouse","tumor","unselected","Simulated mouse-gene fixture")
+  }
+  .fx$mouse
+}

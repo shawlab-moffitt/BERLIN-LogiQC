@@ -6,3 +6,5 @@
 *.h5
 *.csv
 *.tsv
+# bundled scFlowGate gate tables are code, not data
+!vendor/scFlowGate/extdata/*.tsv

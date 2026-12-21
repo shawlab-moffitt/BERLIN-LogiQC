@@ -7,7 +7,7 @@ stopifnot(all(args %in% c("singler","scgate","azimuth")))
 if("singler" %in% args||"scgate" %in% args) {
   if(!requireNamespace("BiocManager",quietly=TRUE)) install.packages("BiocManager",repos="https://cloud.r-project.org")
 }
-if("singler" %in% args) BiocManager::install(c("SingleR","celldex","SummarizedExperiment"),ask=FALSE,update=FALSE)
+if("singler" %in% args) BiocManager::install(c("SingleR","celldex","SummarizedExperiment","scran"),ask=FALSE,update=FALSE)
 if("scgate" %in% args) BiocManager::install("scGate",ask=FALSE,update=FALSE)
 if("azimuth" %in% args) {
   if(!requireNamespace("remotes",quietly=TRUE)) install.packages("remotes",repos="https://cloud.r-project.org")

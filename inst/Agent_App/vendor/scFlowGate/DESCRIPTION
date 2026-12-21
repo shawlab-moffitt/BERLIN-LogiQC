@@ -1,0 +1,46 @@
+Package: scFlowGate
+Type: Package
+Title: Flow-Cytometry-Style Hierarchical Gating of Single-Cell RNA-seq
+Version: 0.4.0
+Authors@R: c(
+    person("Shaw Lab, Moffitt Cancer Center", role = c("aut", "cre", "cph"),
+           email = "replace-with-maintainer-email@moffitt.org"))
+Description: Annotates single cells the way a cytometrist gates them: a CD45
+    (PTPRC) split, then lineage gates, then cell-type gates read from a curated
+    marker table of 89 bone-marrow, blood, skin-resident, skin-cancer,
+    fibroblast-subtype and adipose cell types, each marker backed by a key paper.
+    A mouse reference (84 cell types in mouse gene symbols, with mouse-defined NK
+    and effector CD8 T-cell populations) is selected with species = "mouse".
+    Each marker is read as a k-nearest-neighbour-smoothed pseudo-intensity and
+    called negative, positive or bright with flow-style cut-offs, in the spirit
+    of scGate. Whole clusters can be gated from their percent-positive profile,
+    a lineage-mismatch quality control flags multi-lineage cells (possible
+    doublets) and mixed clusters, and PTPRC splice-junction reads can resolve
+    CD45RA / CD45RO isoform markers.
+License: MIT + file LICENSE
+URL: https://github.com/shawlab-moffitt/scFlowGate
+BugReports: https://github.com/shawlab-moffitt/scFlowGate/issues
+Encoding: UTF-8
+Depends: R (>= 4.1)
+Imports:
+    Matrix,
+    methods,
+    stats,
+    utils,
+    graphics,
+    grDevices
+Suggests:
+    RANN,
+    ggplot2,
+    readxl,
+    SeuratObject,
+    SingleCellExperiment,
+    SummarizedExperiment,
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown,
+    babelgene
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Roxygen: list(markdown = FALSE)
+Config/roxygen2/version: 8.1.0

@@ -23,7 +23,7 @@ ann_configure <- function(s,organism,specimen,enrichment,model="",expected="",un
   need(s,"loaded")
   if(!organism %in% c("auto","human","mouse","mixed","other","synthetic")) stop("Invalid organism choice.")
   if(!specimen %in% c("unknown","blood","marrow","lymphoid","tumor","tissue","kidney","lung","liver","brain","nervous","spleen","culture","heart","pancreas","adipose","tonsil")) stop("Invalid specimen category.")
-  if(!enrichment %in% c("unknown","unselected","immune","t_cell","b_cell","epithelial","myeloid","culture","other")) stop("Invalid enrichment choice.")
+  if(!enrichment %in% ann_enrichment_choices) stop("Invalid enrichment choice.")
   tokenize<-function(x) {
     if(!length(x)||all(!nzchar(x))) return(character())
     v<-unique(trimws(unlist(strsplit(as.character(x),"[,;]"))))
@@ -113,12 +113,19 @@ ann_evidence <- function(s,cluster,genes,markers=NULL) {
      ifelse(!is.na(out$pct_in)&out$pct_in>=.10,"detected; qualifying positive DE not returned","low detection; not proof of absence")))
   out
 }
+# Mouse orthologs whose symbols differ from the human name used in the panels (matching is case-insensitive).
+# Conservative: only one-to-one or well-established equivalents.
+ann_mouse_alias <- list(CD8B="CD8B1",LYZ=c("LYZ2","LYZ1"),KLRB1="KLRB1C",FCGR3A=c("FCGR3","FCGR4"),
+  "HLA-DRA"="H2-EA","HLA-DRB1"="H2-EB1","HLA-DQA1"="H2-AA","HLA-DQB1"="H2-AB1","HLA-DPA1"="H2-AA","HLA-DPB1"="H2-AB1",
+  TRGC1="TCRG-C1",TRGC2="TCRG-C2",CD209="CD209A",MS4A4A="MS4A4C",IL3RA="IL3RA",CLEC4C="SIGLECH")
+ann_mouse_expand <- function(g) unique(c(g,unlist(ann_mouse_alias[intersect(toupper(g),names(ann_mouse_alias))],use.names=FALSE)))
 ann_panel_for <- function(panel,sp) {
   h<-panel$species_panels$human;m<-panel$species_panels$mouse
   flat<-function(v) as.character(unlist(v,use.names=FALSE))
   if(sp %in% c("human","mouse")) {
     z<-panel$species_panels[[sp]]
-    return(list(core=flat(z$core),support=flat(z$support),anchors=lapply(z$anchors,flat)))
+    fx<-if(sp=="mouse") function(v) ann_mouse_expand(flat(v)) else flat
+    return(list(core=fx(z$core),support=fx(z$support),anchors=lapply(z$anchors,fx)))
   }
   # Synthetic demo uses union; mixed/other species get shared symbols only, with explicit limitations.
   combine<-if(sp=="synthetic") union else intersect
@@ -126,13 +133,45 @@ ann_panel_for <- function(panel,sp) {
   anchors<-if(n) lapply(seq_len(n),function(i) combine(flat(h$anchors[[i]]),flat(m$anchors[[i]]))) else list()
   list(core=combine(flat(h$core),flat(m$core)),support=combine(flat(h$support),flat(m$support)),anchors=anchors)
 }
+ann_enrichment_choices <- c("unknown","unselected","immune","t_cell","cd8_t","cd4_t","b_cell","epithelial","myeloid","culture","other")
+# Sorted populations: identities outside the sort are flagged as potentially false (not excluded).
+# panels = curated panel IDs inside the sort; consistent = pattern for reference/scGate label names inside the sort.
+ann_sorts <- list(
+  t_cell=list(label="T cells",lineages="T",panels=NULL,
+    consistent="(^|[^a-z])(t|tcell|t[ ._-]?cells?|cd4|cd8|treg|tfh|th[0-9]+|mait|nkt|gdt|gd[ ._-]?t|gamma.?delta|tgd|alphabeta|talphabeta|cytotoxic t|ctl|tex|tpex|trm|tem|tcm|temra|tinn|naive.?like|thymocyte)"),
+  cd8_t=list(label="CD8 T cells",lineages=NULL,panels=c("t_cell","cd8_t","naive_cd8_t","cytotoxic_cd8_t"),
+    consistent="cd8|(^|[^a-z])(t|tcell|t[ ._-]?cells?|alphabeta|talphabeta|tcell[._]alphabeta|cytotoxic t|ctl|tex|tpex|trm|tem|tcm|temra|tinn|mait|effector memory t|central memory t)($|[^a-z])"),
+  cd4_t=list(label="CD4 T cells",lineages=NULL,panels=c("t_cell","cd4_t","naive_cd4_t","treg","tfh","th1_like","th2_like","th17_like"),
+    consistent="cd4|treg|tfh|th[0-9]+|th1|th2|th17|regulatory t|helper|(^|[^a-z])(t|tcell|t[ ._-]?cells?|alphabeta|talphabeta|naive.?like)($|[^a-z])"),
+  b_cell=list(label="B cells",lineages="B",panels=NULL,consistent="(^|[^a-z])(b|bcell|b[ ._-]?cells?|plasma|plasmablast|panbcell|germinal)"),
+  myeloid=list(label="myeloid cells",lineages="Myeloid",panels=NULL,consistent="myeloid|mono|macro|momac|dc|dendritic|neutro|granulo|mast|tam|kupffer|microglia"),
+  epithelial=list(label="epithelial cells",lineages="Epithelial",panels=NULL,consistent="epithel|keratin|alveolar|hepatocyte|enterocyte|basal|luminal|club|ciliated|tumou?r|malignant|cancer"))
+ann_sort <- function(ctx) {e<-if(is.null(ctx$enrichment)) "unknown" else ctx$enrichment; ann_sorts[[e]]}
+ann_in_sort <- function(panel,sort) if(!is.null(sort$panels)) panel$id %in% sort$panels else panel$lineage %in% sort$lineages
+# For a free-text label from a reference, scGate model or custom call: TRUE inside the sort, FALSE outside, NA if no sort declared or no label.
+ann_label_in_sort <- function(label,ctx) {
+  so<-ann_sort(ctx);if(is.null(so)) return(rep(NA,length(label)))
+  l<-tolower(trimws(as.character(label)));l<-gsub("\u03b3\u03b4","gammadelta ",l);out<-grepl(so$consistent,l,perl=TRUE)
+  if(identical(ctx$enrichment,"cd8_t")) out<-out&!grepl("cd4|treg|tfh|th[0-9]|helper|regulatory t|(^|[^a-z])(gdt|gd[ ._-]?t|tgd|gamma.?delta|nkt)($|[^a-z])",l,perl=TRUE)
+  if(identical(ctx$enrichment,"cd4_t")) out<-out&!grepl("cd8|cytotoxic t|ctl|(^|[^a-z])(gdt|tgd|gamma.?delta|mait)($|[^a-z])",l,perl=TRUE)
+  out[is.na(label)|!nzchar(l)|l %in% c("unassigned","unresolved","multi","na")|grepl("unresolved",l)]<-NA;out
+}
+ann_sort_note <- function(ctx,label) {so<-ann_sort(ctx);if(is.null(so)) return("")
+  paste0("Cells were sorted as ",so$label,"; ",label," is outside the sorted population and is potentially false. Check contamination, doublets, ambient RNA and marker overlap",
+    if(ctx$enrichment %in% c("cd8_t","t_cell")) " (activated or exhausted CD8 T cells express NK-like genes such as NKG7, KLRD1, GZMB and PRF1)" else "",
+    " before accepting it.")}
 ann_context_fit <- function(panel,ctx) {
   ex<-unlist(ctx$expected_panel_or_lineage_ids);ux<-unlist(ctx$unexpected_panel_or_lineage_ids)
   if(any(c(panel$id,panel$lineage) %in% ux)) return(list(status="explicitly unexpected",adjust=-.08,reason="Researcher listed this identity or lineage as unexpected; investigate rather than exclude."))
   if(any(c(panel$id,panel$lineage) %in% ex)) return(list(status="explicitly expected",adjust=.08,reason="Researcher listed this identity or lineage as expected; this is prior context, not molecular proof."))
-  # The enrichment rule is a cautious review cue, never a hard biological exclusion.
-  expected_by_sort<-switch(ctx$enrichment,immune=c("T","NK","B","Myeloid","HSPC"),t_cell="T",
-    b_cell="B",epithelial="Epithelial",myeloid="Myeloid",NULL)
+  # A sorted population: identities outside it are flagged as potentially false (never silently excluded).
+  so<-ann_sort(ctx)
+  if(!is.null(so)) {
+    if(!ann_in_sort(panel,so)) return(list(status="outside sorted population",adjust=-.2,reason=ann_sort_note(ctx,panel$label)))
+    return(list(status="compatible with sorted population",adjust=.05,reason=paste0("Inside the declared sort (",so$label,"); requires researcher confirmation.")))
+  }
+  # Broader enrichment is a cautious review cue, never a hard biological exclusion.
+  expected_by_sort<-switch(ctx$enrichment,immune=c("T","NK","B","Myeloid","HSPC"),NULL)
   if(length(expected_by_sort)&&!panel$lineage %in% expected_by_sort)
     return(list(status="less expected for enrichment",adjust=-.05,reason="Does not match declared enrichment; residual cells, contamination, marker ambiguity or a real unexpected population are possible."))
   if(length(expected_by_sort)&&panel$lineage %in% expected_by_sort)
@@ -216,6 +255,16 @@ ann_rank_cluster <- function(s,cluster) {
     suggested_candidate=recommendation,
     caution="Rank is a hand-authored prioritization heuristic (not a classifier probability). Positive DE contrasts graph cluster versus all others; lack of returned differential markers is not absence. Incompatible marker co-enrichment is not proof of doublets. Always confirm experimental plausibility.")
 }
+# One readable label for a ranked cluster. Identities with insufficient or conflicting evidence are
+# reported as "Unresolved" (all candidates may tie, and a tie must not be broken by name order).
+# A functional state program is appended only when its markers are actually upregulated.
+ann_top_label <- function(x,with_state=TRUE) {
+  r <- x$ranking
+  id <- if(!NROW(r) || r$evidence_tier[1] %in% c("insufficient","conflicting")) "Unresolved" else as.character(r$cell_type[1])
+  if(id!="Unresolved" && "context_fit" %in% names(r) && identical(r$context_fit[1],"outside sorted population")) id <- paste0(id," (outside sort, potentially false)")
+  st <- x$states
+  if(with_state && NROW(st) && isTRUE(st$upregulated_markers[1]>0)) paste0(id," \u00b7 ",sub(" /.*$","",st$state[1])) else id
+}
 ann_rank <- function(s) {
   ann_need(s)
   groups<-ann_cluster_ids(s)
@@ -235,6 +284,7 @@ ann_question <- function(s,cell_type,cluster,state="none") {
     "), preparation ",ctx$preparation,", enrichment/sorting ",ctx$enrichment,
     if(nzchar(ctx$experimental_model)) paste0(", model: ",ctx$experimental_model) else "",
     "? Consider the experimental design, sampling, sorting gates, disease/treatment, and alternatives such as contamination, multiplets or a genuine unexpected population.")
+  if(isFALSE(ann_label_in_sort(cell_type,ctx))) text<-paste(ann_sort_note(ctx,cell_type),text)
   text
 }
 ann_get_cluster <- function(s,cluster,candidate_id="none") {
@@ -307,7 +357,7 @@ ann_propose <- function(s,cluster,candidate_id,label="none",state_id="none",supp
   # weak/conflicting/custom calls require a stronger human exception; context alone cannot rescue zero evidence.
   eligible<-candidate_id=="unassigned"||eligible_support>=1
   exception<-candidate_id=="custom"||tier %in% c("weak marker support","conflicting","insufficient")||
-    fit$status %in% c("explicitly unexpected","less expected for enrichment")
+    fit$status %in% c("explicitly unexpected","less expected for enrichment","outside sorted population")
   p<-list(proposal_id=paste0("A",s$revision+1L,"-",cluster),cluster=cluster,candidate_id=candidate_id,cell_type=label,
     state_id=state_id,state=st_label,context=ann_context(s),context_fit=fit,evidence_tier=tier,
     support=if(nrow(e)) e[e$query %in% g,,drop=FALSE] else data.frame(),
@@ -315,6 +365,7 @@ ann_propose <- function(s,cluster,candidate_id,label="none",state_id="none",supp
     state_evidence=st,alternatives=head(x$ranking[x$ranking$candidate_id!=candidate_id,c("candidate_id","cell_type","evidence_tier","context_fit")],5),
     reference_epoch=s$reference$epoch,reference_evidence=ref_cluster_evidence(s,cluster),
     rationale=rationale,question=ann_question(s,label,cluster,st_label),eligible=eligible,requires_exception=exception,
+    potentially_false=identical(fit$status,"outside sorted population")||isFALSE(ann_label_in_sort(label,ann_context(s))),
     needs_human=TRUE,status="pending_context_review",created_revision=s$revision+1L)
   s$cell_annotation$proposals[[cluster]]<-p;s
 }

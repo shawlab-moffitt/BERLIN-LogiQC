@@ -12,6 +12,9 @@ register_tool("load_scgate_database","Download the official scGate model databas
 register_tool("run_scgate_database_model","Run a loaded official scGate hierarchical model identified by exact catalog model ID, on a copy, without filtering or applying labels.","clustered",
  list(model_id=str_param("Exact ID returned by list_annotation_references",180),pos_thr=num("Positive threshold",.2,.01,1),neg_thr=num("Negative threshold",.2,.01,1)),
  function(s,a)do.call(ref_scgate_db,c(list(s),a)))
+register_tool("run_scgate_database_collection","Run every model of one loaded official scGate collection together (for mouse use HiTME; for human HiTME, PBMC, TME_HiRes, CD8_TIL or CD4_TIL), giving one label per cell (Unassigned or Multi stay unresolved), on a copy, without filtering or applying labels. Prefer this over local panel gates for human or mouse data.","clustered",
+ list(collection=str_param("Collection name returned by list_annotation_references (scGate_db_collections)",40),pos_thr=num("Positive threshold",.2,.01,1),neg_thr=num("Negative threshold",.2,.01,1)),
+ function(s,a)do.call(ref_scgate_db_collection,c(list(s),a)))
 register_tool("run_seurat_reference","Perform Seurat FindTransferAnchors/TransferData on a registered species-matched local tissue atlas. No changes to query clustering. Return threshold-screened label transfers and their cluster heterogeneity.","clustered",
  list(reference_id=str_param("Registered local custom reference ID",40),dims=num("Requested PCs",20,3,50,TRUE),
  min_score=num("Exploratory min transfer score",.5,0,1)),
@@ -27,3 +30,5 @@ register_tool("compare_annotation_methods","Compare method-specific aggregate an
      method_provenance=lapply(tail(s$reference$runs,12),function(r) r$provenance),
      caution="Compare biological granularity, predicted label fractions, pruned/unresolved and scGate pass fractions, not numeric scores across methods. Gate-only evidence is not independent of markers. No labels assigned.")
  },FALSE)
+register_tool("get_annotation_consensus","Per-cluster table combining every annotation method that ran (marker ranking, scFlowGate cluster call and QC status, scGate, SingleR, Azimuth): each method's call, the consensus lineage, how many methods agree, a suggested label and flags (outside sort, REVIEW). Use it before proposing final identities.","clustered",
+ list(),function(s,a) {z<-annotation_consensus(s); list(clusters=z,note="Agreement counts methods whose coarse lineage matches; a generic T call agrees with CD8/CD4 T. Suggested label prefers scFlowGate, then scGate, then marker ranking within the consensus lineage.")},mutates=FALSE)

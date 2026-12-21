@@ -1,0 +1,697 @@
+lineage	group	cell_type	where_found	marker	genes	expression	marker_kind	key_paper_doi
+Progenitor	Stem & progenitor	Haematopoietic stem cell (HSC)	Bone marrow (very rare in blood; ↑ after G-CSF mobilisation)	Lineage cocktail (CD3/CD14/CD16/CD19/CD20/CD56)	CD3E;CD14;FCGR3A;CD19;MS4A1;NCAM1	−	Surface	10.1038/nri3158
+Progenitor	Stem & progenitor	Haematopoietic stem cell (HSC)	Bone marrow (very rare in blood; ↑ after G-CSF mobilisation)	CD34	CD34	+	Surface	10.1084/jem.185.1.111
+Progenitor	Stem & progenitor	Haematopoietic stem cell (HSC)	Bone marrow (very rare in blood; ↑ after G-CSF mobilisation)	CD38	CD38	−	Surface	10.1182/blood.v77.6.1218.1218
+Progenitor	Stem & progenitor	Haematopoietic stem cell (HSC)	Bone marrow (very rare in blood; ↑ after G-CSF mobilisation)	CD45RA	PTPRC	−	Isoform	10.1182/blood-2006-06-027409
+Progenitor	Stem & progenitor	Haematopoietic stem cell (HSC)	Bone marrow (very rare in blood; ↑ after G-CSF mobilisation)	CD90	THY1	+	Surface	10.1073/pnas.89.7.2804
+Progenitor	Stem & progenitor	Haematopoietic stem cell (HSC)	Bone marrow (very rare in blood; ↑ after G-CSF mobilisation)	CD49f	ITGA6	+	Surface	10.1126/science.1201219
+Progenitor	Stem & progenitor	Haematopoietic stem cell (HSC)	Bone marrow (very rare in blood; ↑ after G-CSF mobilisation)	CD133	PROM1	+	Surface	10.1182/blood.v90.12.5002
+Progenitor	Stem & progenitor	Haematopoietic stem cell (HSC)	Bone marrow (very rare in blood; ↑ after G-CSF mobilisation)	CD117 (c-KIT)	KIT	dim	Surface	10.1038/s41467-018-08201-x
+Progenitor	Stem & progenitor	Haematopoietic stem cell (HSC)	Bone marrow (very rare in blood; ↑ after G-CSF mobilisation)	GATA2	GATA2	+	Transcription factor	10.1038/371221a0
+Progenitor	Stem & progenitor	Multipotent progenitor (MPP)	Bone marrow	Lineage cocktail (CD3/CD14/CD16/CD19/CD20/CD56)	CD3E;CD14;FCGR3A;CD19;MS4A1;NCAM1	−	Surface	10.1038/nri3158
+Progenitor	Stem & progenitor	Multipotent progenitor (MPP)	Bone marrow	CD34	CD34	+	Surface	10.1084/jem.185.1.111
+Progenitor	Stem & progenitor	Multipotent progenitor (MPP)	Bone marrow	CD38	CD38	−	Surface	10.1182/blood.v77.6.1218.1218
+Progenitor	Stem & progenitor	Multipotent progenitor (MPP)	Bone marrow	CD45RA	PTPRC	−	Isoform	10.1182/blood-2006-06-027409
+Progenitor	Stem & progenitor	Multipotent progenitor (MPP)	Bone marrow	CD90	THY1	−	Surface	10.1073/pnas.89.7.2804
+Progenitor	Stem & progenitor	Multipotent progenitor (MPP)	Bone marrow	CD49f	ITGA6	−	Surface	10.1126/science.1201219
+Progenitor	Stem & progenitor	Lymphoid-primed MPP / multi-lymphoid progenitor (LMPP/MLP)	Bone marrow	Lineage cocktail (CD3/CD14/CD16/CD19/CD20/CD56)	CD3E;CD14;FCGR3A;CD19;MS4A1;NCAM1	−	Surface	10.1038/nri3158
+Progenitor	Stem & progenitor	Lymphoid-primed MPP / multi-lymphoid progenitor (LMPP/MLP)	Bone marrow	CD34	CD34	+	Surface	10.1084/jem.185.1.111
+Progenitor	Stem & progenitor	Lymphoid-primed MPP / multi-lymphoid progenitor (LMPP/MLP)	Bone marrow	CD38	CD38	−	Surface	10.1182/blood.v77.6.1218.1218
+Progenitor	Stem & progenitor	Lymphoid-primed MPP / multi-lymphoid progenitor (LMPP/MLP)	Bone marrow	CD90	THY1	−/lo	Surface	10.1073/pnas.89.7.2804
+Progenitor	Stem & progenitor	Lymphoid-primed MPP / multi-lymphoid progenitor (LMPP/MLP)	Bone marrow	CD45RA	PTPRC	+	Isoform	10.1182/blood-2006-06-027409
+Progenitor	Stem & progenitor	Lymphoid-primed MPP / multi-lymphoid progenitor (LMPP/MLP)	Bone marrow	CD10	MME	−/+	Surface	10.1182/blood-2016-04-713206
+Progenitor	Stem & progenitor	Lymphoid-primed MPP / multi-lymphoid progenitor (LMPP/MLP)	Bone marrow	CD135 (FLT3)	FLT3	+	Surface	10.1084/jem.20030323
+Progenitor	Stem & progenitor	Common myeloid progenitor (CMP)	Bone marrow	Lineage cocktail (CD3/CD14/CD16/CD19/CD20/CD56)	CD3E;CD14;FCGR3A;CD19;MS4A1;NCAM1	−	Surface	10.1038/nri3158
+Progenitor	Stem & progenitor	Common myeloid progenitor (CMP)	Bone marrow	CD34	CD34	+	Surface	10.1084/jem.185.1.111
+Progenitor	Stem & progenitor	Common myeloid progenitor (CMP)	Bone marrow	CD38	CD38	+	Surface	10.1182/blood.v77.6.1218.1218
+Progenitor	Stem & progenitor	Common myeloid progenitor (CMP)	Bone marrow	CD123 (IL-3Rα)	IL3RA	lo	Surface	10.1016/j.stem.2009.04.018
+Progenitor	Stem & progenitor	Common myeloid progenitor (CMP)	Bone marrow	CD45RA	PTPRC	−	Isoform	10.1182/blood-2006-06-027409
+Progenitor	Stem & progenitor	Common myeloid progenitor (CMP)	Bone marrow	CD135 (FLT3)	FLT3	+	Surface	10.1084/jem.20030323
+Progenitor	Stem & progenitor	Common myeloid progenitor (CMP)	Bone marrow	CD117 (c-KIT)	KIT	+	Surface	10.1038/s41467-018-08201-x
+Progenitor	Stem & progenitor	Granulocyte–monocyte progenitor (GMP)	Bone marrow	Lineage cocktail (CD3/CD14/CD16/CD19/CD20/CD56)	CD3E;CD14;FCGR3A;CD19;MS4A1;NCAM1	−	Surface	10.1038/nri3158
+Progenitor	Stem & progenitor	Granulocyte–monocyte progenitor (GMP)	Bone marrow	CD34	CD34	+	Surface	10.1084/jem.185.1.111
+Progenitor	Stem & progenitor	Granulocyte–monocyte progenitor (GMP)	Bone marrow	CD38	CD38	+	Surface	10.1182/blood.v77.6.1218.1218
+Progenitor	Stem & progenitor	Granulocyte–monocyte progenitor (GMP)	Bone marrow	CD123 (IL-3Rα)	IL3RA	lo	Surface	10.1016/j.stem.2009.04.018
+Progenitor	Stem & progenitor	Granulocyte–monocyte progenitor (GMP)	Bone marrow	CD45RA	PTPRC	+	Isoform	10.1182/blood-2006-06-027409
+Progenitor	Stem & progenitor	Granulocyte–monocyte progenitor (GMP)	Bone marrow	CD135 (FLT3)	FLT3	+	Surface	10.1084/jem.20030323
+Progenitor	Stem & progenitor	Granulocyte–monocyte progenitor (GMP)	Bone marrow	C/EBPα	CEBPA	+	Transcription factor	10.1073/pnas.94.2.569
+Progenitor	Stem & progenitor	Granulocyte–monocyte progenitor (GMP)	Bone marrow	PU.1	SPI1	+	Transcription factor	10.1126/science.8079170
+Progenitor	Stem & progenitor	Megakaryocyte–erythroid progenitor (MEP)	Bone marrow	Lineage cocktail (CD3/CD14/CD16/CD19/CD20/CD56)	CD3E;CD14;FCGR3A;CD19;MS4A1;NCAM1	−	Surface	10.1038/nri3158
+Progenitor	Stem & progenitor	Megakaryocyte–erythroid progenitor (MEP)	Bone marrow	CD34	CD34	+	Surface	10.1084/jem.185.1.111
+Progenitor	Stem & progenitor	Megakaryocyte–erythroid progenitor (MEP)	Bone marrow	CD38	CD38	+	Surface	10.1182/blood.v77.6.1218.1218
+Progenitor	Stem & progenitor	Megakaryocyte–erythroid progenitor (MEP)	Bone marrow	CD123 (IL-3Rα)	IL3RA	−	Surface	10.1016/j.stem.2009.04.018
+Progenitor	Stem & progenitor	Megakaryocyte–erythroid progenitor (MEP)	Bone marrow	CD45RA	PTPRC	−	Isoform	10.1182/blood-2006-06-027409
+Progenitor	Stem & progenitor	Megakaryocyte–erythroid progenitor (MEP)	Bone marrow	CD135 (FLT3)	FLT3	−	Surface	10.1084/jem.20030323
+Progenitor	Stem & progenitor	Common lymphoid progenitor (CD10+ CLP)	Bone marrow	Lineage cocktail (CD3/CD14/CD16/CD19/CD20/CD56)	CD3E;CD14;FCGR3A;CD19;MS4A1;NCAM1	−	Surface	10.1038/nri3158
+Progenitor	Stem & progenitor	Common lymphoid progenitor (CD10+ CLP)	Bone marrow	CD34	CD34	+	Surface	10.1084/jem.185.1.111
+Progenitor	Stem & progenitor	Common lymphoid progenitor (CD10+ CLP)	Bone marrow	CD38	CD38	+	Surface	10.1182/blood.v77.6.1218.1218
+Progenitor	Stem & progenitor	Common lymphoid progenitor (CD10+ CLP)	Bone marrow	CD10	MME	+	Surface	10.1182/blood-2016-04-713206
+Progenitor	Stem & progenitor	Common lymphoid progenitor (CD10+ CLP)	Bone marrow	CD45RA	PTPRC	+	Isoform	10.1182/blood-2006-06-027409
+Progenitor	Stem & progenitor	Common lymphoid progenitor (CD10+ CLP)	Bone marrow	CD7	CD7	−/+	Surface	10.1182/blood-2017-01-761320
+Progenitor	Stem & progenitor	Common lymphoid progenitor (CD10+ CLP)	Bone marrow	CD127 (IL-7Rα)	IL7R	+/−	Surface	10.1084/jem.20060772
+Progenitor	Stem & progenitor	Common lymphoid progenitor (CD10+ CLP)	Bone marrow	TdT	DNTT	+	Intracellular	10.1126/science.8356451
+B cell / plasma cell	Stem & progenitor	B-cell precursors (pro-B / pre-B, 'hematogones')	Bone marrow	CD45	PTPRC	dim	Surface	10.1146/annurev.immunol.21.120601.140946
+B cell / plasma cell	Stem & progenitor	B-cell precursors (pro-B / pre-B, 'hematogones')	Bone marrow	CD19	CD19	+	Surface	10.1186/2162-3619-1-36
+B cell / plasma cell	Stem & progenitor	B-cell precursors (pro-B / pre-B, 'hematogones')	Bone marrow	CD10	MME	++	Surface	10.1182/blood-2016-04-713206
+B cell / plasma cell	Stem & progenitor	B-cell precursors (pro-B / pre-B, 'hematogones')	Bone marrow	CD34	CD34	+/−	Surface	10.1084/jem.185.1.111
+B cell / plasma cell	Stem & progenitor	B-cell precursors (pro-B / pre-B, 'hematogones')	Bone marrow	CD38	CD38	++	Surface	10.1182/blood.v77.6.1218.1218
+B cell / plasma cell	Stem & progenitor	B-cell precursors (pro-B / pre-B, 'hematogones')	Bone marrow	CD20	MS4A1	−/+	Surface	10.1016/0167-5699(94)90276-3
+B cell / plasma cell	Stem & progenitor	B-cell precursors (pro-B / pre-B, 'hematogones')	Bone marrow	TdT	DNTT	+/−	Intracellular	10.1126/science.8356451
+B cell / plasma cell	Stem & progenitor	B-cell precursors (pro-B / pre-B, 'hematogones')	Bone marrow	CD79a	CD79A	+	Surface	10.1172/jci7696
+B cell / plasma cell	Stem & progenitor	B-cell precursors (pro-B / pre-B, 'hematogones')	Bone marrow	IgM	IGHM	−/+	TCR/Ig chain	10.1182/blood-2004-01-0346
+B cell / plasma cell	Stem & progenitor	B-cell precursors (pro-B / pre-B, 'hematogones')	Bone marrow	PAX5	PAX5	+	Transcription factor	10.1038/44076
+Granulocyte	Stem & progenitor	Immature granulocytes (promyelocyte → band)	Bone marrow (left shift in blood during infection/G-CSF)	CD45	PTPRC	dim	Surface	10.1146/annurev.immunol.21.120601.140946
+Granulocyte	Stem & progenitor	Immature granulocytes (promyelocyte → band)	Bone marrow (left shift in blood during infection/G-CSF)	CD33	CD33	+	Surface	10.1021/bc010021y
+Granulocyte	Stem & progenitor	Immature granulocytes (promyelocyte → band)	Bone marrow (left shift in blood during infection/G-CSF)	CD13	ANPEP	+/var	Surface	10.1016/s0167-5699(98)01398-x
+Granulocyte	Stem & progenitor	Immature granulocytes (promyelocyte → band)	Bone marrow (left shift in blood during infection/G-CSF)	CD15 (Lewis X)	FUT4;FUT9	+	Carbohydrate	10.1016/0092-8674(90)90443-i
+Granulocyte	Stem & progenitor	Immature granulocytes (promyelocyte → band)	Bone marrow (left shift in blood during infection/G-CSF)	CD11b	ITGAM	−/+	Surface	10.1182/blood.v88.1.146.146
+Granulocyte	Stem & progenitor	Immature granulocytes (promyelocyte → band)	Bone marrow (left shift in blood during infection/G-CSF)	CD16 (FcγRIIIb)	FCGR3B	−/lo	Surface	10.4049/jimmunol.1400478
+Granulocyte	Stem & progenitor	Immature granulocytes (promyelocyte → band)	Bone marrow (left shift in blood during infection/G-CSF)	CD10	MME	−	Surface	10.1182/blood-2016-04-713206
+Granulocyte	Stem & progenitor	Immature granulocytes (promyelocyte → band)	Bone marrow (left shift in blood during infection/G-CSF)	HLA-DR	HLA-DRA;HLA-DRB1	−	Surface	10.1038/345615a0
+Granulocyte	Stem & progenitor	Immature granulocytes (promyelocyte → band)	Bone marrow (left shift in blood during infection/G-CSF)	CD117 (c-KIT)	KIT	−/+	Surface	10.1038/s41467-018-08201-x
+Granulocyte	Granulocytes	Neutrophil (mature)	Blood (also marrow reserve)	CD45	PTPRC	dim	Surface	10.1146/annurev.immunol.21.120601.140946
+Granulocyte	Granulocytes	Neutrophil (mature)	Blood (also marrow reserve)	CD15 (Lewis X)	FUT4;FUT9	+	Carbohydrate	10.1016/0092-8674(90)90443-i
+Granulocyte	Granulocytes	Neutrophil (mature)	Blood (also marrow reserve)	CD16 (FcγRIIIb)	FCGR3B	++	Surface	10.4049/jimmunol.1400478
+Granulocyte	Granulocytes	Neutrophil (mature)	Blood (also marrow reserve)	CD11b	ITGAM	+	Surface	10.1182/blood.v88.1.146.146
+Granulocyte	Granulocytes	Neutrophil (mature)	Blood (also marrow reserve)	CD66b	CEACAM8	+	Surface	10.1002/jlb.60.1.106
+Granulocyte	Granulocytes	Neutrophil (mature)	Blood (also marrow reserve)	CD62L	SELL	+	Surface	10.1146/annurev.immunol.21.090501.080131
+Granulocyte	Granulocytes	Neutrophil (mature)	Blood (also marrow reserve)	CXCR2 (CD182)	CXCR2	+	Surface	10.1172/jci41649
+Granulocyte	Granulocytes	Neutrophil (mature)	Blood (also marrow reserve)	CD10	MME	+	Surface	10.1182/blood-2016-04-713206
+Granulocyte	Granulocytes	Neutrophil (mature)	Blood (also marrow reserve)	CD14	CD14	dim	Surface	10.1189/jlb.0806510
+Granulocyte	Granulocytes	Neutrophil (mature)	Blood (also marrow reserve)	HLA-DR	HLA-DRA;HLA-DRB1	−	Surface	10.1038/345615a0
+Granulocyte	Granulocytes	Neutrophil (mature)	Blood (also marrow reserve)	C/EBPα	CEBPA	+	Transcription factor	10.1073/pnas.94.2.569
+Granulocyte	Granulocytes	Eosinophil	Blood	CD45	PTPRC	+	Surface	10.1146/annurev.immunol.21.120601.140946
+Granulocyte	Granulocytes	Eosinophil	Blood	Siglec-8	SIGLEC8	+	Surface	10.1182/blood-2002-10-3058
+Granulocyte	Granulocytes	Eosinophil	Blood	CCR3 (CD193)	CCR3	+	Surface	10.1172/jci119145
+Granulocyte	Granulocytes	Eosinophil	Blood	CD125 (IL-5Rα)	IL5RA	+	Surface	10.4049/jimmunol.169.11.6452
+Granulocyte	Granulocytes	Eosinophil	Blood	CD15 (Lewis X)	FUT4;FUT9	+	Carbohydrate	10.1016/0092-8674(90)90443-i
+Granulocyte	Granulocytes	Eosinophil	Blood	CD66b	CEACAM8	+	Surface	10.1002/jlb.60.1.106
+Granulocyte	Granulocytes	Eosinophil	Blood	CD16 (FcγRIIIb)	FCGR3B	−	Surface	10.4049/jimmunol.1400478
+Granulocyte	Granulocytes	Eosinophil	Blood	HLA-DR	HLA-DRA;HLA-DRB1	−	Surface	10.1038/345615a0
+Granulocyte	Granulocytes	Eosinophil	Blood	GATA2	GATA2	+	Transcription factor	10.1038/371221a0
+Mast cell / basophil	Granulocytes	Basophil	Blood	CD45	PTPRC	dim	Surface	10.1146/annurev.immunol.21.120601.140946
+Mast cell / basophil	Granulocytes	Basophil	Blood	FcεRIα	FCER1A	+	Surface	10.1038/35037021
+Mast cell / basophil	Granulocytes	Basophil	Blood	CD123 (IL-3Rα)	IL3RA	+	Surface	10.1016/j.stem.2009.04.018
+Mast cell / basophil	Granulocytes	Basophil	Blood	CD203c	ENPP3	+	Surface	10.1159/000077351
+Mast cell / basophil	Granulocytes	Basophil	Blood	CRTH2 (CD294)	PTGDR2	+	Surface	10.1016/s0014-5793(99)01251-x
+Mast cell / basophil	Granulocytes	Basophil	Blood	CCR3 (CD193)	CCR3	+	Surface	10.1172/jci119145
+Mast cell / basophil	Granulocytes	Basophil	Blood	HLA-DR	HLA-DRA;HLA-DRB1	−	Surface	10.1038/345615a0
+Mast cell / basophil	Granulocytes	Basophil	Blood	CD117 (c-KIT)	KIT	−	Surface	10.1038/s41467-018-08201-x
+Monocyte / macrophage / DC	Monocytes	Classical monocyte	Blood	CD45	PTPRC	+	Surface	10.1146/annurev.immunol.21.120601.140946
+Monocyte / macrophage / DC	Monocytes	Classical monocyte	Blood	HLA-DR	HLA-DRA;HLA-DRB1	+	Surface	10.1038/345615a0
+Monocyte / macrophage / DC	Monocytes	Classical monocyte	Blood	CD14	CD14	++	Surface	10.1189/jlb.0806510
+Monocyte / macrophage / DC	Monocytes	Classical monocyte	Blood	CD16 (FcγRIIIa)	FCGR3A	−	Surface	10.1074/jbc.m202069200
+Monocyte / macrophage / DC	Monocytes	Classical monocyte	Blood	CD33	CD33	+	Surface	10.1021/bc010021y
+Monocyte / macrophage / DC	Monocytes	Classical monocyte	Blood	CD64	FCGR1A	+	Surface	10.4049/jimmunol.1102744
+Monocyte / macrophage / DC	Monocytes	Classical monocyte	Blood	CCR2 (CD192)	CCR2	+	Surface	10.1038/ni1309
+Monocyte / macrophage / DC	Monocytes	Classical monocyte	Blood	CD11b	ITGAM	+	Surface	10.1182/blood.v88.1.146.146
+Monocyte / macrophage / DC	Monocytes	Classical monocyte	Blood	CD11c	ITGAX	+	Surface	10.1182/blood-2011-01-331462
+Monocyte / macrophage / DC	Monocytes	Classical monocyte	Blood	CD115 (CSF1R)	CSF1R	+	Surface	10.1158/0008-5472.can-13-3723
+Monocyte / macrophage / DC	Monocytes	Classical monocyte	Blood	PU.1	SPI1	+	Transcription factor	10.1126/science.8079170
+Monocyte / macrophage / DC	Monocytes	Intermediate monocyte	Blood	HLA-DR	HLA-DRA;HLA-DRB1	++	Surface	10.1038/345615a0
+Monocyte / macrophage / DC	Monocytes	Intermediate monocyte	Blood	CD14	CD14	++	Surface	10.1189/jlb.0806510
+Monocyte / macrophage / DC	Monocytes	Intermediate monocyte	Blood	CD16 (FcγRIIIa)	FCGR3A	+	Surface	10.1074/jbc.m202069200
+Monocyte / macrophage / DC	Monocytes	Intermediate monocyte	Blood	CCR2 (CD192)	CCR2	lo	Surface	10.1038/ni1309
+Monocyte / macrophage / DC	Monocytes	Intermediate monocyte	Blood	CX3CR1	CX3CR1	+	Surface	10.1016/j.immuni.2013.12.012
+Monocyte / macrophage / DC	Monocytes	Intermediate monocyte	Blood	CD11c	ITGAX	+	Surface	10.1182/blood-2011-01-331462
+Monocyte / macrophage / DC	Monocytes	Non-classical monocyte	Blood	HLA-DR	HLA-DRA;HLA-DRB1	+	Surface	10.1038/345615a0
+Monocyte / macrophage / DC	Monocytes	Non-classical monocyte	Blood	CD14	CD14	dim	Surface	10.1189/jlb.0806510
+Monocyte / macrophage / DC	Monocytes	Non-classical monocyte	Blood	CD16 (FcγRIIIa)	FCGR3A	++	Surface	10.1074/jbc.m202069200
+Monocyte / macrophage / DC	Monocytes	Non-classical monocyte	Blood	CX3CR1	CX3CR1	++	Surface	10.1016/j.immuni.2013.12.012
+Monocyte / macrophage / DC	Monocytes	Non-classical monocyte	Blood	CCR2 (CD192)	CCR2	−	Surface	10.1038/ni1309
+Monocyte / macrophage / DC	Monocytes	Non-classical monocyte	Blood	CD11c	ITGAX	+	Surface	10.1182/blood-2011-01-331462
+Monocyte / macrophage / DC	Dendritic cells	cDC1 (CD141+ / CLEC9A+ DC)	Blood (also marrow)	Lineage cocktail (CD3/CD14/CD16/CD19/CD20/CD56)	CD3E;CD14;FCGR3A;CD19;MS4A1;NCAM1	−	Surface	10.1038/nri3158
+Monocyte / macrophage / DC	Dendritic cells	cDC1 (CD141+ / CLEC9A+ DC)	Blood (also marrow)	HLA-DR	HLA-DRA;HLA-DRB1	+	Surface	10.1038/345615a0
+Monocyte / macrophage / DC	Dendritic cells	cDC1 (CD141+ / CLEC9A+ DC)	Blood (also marrow)	CD141 (BDCA-3)	THBD	++	Surface	10.4049/jimmunol.165.11.6037
+Monocyte / macrophage / DC	Dendritic cells	cDC1 (CD141+ / CLEC9A+ DC)	Blood (also marrow)	CLEC9A	CLEC9A	+	Surface	10.1084/jem.20092618
+Monocyte / macrophage / DC	Dendritic cells	cDC1 (CD141+ / CLEC9A+ DC)	Blood (also marrow)	XCR1	XCR1	+	Surface	10.1084/jem.20100348
+Monocyte / macrophage / DC	Dendritic cells	cDC1 (CD141+ / CLEC9A+ DC)	Blood (also marrow)	CADM1	CADM1	+	Surface	10.1074/jbc.m502095200
+Monocyte / macrophage / DC	Dendritic cells	cDC1 (CD141+ / CLEC9A+ DC)	Blood (also marrow)	CD11c	ITGAX	lo	Surface	10.1182/blood-2011-01-331462
+Monocyte / macrophage / DC	Dendritic cells	cDC1 (CD141+ / CLEC9A+ DC)	Blood (also marrow)	IRF8	IRF8	+	Transcription factor	10.1056/nejmoa1100066
+Monocyte / macrophage / DC	Dendritic cells	cDC1 (CD141+ / CLEC9A+ DC)	Blood (also marrow)	BATF3	BATF3	+	Transcription factor	10.1126/science.1164206
+Monocyte / macrophage / DC	Dendritic cells	cDC2 / DC2 (CD1c+ DC)	Blood	Lineage cocktail (CD3/CD14/CD16/CD19/CD20/CD56)	CD3E;CD14;FCGR3A;CD19;MS4A1;NCAM1	−	Surface	10.1038/nri3158
+Monocyte / macrophage / DC	Dendritic cells	cDC2 / DC2 (CD1c+ DC)	Blood	HLA-DR	HLA-DRA;HLA-DRB1	+	Surface	10.1038/345615a0
+Monocyte / macrophage / DC	Dendritic cells	cDC2 / DC2 (CD1c+ DC)	Blood	CD1c (BDCA-1)	CD1C	+	Surface	10.1016/j.immuni.2020.06.002
+Monocyte / macrophage / DC	Dendritic cells	cDC2 / DC2 (CD1c+ DC)	Blood	CD11c	ITGAX	+	Surface	10.1182/blood-2011-01-331462
+Monocyte / macrophage / DC	Dendritic cells	cDC2 / DC2 (CD1c+ DC)	Blood	FcεRIα	FCER1A	+	Surface	10.1038/35037021
+Monocyte / macrophage / DC	Dendritic cells	cDC2 / DC2 (CD1c+ DC)	Blood	CD301 (CLEC10A)	CLEC10A	+	Surface	10.3389/fimmu.2018.00744
+Monocyte / macrophage / DC	Dendritic cells	cDC2 / DC2 (CD1c+ DC)	Blood	CD5	CD5	+/−	Surface	10.1016/0167-5699(89)90268-5
+Monocyte / macrophage / DC	Dendritic cells	cDC2 / DC2 (CD1c+ DC)	Blood	CD14	CD14	−	Surface	10.1189/jlb.0806510
+Monocyte / macrophage / DC	Dendritic cells	cDC2 / DC2 (CD1c+ DC)	Blood	IRF4	IRF4	+	Transcription factor	10.1038/ni1357
+Monocyte / macrophage / DC	Dendritic cells	DC3 (inflammatory CD1c+ CD14+ DC)	Blood	HLA-DR	HLA-DRA;HLA-DRB1	+	Surface	10.1038/345615a0
+Monocyte / macrophage / DC	Dendritic cells	DC3 (inflammatory CD1c+ CD14+ DC)	Blood	CD1c (BDCA-1)	CD1C	+	Surface	10.1016/j.immuni.2020.06.002
+Monocyte / macrophage / DC	Dendritic cells	DC3 (inflammatory CD1c+ CD14+ DC)	Blood	CD14	CD14	+/lo	Surface	10.1189/jlb.0806510
+Monocyte / macrophage / DC	Dendritic cells	DC3 (inflammatory CD1c+ CD14+ DC)	Blood	CD163	CD163	+	Surface	10.1002/jlb.67.1.97
+Monocyte / macrophage / DC	Dendritic cells	DC3 (inflammatory CD1c+ CD14+ DC)	Blood	CD5	CD5	−	Surface	10.1016/0167-5699(89)90268-5
+Monocyte / macrophage / DC	Dendritic cells	DC3 (inflammatory CD1c+ CD14+ DC)	Blood	CD301 (CLEC10A)	CLEC10A	+	Surface	10.3389/fimmu.2018.00744
+Monocyte / macrophage / DC	Dendritic cells	DC3 (inflammatory CD1c+ CD14+ DC)	Blood	CD11c	ITGAX	+	Surface	10.1182/blood-2011-01-331462
+Monocyte / macrophage / DC	Dendritic cells	Plasmacytoid DC (pDC)	Blood (also marrow)	Lineage cocktail (CD3/CD14/CD16/CD19/CD20/CD56)	CD3E;CD14;FCGR3A;CD19;MS4A1;NCAM1	−	Surface	10.1038/nri3158
+Monocyte / macrophage / DC	Dendritic cells	Plasmacytoid DC (pDC)	Blood (also marrow)	HLA-DR	HLA-DRA;HLA-DRB1	+	Surface	10.1038/345615a0
+Monocyte / macrophage / DC	Dendritic cells	Plasmacytoid DC (pDC)	Blood (also marrow)	CD123 (IL-3Rα)	IL3RA	++	Surface	10.1016/j.stem.2009.04.018
+Monocyte / macrophage / DC	Dendritic cells	Plasmacytoid DC (pDC)	Blood (also marrow)	CD303 (BDCA-2)	CLEC4C	+	Surface	10.4049/jimmunol.165.11.6037
+Monocyte / macrophage / DC	Dendritic cells	Plasmacytoid DC (pDC)	Blood (also marrow)	CD304 (BDCA-4)	NRP1	+	Surface	10.4049/jimmunol.165.11.6037
+Monocyte / macrophage / DC	Dendritic cells	Plasmacytoid DC (pDC)	Blood (also marrow)	CD45RA	PTPRC	+	Isoform	10.1182/blood-2006-06-027409
+Monocyte / macrophage / DC	Dendritic cells	Plasmacytoid DC (pDC)	Blood (also marrow)	CD11c	ITGAX	−	Surface	10.1182/blood-2011-01-331462
+Monocyte / macrophage / DC	Dendritic cells	Plasmacytoid DC (pDC)	Blood (also marrow)	E2-2 (TCF4)	TCF4	+	Transcription factor	10.1016/j.cell.2008.09.016
+Monocyte / macrophage / DC	Dendritic cells	Plasmacytoid DC (pDC)	Blood (also marrow)	IRF8	IRF8	+	Transcription factor	10.1056/nejmoa1100066
+Monocyte / macrophage / DC	Dendritic cells	AXL+ Siglec-6+ DC (AS-DC / transitional DC)	Blood	HLA-DR	HLA-DRA;HLA-DRB1	+	Surface	10.1038/345615a0
+Monocyte / macrophage / DC	Dendritic cells	AXL+ Siglec-6+ DC (AS-DC / transitional DC)	Blood	AXL	AXL	+	Surface	10.1126/science.aah4573
+Monocyte / macrophage / DC	Dendritic cells	AXL+ Siglec-6+ DC (AS-DC / transitional DC)	Blood	Siglec-6	SIGLEC6	+	Surface	10.1126/science.aah4573
+Monocyte / macrophage / DC	Dendritic cells	AXL+ Siglec-6+ DC (AS-DC / transitional DC)	Blood	CD123 (IL-3Rα)	IL3RA	+	Surface	10.1016/j.stem.2009.04.018
+Monocyte / macrophage / DC	Dendritic cells	AXL+ Siglec-6+ DC (AS-DC / transitional DC)	Blood	CD303 (BDCA-2)	CLEC4C	lo	Surface	10.4049/jimmunol.165.11.6037
+Monocyte / macrophage / DC	Dendritic cells	AXL+ Siglec-6+ DC (AS-DC / transitional DC)	Blood	CD1c (BDCA-1)	CD1C	+/−	Surface	10.1016/j.immuni.2020.06.002
+Monocyte / macrophage / DC	Dendritic cells	AXL+ Siglec-6+ DC (AS-DC / transitional DC)	Blood	CD11c	ITGAX	+/−	Surface	10.1182/blood-2011-01-331462
+B cell / plasma cell	B cells & plasma cells	Transitional B cell	Blood (recent bone-marrow emigrants)	CD19	CD19	+	Surface	10.1186/2162-3619-1-36
+B cell / plasma cell	B cells & plasma cells	Transitional B cell	Blood (recent bone-marrow emigrants)	CD20	MS4A1	+	Surface	10.1016/0167-5699(94)90276-3
+B cell / plasma cell	B cells & plasma cells	Transitional B cell	Blood (recent bone-marrow emigrants)	CD24	CD24	++	Surface	10.1126/science.1168988
+B cell / plasma cell	B cells & plasma cells	Transitional B cell	Blood (recent bone-marrow emigrants)	CD38	CD38	++	Surface	10.1182/blood.v77.6.1218.1218
+B cell / plasma cell	B cells & plasma cells	Transitional B cell	Blood (recent bone-marrow emigrants)	CD10	MME	+	Surface	10.1182/blood-2016-04-713206
+B cell / plasma cell	B cells & plasma cells	Transitional B cell	Blood (recent bone-marrow emigrants)	IgM	IGHM	++	TCR/Ig chain	10.1182/blood-2004-01-0346
+B cell / plasma cell	B cells & plasma cells	Transitional B cell	Blood (recent bone-marrow emigrants)	IgD	IGHD	+	TCR/Ig chain	10.1084/jem.177.1.45
+B cell / plasma cell	B cells & plasma cells	Transitional B cell	Blood (recent bone-marrow emigrants)	CD27	CD27	−	Surface	10.1084/jem.188.9.1679
+B cell / plasma cell	B cells & plasma cells	Naive B cell	Blood	CD19	CD19	+	Surface	10.1186/2162-3619-1-36
+B cell / plasma cell	B cells & plasma cells	Naive B cell	Blood	CD20	MS4A1	+	Surface	10.1016/0167-5699(94)90276-3
+B cell / plasma cell	B cells & plasma cells	Naive B cell	Blood	IgD	IGHD	+	TCR/Ig chain	10.1084/jem.177.1.45
+B cell / plasma cell	B cells & plasma cells	Naive B cell	Blood	IgM	IGHM	+	TCR/Ig chain	10.1182/blood-2004-01-0346
+B cell / plasma cell	B cells & plasma cells	Naive B cell	Blood	CD27	CD27	−	Surface	10.1084/jem.188.9.1679
+B cell / plasma cell	B cells & plasma cells	Naive B cell	Blood	CD21	CR2	+	Surface	10.1182/blood-2009-09-243071
+B cell / plasma cell	B cells & plasma cells	Naive B cell	Blood	CD38	CD38	+/−	Surface	10.1182/blood.v77.6.1218.1218
+B cell / plasma cell	B cells & plasma cells	Naive B cell	Blood	PAX5	PAX5	+	Transcription factor	10.1038/44076
+B cell / plasma cell	B cells & plasma cells	Unswitched (IgM) memory B cell	Blood	CD19	CD19	+	Surface	10.1186/2162-3619-1-36
+B cell / plasma cell	B cells & plasma cells	Unswitched (IgM) memory B cell	Blood	CD20	MS4A1	+	Surface	10.1016/0167-5699(94)90276-3
+B cell / plasma cell	B cells & plasma cells	Unswitched (IgM) memory B cell	Blood	CD27	CD27	+	Surface	10.1084/jem.188.9.1679
+B cell / plasma cell	B cells & plasma cells	Unswitched (IgM) memory B cell	Blood	IgD	IGHD	+	TCR/Ig chain	10.1084/jem.177.1.45
+B cell / plasma cell	B cells & plasma cells	Unswitched (IgM) memory B cell	Blood	IgM	IGHM	+	TCR/Ig chain	10.1182/blood-2004-01-0346
+B cell / plasma cell	B cells & plasma cells	Switched memory B cell	Blood	CD19	CD19	+	Surface	10.1186/2162-3619-1-36
+B cell / plasma cell	B cells & plasma cells	Switched memory B cell	Blood	CD20	MS4A1	+	Surface	10.1016/0167-5699(94)90276-3
+B cell / plasma cell	B cells & plasma cells	Switched memory B cell	Blood	CD27	CD27	+	Surface	10.1084/jem.188.9.1679
+B cell / plasma cell	B cells & plasma cells	Switched memory B cell	Blood	IgD	IGHD	−	TCR/Ig chain	10.1084/jem.177.1.45
+B cell / plasma cell	B cells & plasma cells	Switched memory B cell	Blood	IgM	IGHM	−	TCR/Ig chain	10.1182/blood-2004-01-0346
+B cell / plasma cell	B cells & plasma cells	Switched memory B cell	Blood	IgG	IGHG1;IGHG2;IGHG3;IGHG4	+/−	TCR/Ig chain	10.1016/j.immuni.2007.01.009
+B cell / plasma cell	B cells & plasma cells	Switched memory B cell	Blood	IgA	IGHA1;IGHA2	+/−	TCR/Ig chain	10.1084/jem.169.6.2133
+B cell / plasma cell	B cells & plasma cells	Atypical / double-negative (DN2) B cell	Blood (↑ in ageing, chronic infection, autoimmunity)	CD19	CD19	+	Surface	10.1186/2162-3619-1-36
+B cell / plasma cell	B cells & plasma cells	Atypical / double-negative (DN2) B cell	Blood (↑ in ageing, chronic infection, autoimmunity)	CD27	CD27	−	Surface	10.1084/jem.188.9.1679
+B cell / plasma cell	B cells & plasma cells	Atypical / double-negative (DN2) B cell	Blood (↑ in ageing, chronic infection, autoimmunity)	IgD	IGHD	−	TCR/Ig chain	10.1084/jem.177.1.45
+B cell / plasma cell	B cells & plasma cells	Atypical / double-negative (DN2) B cell	Blood (↑ in ageing, chronic infection, autoimmunity)	CD11c	ITGAX	+	Surface	10.1182/blood-2011-01-331462
+B cell / plasma cell	B cells & plasma cells	Atypical / double-negative (DN2) B cell	Blood (↑ in ageing, chronic infection, autoimmunity)	CD21	CR2	lo	Surface	10.1182/blood-2009-09-243071
+B cell / plasma cell	B cells & plasma cells	Atypical / double-negative (DN2) B cell	Blood (↑ in ageing, chronic infection, autoimmunity)	FCRL5	FCRL5	+	Surface	10.1371/journal.ppat.1004894
+B cell / plasma cell	B cells & plasma cells	Atypical / double-negative (DN2) B cell	Blood (↑ in ageing, chronic infection, autoimmunity)	T-bet	TBX21	+	Transcription factor	10.1016/s0092-8674(00)80702-3
+B cell / plasma cell	B cells & plasma cells	Plasmablast	Blood (transient after vaccination/infection)	CD19	CD19	+/lo	Surface	10.1186/2162-3619-1-36
+B cell / plasma cell	B cells & plasma cells	Plasmablast	Blood (transient after vaccination/infection)	CD20	MS4A1	−	Surface	10.1016/0167-5699(94)90276-3
+B cell / plasma cell	B cells & plasma cells	Plasmablast	Blood (transient after vaccination/infection)	CD27	CD27	++	Surface	10.1084/jem.188.9.1679
+B cell / plasma cell	B cells & plasma cells	Plasmablast	Blood (transient after vaccination/infection)	CD38	CD38	++	Surface	10.1182/blood.v77.6.1218.1218
+B cell / plasma cell	B cells & plasma cells	Plasmablast	Blood (transient after vaccination/infection)	CD138 (Syndecan-1)	SDC1	−/+	Surface	10.1309/617dwb5gnfwxhw4l
+B cell / plasma cell	B cells & plasma cells	Plasmablast	Blood (transient after vaccination/infection)	Ki-67	MKI67	+	Intracellular	10.4049/jimmunol.133.4.1710
+B cell / plasma cell	B cells & plasma cells	Plasmablast	Blood (transient after vaccination/infection)	Blimp-1	PRDM1	+	Transcription factor	10.1016/s1074-7613(03)00267-x
+B cell / plasma cell	B cells & plasma cells	Plasmablast	Blood (transient after vaccination/infection)	IRF4	IRF4	+	Transcription factor	10.1038/ni1357
+B cell / plasma cell	B cells & plasma cells	Long-lived plasma cell	Bone marrow	CD45	PTPRC	lo/−	Surface	10.1146/annurev.immunol.21.120601.140946
+B cell / plasma cell	B cells & plasma cells	Long-lived plasma cell	Bone marrow	CD19	CD19	−/+	Surface	10.1186/2162-3619-1-36
+B cell / plasma cell	B cells & plasma cells	Long-lived plasma cell	Bone marrow	CD20	MS4A1	−	Surface	10.1016/0167-5699(94)90276-3
+B cell / plasma cell	B cells & plasma cells	Long-lived plasma cell	Bone marrow	CD38	CD38	++	Surface	10.1182/blood.v77.6.1218.1218
+B cell / plasma cell	B cells & plasma cells	Long-lived plasma cell	Bone marrow	CD138 (Syndecan-1)	SDC1	+	Surface	10.1309/617dwb5gnfwxhw4l
+B cell / plasma cell	B cells & plasma cells	Long-lived plasma cell	Bone marrow	CD27	CD27	+	Surface	10.1084/jem.188.9.1679
+B cell / plasma cell	B cells & plasma cells	Long-lived plasma cell	Bone marrow	BCMA (CD269)	TNFRSF17	+	Surface	10.1084/jem.20031330
+B cell / plasma cell	B cells & plasma cells	Long-lived plasma cell	Bone marrow	Blimp-1	PRDM1	+	Transcription factor	10.1016/s1074-7613(03)00267-x
+B cell / plasma cell	B cells & plasma cells	Long-lived plasma cell	Bone marrow	IRF4	IRF4	+	Transcription factor	10.1038/ni1357
+B cell / plasma cell	B cells & plasma cells	Long-lived plasma cell	Bone marrow	XBP1	XBP1	+	Transcription factor	10.1038/35085509
+T cell	T cells (CD4)	Naive CD4 T cell	Blood	CD3	CD3E;CD3D;CD3G	+	Surface	10.1126/science.314668
+T cell	T cells (CD4)	Naive CD4 T cell	Blood	CD4	CD4	+	Surface	10.1038/312763a0
+T cell	T cells (CD4)	Naive CD4 T cell	Blood	CD45RA	PTPRC	+	Isoform	10.1182/blood-2006-06-027409
+T cell	T cells (CD4)	Naive CD4 T cell	Blood	CCR7 (CD197)	CCR7	+	Surface	10.1016/s0092-8674(00)80059-8
+T cell	T cells (CD4)	Naive CD4 T cell	Blood	CD62L	SELL	+	Surface	10.1146/annurev.immunol.21.090501.080131
+T cell	T cells (CD4)	Naive CD4 T cell	Blood	CD27	CD27	+	Surface	10.1084/jem.188.9.1679
+T cell	T cells (CD4)	Naive CD4 T cell	Blood	CD28	CD28	+	Surface	10.1084/jem.182.2.459
+T cell	T cells (CD4)	Naive CD4 T cell	Blood	CD95 (Fas)	FAS	−	Surface	10.1038/35037728
+T cell	T cells (CD4)	Naive CD4 T cell	Blood	CD45RO	PTPRC	−	Isoform	10.1038/44385
+T cell	T cells (CD4)	Central memory CD4 T cell (TCM)	Blood	CD3	CD3E;CD3D;CD3G	+	Surface	10.1126/science.314668
+T cell	T cells (CD4)	Central memory CD4 T cell (TCM)	Blood	CD4	CD4	+	Surface	10.1038/312763a0
+T cell	T cells (CD4)	Central memory CD4 T cell (TCM)	Blood	CD45RA	PTPRC	−	Isoform	10.1182/blood-2006-06-027409
+T cell	T cells (CD4)	Central memory CD4 T cell (TCM)	Blood	CD45RO	PTPRC	+	Isoform	10.1038/44385
+T cell	T cells (CD4)	Central memory CD4 T cell (TCM)	Blood	CCR7 (CD197)	CCR7	+	Surface	10.1016/s0092-8674(00)80059-8
+T cell	T cells (CD4)	Central memory CD4 T cell (TCM)	Blood	CD62L	SELL	+	Surface	10.1146/annurev.immunol.21.090501.080131
+T cell	T cells (CD4)	Central memory CD4 T cell (TCM)	Blood	CD27	CD27	+	Surface	10.1084/jem.188.9.1679
+T cell	T cells (CD4)	Central memory CD4 T cell (TCM)	Blood	CD28	CD28	+	Surface	10.1084/jem.182.2.459
+T cell	T cells (CD4)	Central memory CD4 T cell (TCM)	Blood	CD95 (Fas)	FAS	+	Surface	10.1038/35037728
+T cell	T cells (CD4)	Effector memory CD4 T cell (TEM)	Blood	CD3	CD3E;CD3D;CD3G	+	Surface	10.1126/science.314668
+T cell	T cells (CD4)	Effector memory CD4 T cell (TEM)	Blood	CD4	CD4	+	Surface	10.1038/312763a0
+T cell	T cells (CD4)	Effector memory CD4 T cell (TEM)	Blood	CD45RA	PTPRC	−	Isoform	10.1182/blood-2006-06-027409
+T cell	T cells (CD4)	Effector memory CD4 T cell (TEM)	Blood	CD45RO	PTPRC	+	Isoform	10.1038/44385
+T cell	T cells (CD4)	Effector memory CD4 T cell (TEM)	Blood	CCR7 (CD197)	CCR7	−	Surface	10.1016/s0092-8674(00)80059-8
+T cell	T cells (CD4)	Effector memory CD4 T cell (TEM)	Blood	CD62L	SELL	−	Surface	10.1146/annurev.immunol.21.090501.080131
+T cell	T cells (CD4)	Effector memory CD4 T cell (TEM)	Blood	CD27	CD27	+/−	Surface	10.1084/jem.188.9.1679
+T cell	T cells (CD4)	Effector memory CD4 T cell (TEM)	Blood	CD28	CD28	+	Surface	10.1084/jem.182.2.459
+T cell	T cells (CD4)	Regulatory T cell (Treg)	Blood	CD3	CD3E;CD3D;CD3G	+	Surface	10.1126/science.314668
+T cell	T cells (CD4)	Regulatory T cell (Treg)	Blood	CD4	CD4	+	Surface	10.1038/312763a0
+T cell	T cells (CD4)	Regulatory T cell (Treg)	Blood	CD25 (IL-2Rα)	IL2RA	++	Surface	10.1084/jem.20030152
+T cell	T cells (CD4)	Regulatory T cell (Treg)	Blood	CD127 (IL-7Rα)	IL7R	lo	Surface	10.1084/jem.20060772
+T cell	T cells (CD4)	Regulatory T cell (Treg)	Blood	FOXP3	FOXP3	+	Transcription factor	10.1126/science.1079490
+T cell	T cells (CD4)	Regulatory T cell (Treg)	Blood	Helios	IKZF2	+	Transcription factor	10.4049/jimmunol.0904028
+T cell	T cells (CD4)	Regulatory T cell (Treg)	Blood	CTLA-4	CTLA4	+	Intracellular	10.1126/science.271.5256.1734
+T cell	T cells (CD4)	Regulatory T cell (Treg)	Blood	CD45RA	PTPRC	+/−	Isoform	10.1182/blood-2006-06-027409
+T cell	T cells (CD4)	Circulating T follicular helper (cTfh)	Blood	CD4	CD4	+	Surface	10.1038/312763a0
+T cell	T cells (CD4)	Circulating T follicular helper (cTfh)	Blood	CD45RA	PTPRC	−	Isoform	10.1182/blood-2006-06-027409
+T cell	T cells (CD4)	Circulating T follicular helper (cTfh)	Blood	CXCR5 (CD185)	CXCR5	+	Surface	10.1016/j.immuni.2010.12.012
+T cell	T cells (CD4)	Circulating T follicular helper (cTfh)	Blood	PD-1 (CD279)	PDCD1	+	Surface	10.1002/j.1460-2075.1992.tb05481.x
+T cell	T cells (CD4)	Circulating T follicular helper (cTfh)	Blood	ICOS (CD278)	ICOS	+	Surface	10.1038/nm745
+T cell	T cells (CD4)	Circulating T follicular helper (cTfh)	Blood	BCL6	BCL6	lo	Transcription factor	10.1126/science.1176676
+T cell	T cells (CD4)	Th1 cell (circulating memory)	Blood	CD4	CD4	+	Surface	10.1038/312763a0
+T cell	T cells (CD4)	Th1 cell (circulating memory)	Blood	CD45RA	PTPRC	−	Isoform	10.1182/blood-2006-06-027409
+T cell	T cells (CD4)	Th1 cell (circulating memory)	Blood	CXCR3 (CD183)	CXCR3	+	Surface	10.1016/j.yexcr.2010.12.017
+T cell	T cells (CD4)	Th1 cell (circulating memory)	Blood	CCR6 (CD196)	CCR6	−	Surface	10.1126/science.286.5439.525
+T cell	T cells (CD4)	Th1 cell (circulating memory)	Blood	CCR4 (CD194)	CCR4	−	Surface	10.1038/23495
+T cell	T cells (CD4)	Th1 cell (circulating memory)	Blood	T-bet	TBX21	+	Transcription factor	10.1016/s0092-8674(00)80702-3
+T cell	T cells (CD4)	Th2 cell (circulating memory)	Blood	CD4	CD4	+	Surface	10.1038/312763a0
+T cell	T cells (CD4)	Th2 cell (circulating memory)	Blood	CD45RA	PTPRC	−	Isoform	10.1182/blood-2006-06-027409
+T cell	T cells (CD4)	Th2 cell (circulating memory)	Blood	CXCR3 (CD183)	CXCR3	−	Surface	10.1016/j.yexcr.2010.12.017
+T cell	T cells (CD4)	Th2 cell (circulating memory)	Blood	CCR6 (CD196)	CCR6	−	Surface	10.1126/science.286.5439.525
+T cell	T cells (CD4)	Th2 cell (circulating memory)	Blood	CCR4 (CD194)	CCR4	+	Surface	10.1038/23495
+T cell	T cells (CD4)	Th2 cell (circulating memory)	Blood	CRTH2 (CD294)	PTGDR2	+	Surface	10.1016/s0014-5793(99)01251-x
+T cell	T cells (CD4)	Th2 cell (circulating memory)	Blood	GATA3	GATA3	+	Transcription factor	10.1016/s0092-8674(00)80240-8
+T cell	T cells (CD4)	Th17 cell (circulating memory)	Blood	CD4	CD4	+	Surface	10.1038/312763a0
+T cell	T cells (CD4)	Th17 cell (circulating memory)	Blood	CD45RA	PTPRC	−	Isoform	10.1182/blood-2006-06-027409
+T cell	T cells (CD4)	Th17 cell (circulating memory)	Blood	CCR6 (CD196)	CCR6	+	Surface	10.1126/science.286.5439.525
+T cell	T cells (CD4)	Th17 cell (circulating memory)	Blood	CCR4 (CD194)	CCR4	+	Surface	10.1038/23495
+T cell	T cells (CD4)	Th17 cell (circulating memory)	Blood	CXCR3 (CD183)	CXCR3	−	Surface	10.1016/j.yexcr.2010.12.017
+T cell	T cells (CD4)	Th17 cell (circulating memory)	Blood	CD161	KLRB1	+	Surface	10.1084/jem.20080397
+T cell	T cells (CD4)	Th17 cell (circulating memory)	Blood	RORγt	RORC	+	Transcription factor	10.1016/j.cell.2006.07.035
+T cell	T cells (CD8)	Naive CD8 T cell	Blood	CD3	CD3E;CD3D;CD3G	+	Surface	10.1126/science.314668
+T cell	T cells (CD8)	Naive CD8 T cell	Blood	CD8	CD8A;CD8B	+	Surface	10.1111/j.1365-2567.2011.03470.x
+T cell	T cells (CD8)	Naive CD8 T cell	Blood	CD45RA	PTPRC	+	Isoform	10.1182/blood-2006-06-027409
+T cell	T cells (CD8)	Naive CD8 T cell	Blood	CCR7 (CD197)	CCR7	+	Surface	10.1016/s0092-8674(00)80059-8
+T cell	T cells (CD8)	Naive CD8 T cell	Blood	CD62L	SELL	+	Surface	10.1146/annurev.immunol.21.090501.080131
+T cell	T cells (CD8)	Naive CD8 T cell	Blood	CD27	CD27	+	Surface	10.1084/jem.188.9.1679
+T cell	T cells (CD8)	Naive CD8 T cell	Blood	CD28	CD28	+	Surface	10.1084/jem.182.2.459
+T cell	T cells (CD8)	Naive CD8 T cell	Blood	CD95 (Fas)	FAS	−	Surface	10.1038/35037728
+T cell	T cells (CD8)	Stem-cell memory CD8 T cell (TSCM)	Blood	CD3	CD3E;CD3D;CD3G	+	Surface	10.1126/science.314668
+T cell	T cells (CD8)	Stem-cell memory CD8 T cell (TSCM)	Blood	CD8	CD8A;CD8B	+	Surface	10.1111/j.1365-2567.2011.03470.x
+T cell	T cells (CD8)	Stem-cell memory CD8 T cell (TSCM)	Blood	CD45RA	PTPRC	+	Isoform	10.1182/blood-2006-06-027409
+T cell	T cells (CD8)	Stem-cell memory CD8 T cell (TSCM)	Blood	CCR7 (CD197)	CCR7	+	Surface	10.1016/s0092-8674(00)80059-8
+T cell	T cells (CD8)	Stem-cell memory CD8 T cell (TSCM)	Blood	CD62L	SELL	+	Surface	10.1146/annurev.immunol.21.090501.080131
+T cell	T cells (CD8)	Stem-cell memory CD8 T cell (TSCM)	Blood	CD95 (Fas)	FAS	+	Surface	10.1038/35037728
+T cell	T cells (CD8)	Stem-cell memory CD8 T cell (TSCM)	Blood	CD122 (IL-2Rβ)	IL2RB	+	Surface	10.1038/nm.2446
+T cell	T cells (CD8)	Stem-cell memory CD8 T cell (TSCM)	Blood	CD27	CD27	+	Surface	10.1084/jem.188.9.1679
+T cell	T cells (CD8)	Stem-cell memory CD8 T cell (TSCM)	Blood	CD28	CD28	+	Surface	10.1084/jem.182.2.459
+T cell	T cells (CD8)	Central memory CD8 T cell (TCM)	Blood	CD3	CD3E;CD3D;CD3G	+	Surface	10.1126/science.314668
+T cell	T cells (CD8)	Central memory CD8 T cell (TCM)	Blood	CD8	CD8A;CD8B	+	Surface	10.1111/j.1365-2567.2011.03470.x
+T cell	T cells (CD8)	Central memory CD8 T cell (TCM)	Blood	CD45RA	PTPRC	−	Isoform	10.1182/blood-2006-06-027409
+T cell	T cells (CD8)	Central memory CD8 T cell (TCM)	Blood	CD45RO	PTPRC	+	Isoform	10.1038/44385
+T cell	T cells (CD8)	Central memory CD8 T cell (TCM)	Blood	CCR7 (CD197)	CCR7	+	Surface	10.1016/s0092-8674(00)80059-8
+T cell	T cells (CD8)	Central memory CD8 T cell (TCM)	Blood	CD27	CD27	+	Surface	10.1084/jem.188.9.1679
+T cell	T cells (CD8)	Central memory CD8 T cell (TCM)	Blood	CD28	CD28	+	Surface	10.1084/jem.182.2.459
+T cell	T cells (CD8)	Central memory CD8 T cell (TCM)	Blood	Eomes	EOMES	+	Transcription factor	10.1126/science.1090148
+T cell	T cells (CD8)	Effector memory CD8 T cell (TEM)	Blood	CD3	CD3E;CD3D;CD3G	+	Surface	10.1126/science.314668
+T cell	T cells (CD8)	Effector memory CD8 T cell (TEM)	Blood	CD8	CD8A;CD8B	+	Surface	10.1111/j.1365-2567.2011.03470.x
+T cell	T cells (CD8)	Effector memory CD8 T cell (TEM)	Blood	CD45RA	PTPRC	−	Isoform	10.1182/blood-2006-06-027409
+T cell	T cells (CD8)	Effector memory CD8 T cell (TEM)	Blood	CD45RO	PTPRC	+	Isoform	10.1038/44385
+T cell	T cells (CD8)	Effector memory CD8 T cell (TEM)	Blood	CCR7 (CD197)	CCR7	−	Surface	10.1016/s0092-8674(00)80059-8
+T cell	T cells (CD8)	Effector memory CD8 T cell (TEM)	Blood	CD27	CD27	+/−	Surface	10.1084/jem.188.9.1679
+T cell	T cells (CD8)	Effector memory CD8 T cell (TEM)	Blood	CD28	CD28	+/−	Surface	10.1084/jem.182.2.459
+T cell	T cells (CD8)	Effector memory CD8 T cell (TEM)	Blood	Granzyme B	GZMB	+/−	Intracellular	10.1038/377446a0
+T cell	T cells (CD8)	Terminally differentiated effector memory (TEMRA)	Blood (↑ with age, CMV)	CD3	CD3E;CD3D;CD3G	+	Surface	10.1126/science.314668
+T cell	T cells (CD8)	Terminally differentiated effector memory (TEMRA)	Blood (↑ with age, CMV)	CD8	CD8A;CD8B	+	Surface	10.1111/j.1365-2567.2011.03470.x
+T cell	T cells (CD8)	Terminally differentiated effector memory (TEMRA)	Blood (↑ with age, CMV)	CD45RA	PTPRC	+	Isoform	10.1182/blood-2006-06-027409
+T cell	T cells (CD8)	Terminally differentiated effector memory (TEMRA)	Blood (↑ with age, CMV)	CCR7 (CD197)	CCR7	−	Surface	10.1016/s0092-8674(00)80059-8
+T cell	T cells (CD8)	Terminally differentiated effector memory (TEMRA)	Blood (↑ with age, CMV)	CD27	CD27	−	Surface	10.1084/jem.188.9.1679
+T cell	T cells (CD8)	Terminally differentiated effector memory (TEMRA)	Blood (↑ with age, CMV)	CD28	CD28	−	Surface	10.1084/jem.182.2.459
+T cell	T cells (CD8)	Terminally differentiated effector memory (TEMRA)	Blood (↑ with age, CMV)	CD57 (HNK-1)	B3GAT1	+	Carbohydrate	10.4049/jimmunol.127.3.1024
+T cell	T cells (CD8)	Terminally differentiated effector memory (TEMRA)	Blood (↑ with age, CMV)	KLRG1	KLRG1	+	Surface	10.1016/j.immuni.2018.03.015
+T cell	T cells (CD8)	Terminally differentiated effector memory (TEMRA)	Blood (↑ with age, CMV)	Perforin	PRF1	+	Intracellular	10.1126/science.7518614
+T cell	T cells (CD8)	Terminally differentiated effector memory (TEMRA)	Blood (↑ with age, CMV)	Granzyme B	GZMB	+	Intracellular	10.1038/377446a0
+T cell	T cells (CD8)	Terminally differentiated effector memory (TEMRA)	Blood (↑ with age, CMV)	T-bet	TBX21	++	Transcription factor	10.1016/s0092-8674(00)80702-3
+T cell	Unconventional T cells	Mucosal-associated invariant T cell (MAIT)	Blood (also liver, mucosa)	CD3	CD3E;CD3D;CD3G	+	Surface	10.1126/science.314668
+T cell	Unconventional T cells	Mucosal-associated invariant T cell (MAIT)	Blood (also liver, mucosa)	TCR Vα7.2	TRAV1-2	+	TCR/Ig chain	10.1038/nature01433
+T cell	Unconventional T cells	Mucosal-associated invariant T cell (MAIT)	Blood (also liver, mucosa)	CD161	KLRB1	++	Surface	10.1084/jem.20080397
+T cell	Unconventional T cells	Mucosal-associated invariant T cell (MAIT)	Blood (also liver, mucosa)	CD26	DPP4	++	Surface	10.1126/science.8101391
+T cell	Unconventional T cells	Mucosal-associated invariant T cell (MAIT)	Blood (also liver, mucosa)	CD218a (IL-18Rα)	IL18R1	+	Surface	10.4049/jimmunol.161.7.3400
+T cell	Unconventional T cells	Mucosal-associated invariant T cell (MAIT)	Blood (also liver, mucosa)	MR1 tetramer (5-OP-RU)	MR1	+	Reagent	10.1038/nature11605
+T cell	Unconventional T cells	Mucosal-associated invariant T cell (MAIT)	Blood (also liver, mucosa)	CD8	CD8A;CD8B	+/−	Surface	10.1111/j.1365-2567.2011.03470.x
+T cell	Unconventional T cells	Mucosal-associated invariant T cell (MAIT)	Blood (also liver, mucosa)	PLZF	ZBTB16	+	Transcription factor	10.1016/j.immuni.2008.07.011
+T cell	Unconventional T cells	Invariant NKT cell (iNKT)	Blood	CD3	CD3E;CD3D;CD3G	+	Surface	10.1126/science.314668
+T cell	Unconventional T cells	Invariant NKT cell (iNKT)	Blood	TCR Vα24-Jα18	TRAV10;TRAJ18	+	TCR/Ig chain	10.1038/nature05907
+T cell	Unconventional T cells	Invariant NKT cell (iNKT)	Blood	TCR Vβ11	TRBV25-1	+	TCR/Ig chain	10.1182/blood-2003-04-1155
+T cell	Unconventional T cells	Invariant NKT cell (iNKT)	Blood	CD1d tetramer (α-GalCer/PBS-57)	CD1D	+	Reagent	10.1126/science.278.5343.1626
+T cell	Unconventional T cells	Invariant NKT cell (iNKT)	Blood	CD161	KLRB1	+	Surface	10.1084/jem.20080397
+T cell	Unconventional T cells	Invariant NKT cell (iNKT)	Blood	CD4	CD4	+/−	Surface	10.1038/312763a0
+T cell	Unconventional T cells	Invariant NKT cell (iNKT)	Blood	PLZF	ZBTB16	+	Transcription factor	10.1016/j.immuni.2008.07.011
+T cell	Unconventional T cells	γδ T cell (blood Vγ9Vδ2 majority)	Blood	CD3	CD3E;CD3D;CD3G	+	Surface	10.1126/science.314668
+T cell	Unconventional T cells	γδ T cell (blood Vγ9Vδ2 majority)	Blood	TCR γδ	TRDC;TRGC1;TRGC2	+	TCR/Ig chain	10.1038/nri797
+T cell	Unconventional T cells	γδ T cell (blood Vγ9Vδ2 majority)	Blood	TCR Vδ2	TRDV2	+	TCR/Ig chain	10.1084/jem.20030235
+T cell	Unconventional T cells	γδ T cell (blood Vγ9Vδ2 majority)	Blood	TCR Vγ9	TRGV9	+	TCR/Ig chain	10.1038/s41467-018-04076-0
+T cell	Unconventional T cells	γδ T cell (blood Vγ9Vδ2 majority)	Blood	CD4	CD4	−	Surface	10.1038/312763a0
+T cell	Unconventional T cells	γδ T cell (blood Vγ9Vδ2 majority)	Blood	CD8	CD8A;CD8B	−/+	Surface	10.1111/j.1365-2567.2011.03470.x
+T cell	Unconventional T cells	γδ T cell (blood Vγ9Vδ2 majority)	Blood	CD161	KLRB1	+/−	Surface	10.1084/jem.20080397
+T cell	Unconventional T cells	γδ T cell (blood Vγ9Vδ2 majority)	Blood	NKG2D (CD314)	KLRK1	+	Surface	10.1038/nature01112
+NK cell / ILC	NK cells & ILCs	CD56bright NK cell	Blood (enriched in lymph nodes)	CD3	CD3E;CD3D;CD3G	−	Surface	10.1126/science.314668
+NK cell / ILC	NK cells & ILCs	CD56bright NK cell	Blood (enriched in lymph nodes)	CD56	NCAM1	++	Surface	10.1111/j.1365-2567.2008.03027.x
+NK cell / ILC	NK cells & ILCs	CD56bright NK cell	Blood (enriched in lymph nodes)	CD16 (FcγRIIIa)	FCGR3A	−/lo	Surface	10.1074/jbc.m202069200
+NK cell / ILC	NK cells & ILCs	CD56bright NK cell	Blood (enriched in lymph nodes)	NKp46 (CD335)	NCR1	+	Surface	10.1016/j.immuni.2008.11.001
+NK cell / ILC	NK cells & ILCs	CD56bright NK cell	Blood (enriched in lymph nodes)	CD94	KLRD1	++	Surface	10.1038/35869
+NK cell / ILC	NK cells & ILCs	CD56bright NK cell	Blood (enriched in lymph nodes)	NKG2A (CD159a)	KLRC1	+	Surface	10.1038/35869
+NK cell / ILC	NK cells & ILCs	CD56bright NK cell	Blood (enriched in lymph nodes)	KIR (CD158)	KIR2DL1;KIR2DL3;KIR3DL1	−	Surface	10.1146/annurev.immunol.20.092501.134942
+NK cell / ILC	NK cells & ILCs	CD56bright NK cell	Blood (enriched in lymph nodes)	CD62L	SELL	+	Surface	10.1146/annurev.immunol.21.090501.080131
+NK cell / ILC	NK cells & ILCs	CD56bright NK cell	Blood (enriched in lymph nodes)	CD117 (c-KIT)	KIT	lo	Surface	10.1038/s41467-018-08201-x
+NK cell / ILC	NK cells & ILCs	CD56bright NK cell	Blood (enriched in lymph nodes)	CD127 (IL-7Rα)	IL7R	+/lo	Surface	10.1084/jem.20060772
+NK cell / ILC	NK cells & ILCs	CD56bright NK cell	Blood (enriched in lymph nodes)	Perforin	PRF1	lo	Intracellular	10.1126/science.7518614
+NK cell / ILC	NK cells & ILCs	CD56bright NK cell	Blood (enriched in lymph nodes)	Eomes	EOMES	+	Transcription factor	10.1126/science.1090148
+NK cell / ILC	NK cells & ILCs	CD56dim NK cell	Blood	CD3	CD3E;CD3D;CD3G	−	Surface	10.1126/science.314668
+NK cell / ILC	NK cells & ILCs	CD56dim NK cell	Blood	CD56	NCAM1	+	Surface	10.1111/j.1365-2567.2008.03027.x
+NK cell / ILC	NK cells & ILCs	CD56dim NK cell	Blood	CD16 (FcγRIIIa)	FCGR3A	++	Surface	10.1074/jbc.m202069200
+NK cell / ILC	NK cells & ILCs	CD56dim NK cell	Blood	NKp46 (CD335)	NCR1	+	Surface	10.1016/j.immuni.2008.11.001
+NK cell / ILC	NK cells & ILCs	CD56dim NK cell	Blood	NKG2D (CD314)	KLRK1	+	Surface	10.1038/nature01112
+NK cell / ILC	NK cells & ILCs	CD56dim NK cell	Blood	KIR (CD158)	KIR2DL1;KIR2DL3;KIR3DL1	+/−	Surface	10.1146/annurev.immunol.20.092501.134942
+NK cell / ILC	NK cells & ILCs	CD56dim NK cell	Blood	CD57 (HNK-1)	B3GAT1	+/−	Carbohydrate	10.4049/jimmunol.127.3.1024
+NK cell / ILC	NK cells & ILCs	CD56dim NK cell	Blood	Perforin	PRF1	++	Intracellular	10.1126/science.7518614
+NK cell / ILC	NK cells & ILCs	CD56dim NK cell	Blood	Granzyme B	GZMB	++	Intracellular	10.1038/377446a0
+NK cell / ILC	NK cells & ILCs	CD56dim NK cell	Blood	T-bet	TBX21	+	Transcription factor	10.1016/s0092-8674(00)80702-3
+NK cell / ILC	NK cells & ILCs	CD56dim NK cell	Blood	Eomes	EOMES	+	Transcription factor	10.1126/science.1090148
+NK cell / ILC	NK cells & ILCs	Adaptive (NKG2C+) NK cell	Blood (CMV-seropositive donors)	CD3	CD3E;CD3D;CD3G	−	Surface	10.1126/science.314668
+NK cell / ILC	NK cells & ILCs	Adaptive (NKG2C+) NK cell	Blood (CMV-seropositive donors)	CD56	NCAM1	+	Surface	10.1111/j.1365-2567.2008.03027.x
+NK cell / ILC	NK cells & ILCs	Adaptive (NKG2C+) NK cell	Blood (CMV-seropositive donors)	CD16 (FcγRIIIa)	FCGR3A	++	Surface	10.1074/jbc.m202069200
+NK cell / ILC	NK cells & ILCs	Adaptive (NKG2C+) NK cell	Blood (CMV-seropositive donors)	NKG2C (CD159c)	KLRC2	+	Surface	10.1073/pnas.1110900108
+NK cell / ILC	NK cells & ILCs	Adaptive (NKG2C+) NK cell	Blood (CMV-seropositive donors)	CD57 (HNK-1)	B3GAT1	+	Carbohydrate	10.4049/jimmunol.127.3.1024
+NK cell / ILC	NK cells & ILCs	Adaptive (NKG2C+) NK cell	Blood (CMV-seropositive donors)	NKG2A (CD159a)	KLRC1	−	Surface	10.1038/35869
+NK cell / ILC	NK cells & ILCs	Adaptive (NKG2C+) NK cell	Blood (CMV-seropositive donors)	FcεRIγ	FCER1G	−/lo	Intracellular	10.1016/j.immuni.2015.02.008
+NK cell / ILC	NK cells & ILCs	ILC precursor (ILCP) / CD117+ ILC	Blood	Lineage cocktail (CD3/CD14/CD16/CD19/CD20/CD56)	CD3E;CD14;FCGR3A;CD19;MS4A1;NCAM1	−	Surface	10.1038/nri3158
+NK cell / ILC	NK cells & ILCs	ILC precursor (ILCP) / CD117+ ILC	Blood	CD127 (IL-7Rα)	IL7R	+	Surface	10.1084/jem.20060772
+NK cell / ILC	NK cells & ILCs	ILC precursor (ILCP) / CD117+ ILC	Blood	CD117 (c-KIT)	KIT	+	Surface	10.1038/s41467-018-08201-x
+NK cell / ILC	NK cells & ILCs	ILC precursor (ILCP) / CD117+ ILC	Blood	CRTH2 (CD294)	PTGDR2	−	Surface	10.1016/s0014-5793(99)01251-x
+NK cell / ILC	NK cells & ILCs	ILC precursor (ILCP) / CD117+ ILC	Blood	CD161	KLRB1	+	Surface	10.1084/jem.20080397
+NK cell / ILC	NK cells & ILCs	ILC precursor (ILCP) / CD117+ ILC	Blood	CD45RA	PTPRC	+	Isoform	10.1182/blood-2006-06-027409
+NK cell / ILC	NK cells & ILCs	ILC precursor (ILCP) / CD117+ ILC	Blood	NKp44 (CD336)	NCR2	−	Surface	10.1084/jem.187.12.2065
+NK cell / ILC	NK cells & ILCs	ILC2	Blood (mainly tissue-resident)	Lineage cocktail (CD3/CD14/CD16/CD19/CD20/CD56)	CD3E;CD14;FCGR3A;CD19;MS4A1;NCAM1	−	Surface	10.1038/nri3158
+NK cell / ILC	NK cells & ILCs	ILC2	Blood (mainly tissue-resident)	CD127 (IL-7Rα)	IL7R	+	Surface	10.1084/jem.20060772
+NK cell / ILC	NK cells & ILCs	ILC2	Blood (mainly tissue-resident)	CRTH2 (CD294)	PTGDR2	+	Surface	10.1016/s0014-5793(99)01251-x
+NK cell / ILC	NK cells & ILCs	ILC2	Blood (mainly tissue-resident)	CD161	KLRB1	+	Surface	10.1084/jem.20080397
+NK cell / ILC	NK cells & ILCs	ILC2	Blood (mainly tissue-resident)	KLRG1	KLRG1	+	Surface	10.1016/j.immuni.2018.03.015
+NK cell / ILC	NK cells & ILCs	ILC2	Blood (mainly tissue-resident)	CD117 (c-KIT)	KIT	+/−	Surface	10.1038/s41467-018-08201-x
+NK cell / ILC	NK cells & ILCs	ILC2	Blood (mainly tissue-resident)	GATA3	GATA3	++	Transcription factor	10.1016/s0092-8674(00)80240-8
+NK cell / ILC	NK cells & ILCs	Helper-like ILC1	Blood (mainly tissue-resident)	Lineage cocktail (CD3/CD14/CD16/CD19/CD20/CD56)	CD3E;CD14;FCGR3A;CD19;MS4A1;NCAM1	−	Surface	10.1038/nri3158
+NK cell / ILC	NK cells & ILCs	Helper-like ILC1	Blood (mainly tissue-resident)	CD127 (IL-7Rα)	IL7R	+	Surface	10.1084/jem.20060772
+NK cell / ILC	NK cells & ILCs	Helper-like ILC1	Blood (mainly tissue-resident)	CD117 (c-KIT)	KIT	−	Surface	10.1038/s41467-018-08201-x
+NK cell / ILC	NK cells & ILCs	Helper-like ILC1	Blood (mainly tissue-resident)	CRTH2 (CD294)	PTGDR2	−	Surface	10.1016/s0014-5793(99)01251-x
+NK cell / ILC	NK cells & ILCs	Helper-like ILC1	Blood (mainly tissue-resident)	CD161	KLRB1	+	Surface	10.1084/jem.20080397
+NK cell / ILC	NK cells & ILCs	Helper-like ILC1	Blood (mainly tissue-resident)	T-bet	TBX21	+	Transcription factor	10.1016/s0092-8674(00)80702-3
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Langerhans cell	Epidermis (skin-resident; also in tumour epidermis)	CD45	PTPRC	+	Surface	10.1146/annurev.immunol.21.120601.140946
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Langerhans cell	Epidermis (skin-resident; also in tumour epidermis)	HLA-DR	HLA-DRA;HLA-DRB1	++	Surface	10.1038/345615a0
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Langerhans cell	Epidermis (skin-resident; also in tumour epidermis)	CD1a	CD1A	++	Surface	10.1172/jci200419655
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Langerhans cell	Epidermis (skin-resident; also in tumour epidermis)	CD207 (Langerin)	CD207	+	Surface	10.1016/s1074-7613(00)80160-0
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Langerhans cell	Epidermis (skin-resident; also in tumour epidermis)	EpCAM (CD326)	EPCAM	+	Surface	10.1038/ncb1824
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Langerhans cell	Epidermis (skin-resident; also in tumour epidermis)	CD11c	ITGAX	lo	Surface	10.1182/blood-2011-01-331462
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Langerhans cell	Epidermis (skin-resident; also in tumour epidermis)	CD14	CD14	−	Surface	10.1189/jlb.0806510
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Langerhans cell	Epidermis (skin-resident; also in tumour epidermis)	CD206 (MRC1)	MRC1	−	Surface	10.1084/jem.176.1.287
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal / tumour cDC1	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD45	PTPRC	+	Surface	10.1146/annurev.immunol.21.120601.140946
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal / tumour cDC1	Skin-cancer microenvironment (melanoma, BCC, cSCC)	HLA-DR	HLA-DRA;HLA-DRB1	+	Surface	10.1038/345615a0
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal / tumour cDC1	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD141 (BDCA-3)	THBD	++	Surface	10.4049/jimmunol.165.11.6037
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal / tumour cDC1	Skin-cancer microenvironment (melanoma, BCC, cSCC)	XCR1	XCR1	+	Surface	10.1084/jem.20100348
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal / tumour cDC1	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CLEC9A	CLEC9A	+	Surface	10.1084/jem.20092618
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal / tumour cDC1	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD1a	CD1A	lo/−	Surface	10.1172/jci200419655
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal / tumour cDC1	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD14	CD14	−	Surface	10.1189/jlb.0806510
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal / tumour cDC1	Skin-cancer microenvironment (melanoma, BCC, cSCC)	IRF8	IRF8	+	Transcription factor	10.1056/nejmoa1100066
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal / tumour cDC1	Skin-cancer microenvironment (melanoma, BCC, cSCC)	BATF3	BATF3	+	Transcription factor	10.1126/science.1164206
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal / tumour cDC2	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD45	PTPRC	+	Surface	10.1146/annurev.immunol.21.120601.140946
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal / tumour cDC2	Skin-cancer microenvironment (melanoma, BCC, cSCC)	HLA-DR	HLA-DRA;HLA-DRB1	+	Surface	10.1038/345615a0
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal / tumour cDC2	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD1c (BDCA-1)	CD1C	+	Surface	10.1016/j.immuni.2020.06.002
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal / tumour cDC2	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD172a (SIRPα)	SIRPA	+	Surface	10.1146/annurev-immunol-032713-120142
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal / tumour cDC2	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD11c	ITGAX	+	Surface	10.1182/blood-2011-01-331462
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal / tumour cDC2	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD1a	CD1A	+/−	Surface	10.1172/jci200419655
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal / tumour cDC2	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD14	CD14	−	Surface	10.1189/jlb.0806510
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal / tumour cDC2	Skin-cancer microenvironment (melanoma, BCC, cSCC)	IRF4	IRF4	+	Transcription factor	10.1038/ni1357
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Mature regulatory DC (mregDC / LAMP3⁺ DC)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	HLA-DR	HLA-DRA;HLA-DRB1	++	Surface	10.1038/345615a0
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Mature regulatory DC (mregDC / LAMP3⁺ DC)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CCR7 (CD197)	CCR7	+	Surface	10.1016/s0092-8674(00)80059-8
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Mature regulatory DC (mregDC / LAMP3⁺ DC)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	LAMP3 (DC-LAMP)	LAMP3	+	Intracellular	10.1016/s1074-7613(00)80615-9
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Mature regulatory DC (mregDC / LAMP3⁺ DC)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	PD-L1 (CD274)	CD274	+	Surface	10.1038/nm730
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Mature regulatory DC (mregDC / LAMP3⁺ DC)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD40	CD40	+	Surface	10.1146/annurev-med-062518-045435
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Mature regulatory DC (mregDC / LAMP3⁺ DC)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	IDO1	IDO1	+	Intracellular	10.1172/jci31178
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Mature regulatory DC (mregDC / LAMP3⁺ DC)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	Fascin	FSCN1	+	Intracellular	10.1038/s41586-020-2134-y
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Mature regulatory DC (mregDC / LAMP3⁺ DC)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD80 / CD86	CD80;CD86	+	Surface	10.1038/366076a0
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal macrophage	Dermis (healthy skin)	CD45	PTPRC	+	Surface	10.1146/annurev.immunol.21.120601.140946
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal macrophage	Dermis (healthy skin)	CD14	CD14	+	Surface	10.1189/jlb.0806510
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal macrophage	Dermis (healthy skin)	CD163	CD163	++	Surface	10.1002/jlb.67.1.97
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal macrophage	Dermis (healthy skin)	CD206 (MRC1)	MRC1	+	Surface	10.1084/jem.176.1.287
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal macrophage	Dermis (healthy skin)	Factor XIIIa	F13A1	+	Intracellular	10.1111/j.1365-2133.1989.tb15509.x
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal macrophage	Dermis (healthy skin)	CD64	FCGR1A	+	Surface	10.4049/jimmunol.1102744
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal macrophage	Dermis (healthy skin)	LYVE-1	LYVE1	+/−	Surface	10.1083/jcb.144.4.789
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal macrophage	Dermis (healthy skin)	HLA-DR	HLA-DRA;HLA-DRB1	+	Surface	10.1038/345615a0
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Dermal macrophage	Dermis (healthy skin)	CD1a	CD1A	−	Surface	10.1172/jci200419655
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Tumour-associated macrophage (TAM)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD45	PTPRC	+	Surface	10.1146/annurev.immunol.21.120601.140946
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Tumour-associated macrophage (TAM)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD68	CD68	++	Intracellular	10.1182/blood.v81.6.1607.1607
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Tumour-associated macrophage (TAM)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD14	CD14	+	Surface	10.1189/jlb.0806510
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Tumour-associated macrophage (TAM)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD163	CD163	+	Surface	10.1002/jlb.67.1.97
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Tumour-associated macrophage (TAM)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD206 (MRC1)	MRC1	+	Surface	10.1084/jem.176.1.287
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Tumour-associated macrophage (TAM)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD64	FCGR1A	+	Surface	10.4049/jimmunol.1102744
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Tumour-associated macrophage (TAM)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	C1q	C1QA;C1QB;C1QC	+	Secreted / RNA	10.3389/fimmu.2014.00402
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Tumour-associated macrophage (TAM)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	APOE	APOE	+	Secreted / RNA	10.1016/j.cell.2021.01.010
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Tumour-associated macrophage (TAM)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	TREM2	TREM2	+/−	Surface	10.1016/j.cell.2020.07.013
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Tumour-associated macrophage (TAM)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	SPP1 (osteopontin)	SPP1	+/−	Secreted / RNA	10.1016/j.tcb.2005.12.005
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Tumour-associated macrophage (TAM)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	PD-L1 (CD274)	CD274	+/−	Surface	10.1038/nm730
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Tumour-associated macrophage (TAM)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	HLA-DR	HLA-DRA;HLA-DRB1	+	Surface	10.1038/345615a0
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Monocytic MDSC (M-MDSC)	Blood and tumour	CD11b	ITGAM	+	Surface	10.1182/blood.v88.1.146.146
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Monocytic MDSC (M-MDSC)	Blood and tumour	CD14	CD14	+	Surface	10.1189/jlb.0806510
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Monocytic MDSC (M-MDSC)	Blood and tumour	CD15 (Lewis X)	FUT4;FUT9	−	Carbohydrate	10.1016/0092-8674(90)90443-i
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Monocytic MDSC (M-MDSC)	Blood and tumour	HLA-DR	HLA-DRA;HLA-DRB1	lo/−	Surface	10.1038/345615a0
+Monocyte / macrophage / DC	Skin-resident & tumour-infiltrating myeloid cells	Monocytic MDSC (M-MDSC)	Blood and tumour	CD33	CD33	+	Surface	10.1021/bc010021y
+Granulocyte	Skin-resident & tumour-infiltrating myeloid cells	Polymorphonuclear MDSC (PMN-MDSC)	Blood (low-density fraction) and tumour	CD11b	ITGAM	+	Surface	10.1182/blood.v88.1.146.146
+Granulocyte	Skin-resident & tumour-infiltrating myeloid cells	Polymorphonuclear MDSC (PMN-MDSC)	Blood (low-density fraction) and tumour	CD14	CD14	−	Surface	10.1189/jlb.0806510
+Granulocyte	Skin-resident & tumour-infiltrating myeloid cells	Polymorphonuclear MDSC (PMN-MDSC)	Blood (low-density fraction) and tumour	CD15 (Lewis X)	FUT4;FUT9	+	Carbohydrate	10.1016/0092-8674(90)90443-i
+Granulocyte	Skin-resident & tumour-infiltrating myeloid cells	Polymorphonuclear MDSC (PMN-MDSC)	Blood (low-density fraction) and tumour	CD66b	CEACAM8	+	Surface	10.1002/jlb.60.1.106
+Granulocyte	Skin-resident & tumour-infiltrating myeloid cells	Polymorphonuclear MDSC (PMN-MDSC)	Blood (low-density fraction) and tumour	LOX-1	OLR1	+	Surface	10.1126/sciimmunol.aaf8943
+Granulocyte	Skin-resident & tumour-infiltrating myeloid cells	Polymorphonuclear MDSC (PMN-MDSC)	Blood (low-density fraction) and tumour	CD33	CD33	+/lo	Surface	10.1021/bc010021y
+Granulocyte	Skin-resident & tumour-infiltrating myeloid cells	Polymorphonuclear MDSC (PMN-MDSC)	Blood (low-density fraction) and tumour	HLA-DR	HLA-DRA;HLA-DRB1	−	Surface	10.1038/345615a0
+Mast cell / basophil	Skin-resident & tumour-infiltrating myeloid cells	Skin mast cell	Dermis (skin-resident)	CD45	PTPRC	+	Surface	10.1146/annurev.immunol.21.120601.140946
+Mast cell / basophil	Skin-resident & tumour-infiltrating myeloid cells	Skin mast cell	Dermis (skin-resident)	CD117 (c-KIT)	KIT	++	Surface	10.1038/s41467-018-08201-x
+Mast cell / basophil	Skin-resident & tumour-infiltrating myeloid cells	Skin mast cell	Dermis (skin-resident)	FcεRIα	FCER1A	+	Surface	10.1038/35037021
+Mast cell / basophil	Skin-resident & tumour-infiltrating myeloid cells	Skin mast cell	Dermis (skin-resident)	Tryptase	TPSAB1;TPSB2	++	Intracellular	10.1016/s0021-9258(19)68496-6
+Mast cell / basophil	Skin-resident & tumour-infiltrating myeloid cells	Skin mast cell	Dermis (skin-resident)	Chymase	CMA1	+	Intracellular	10.4049/jimmunol.138.8.2611
+Mast cell / basophil	Skin-resident & tumour-infiltrating myeloid cells	Skin mast cell	Dermis (skin-resident)	CD203c	ENPP3	+	Surface	10.1159/000077351
+Mast cell / basophil	Skin-resident & tumour-infiltrating myeloid cells	Skin mast cell	Dermis (skin-resident)	HLA-DR	HLA-DRA;HLA-DRB1	−	Surface	10.1038/345615a0
+Mast cell / basophil	Skin-resident & tumour-infiltrating myeloid cells	Skin mast cell	Dermis (skin-resident)	MITF	MITF	+	Transcription factor	10.1016/j.molmed.2006.07.008
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD8 tissue-resident memory T cell (TRM)	Skin (healthy and tumour)	CD3	CD3E;CD3D;CD3G	+	Surface	10.1126/science.314668
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD8 tissue-resident memory T cell (TRM)	Skin (healthy and tumour)	CD8	CD8A;CD8B	+	Surface	10.1111/j.1365-2567.2011.03470.x
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD8 tissue-resident memory T cell (TRM)	Skin (healthy and tumour)	CD69	CD69	+	Surface	10.1038/nature04606
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD8 tissue-resident memory T cell (TRM)	Skin (healthy and tumour)	CD103 (αE integrin)	ITGAE	+	Surface	10.1038/ni.3775
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD8 tissue-resident memory T cell (TRM)	Skin (healthy and tumour)	CD49a	ITGA1	+	Surface	10.1016/j.immuni.2017.01.009
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD8 tissue-resident memory T cell (TRM)	Skin (healthy and tumour)	CXCR6	CXCR6	+	Surface	10.1016/j.cell.2021.07.015
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD8 tissue-resident memory T cell (TRM)	Skin (healthy and tumour)	CD62L	SELL	−	Surface	10.1146/annurev.immunol.21.090501.080131
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD8 tissue-resident memory T cell (TRM)	Skin (healthy and tumour)	CCR7 (CD197)	CCR7	−	Surface	10.1016/s0092-8674(00)80059-8
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD8 tissue-resident memory T cell (TRM)	Skin (healthy and tumour)	S1PR1	S1PR1	−	Surface	10.1038/nature02284
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD8 tissue-resident memory T cell (TRM)	Skin (healthy and tumour)	KLF2	KLF2	−	Transcription factor	10.1038/nature04882
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD8 tissue-resident memory T cell (TRM)	Skin (healthy and tumour)	HOBIT	ZNF683	+	Transcription factor	10.1126/science.aad2035
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD8 tissue-resident memory T cell (TRM)	Skin (healthy and tumour)	PD-1 (CD279)	PDCD1	+/−	Surface	10.1002/j.1460-2075.1992.tb05481.x
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD4 tissue-resident memory T cell	Skin (healthy and tumour)	CD3	CD3E;CD3D;CD3G	+	Surface	10.1126/science.314668
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD4 tissue-resident memory T cell	Skin (healthy and tumour)	CD4	CD4	+	Surface	10.1038/312763a0
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD4 tissue-resident memory T cell	Skin (healthy and tumour)	CD69	CD69	+	Surface	10.1038/nature04606
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD4 tissue-resident memory T cell	Skin (healthy and tumour)	CD103 (αE integrin)	ITGAE	+/−	Surface	10.1038/ni.3775
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD4 tissue-resident memory T cell	Skin (healthy and tumour)	CXCR6	CXCR6	+	Surface	10.1016/j.cell.2021.07.015
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD4 tissue-resident memory T cell	Skin (healthy and tumour)	CD62L	SELL	−	Surface	10.1146/annurev.immunol.21.090501.080131
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD4 tissue-resident memory T cell	Skin (healthy and tumour)	CCR7 (CD197)	CCR7	−	Surface	10.1016/s0092-8674(00)80059-8
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	CD4 tissue-resident memory T cell	Skin (healthy and tumour)	S1PR1	S1PR1	−	Surface	10.1038/nature02284
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Progenitor-exhausted CD8 T cell (TPEX)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD8	CD8A;CD8B	+	Surface	10.1111/j.1365-2567.2011.03470.x
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Progenitor-exhausted CD8 T cell (TPEX)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	PD-1 (CD279)	PDCD1	+	Surface	10.1002/j.1460-2075.1992.tb05481.x
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Progenitor-exhausted CD8 T cell (TPEX)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	TCF-1	TCF7	+	Transcription factor	10.1038/nature19330
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Progenitor-exhausted CD8 T cell (TPEX)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	SLAMF6 (Ly108)	SLAMF6	+	Surface	10.1038/s41590-019-0312-6
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Progenitor-exhausted CD8 T cell (TPEX)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	TIM-3 (CD366)	HAVCR2	−	Surface	10.1084/jem.20100643
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Progenitor-exhausted CD8 T cell (TPEX)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD39	ENTPD1	−/lo	Surface	10.1016/j.molmed.2013.03.005
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Progenitor-exhausted CD8 T cell (TPEX)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CXCR5 (CD185)	CXCR5	+/−	Surface	10.1016/j.immuni.2010.12.012
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Progenitor-exhausted CD8 T cell (TPEX)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	TOX	TOX	+	Transcription factor	10.1038/s41586-019-1325-x
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Terminally exhausted / tumour-reactive CD8 T cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD8	CD8A;CD8B	+	Surface	10.1111/j.1365-2567.2011.03470.x
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Terminally exhausted / tumour-reactive CD8 T cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	PD-1 (CD279)	PDCD1	++	Surface	10.1002/j.1460-2075.1992.tb05481.x
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Terminally exhausted / tumour-reactive CD8 T cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	TIM-3 (CD366)	HAVCR2	+	Surface	10.1084/jem.20100643
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Terminally exhausted / tumour-reactive CD8 T cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	LAG-3 (CD223)	LAG3	+	Surface	10.1084/jem.171.5.1393
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Terminally exhausted / tumour-reactive CD8 T cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	TIGIT	TIGIT	+	Surface	10.1016/j.ccell.2014.10.018
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Terminally exhausted / tumour-reactive CD8 T cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD39	ENTPD1	+	Surface	10.1016/j.molmed.2013.03.005
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Terminally exhausted / tumour-reactive CD8 T cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD103 (αE integrin)	ITGAE	+/−	Surface	10.1038/ni.3775
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Terminally exhausted / tumour-reactive CD8 T cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CXCL13	CXCL13	+	Secreted / RNA	10.1038/s41591-018-0057-z
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Terminally exhausted / tumour-reactive CD8 T cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	TOX	TOX	++	Transcription factor	10.1038/s41586-019-1325-x
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Terminally exhausted / tumour-reactive CD8 T cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	TCF-1	TCF7	−	Transcription factor	10.1038/nature19330
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Terminally exhausted / tumour-reactive CD8 T cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	Granzyme B	GZMB	+	Intracellular	10.1038/377446a0
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Tumour-infiltrating Treg	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD4	CD4	+	Surface	10.1038/312763a0
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Tumour-infiltrating Treg	Skin-cancer microenvironment (melanoma, BCC, cSCC)	FOXP3	FOXP3	++	Transcription factor	10.1126/science.1079490
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Tumour-infiltrating Treg	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD25 (IL-2Rα)	IL2RA	++	Surface	10.1084/jem.20030152
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Tumour-infiltrating Treg	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CCR8	CCR8	+	Surface	10.1016/j.immuni.2016.10.032
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Tumour-infiltrating Treg	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CTLA-4	CTLA4	+	Intracellular	10.1126/science.271.5256.1734
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Tumour-infiltrating Treg	Skin-cancer microenvironment (melanoma, BCC, cSCC)	ICOS (CD278)	ICOS	+	Surface	10.1038/nm745
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Tumour-infiltrating Treg	Skin-cancer microenvironment (melanoma, BCC, cSCC)	4-1BB (CD137)	TNFRSF9	+	Surface	10.1038/nm0697-682
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Tumour-infiltrating Treg	Skin-cancer microenvironment (melanoma, BCC, cSCC)	TIGIT	TIGIT	+	Surface	10.1016/j.ccell.2014.10.018
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Tumour-infiltrating Treg	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD127 (IL-7Rα)	IL7R	lo	Surface	10.1084/jem.20060772
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Vδ1 γδ T cell (skin / tumour)	Skin (healthy and tumour)	CD3	CD3E;CD3D;CD3G	+	Surface	10.1126/science.314668
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Vδ1 γδ T cell (skin / tumour)	Skin (healthy and tumour)	TCR γδ	TRDC;TRGC1;TRGC2	+	TCR/Ig chain	10.1038/nri797
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Vδ1 γδ T cell (skin / tumour)	Skin (healthy and tumour)	TCR Vδ1	TRDV1	+	TCR/Ig chain	10.1038/ncomms14760
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Vδ1 γδ T cell (skin / tumour)	Skin (healthy and tumour)	CD103 (αE integrin)	ITGAE	+/−	Surface	10.1038/ni.3775
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Vδ1 γδ T cell (skin / tumour)	Skin (healthy and tumour)	CD69	CD69	+	Surface	10.1038/nature04606
+T cell	Tissue-resident & tumour-infiltrating lymphocytes	Vδ1 γδ T cell (skin / tumour)	Skin (healthy and tumour)	NKG2D (CD314)	KLRK1	+	Surface	10.1038/nature01112
+NK cell / ILC	Tissue-resident & tumour-infiltrating lymphocytes	Tissue-resident NK cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD3	CD3E;CD3D;CD3G	−	Surface	10.1126/science.314668
+NK cell / ILC	Tissue-resident & tumour-infiltrating lymphocytes	Tissue-resident NK cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD56	NCAM1	+	Surface	10.1111/j.1365-2567.2008.03027.x
+NK cell / ILC	Tissue-resident & tumour-infiltrating lymphocytes	Tissue-resident NK cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD16 (FcγRIIIa)	FCGR3A	−/lo	Surface	10.1074/jbc.m202069200
+NK cell / ILC	Tissue-resident & tumour-infiltrating lymphocytes	Tissue-resident NK cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD49a	ITGA1	+	Surface	10.1016/j.immuni.2017.01.009
+NK cell / ILC	Tissue-resident & tumour-infiltrating lymphocytes	Tissue-resident NK cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD69	CD69	+	Surface	10.1038/nature04606
+NK cell / ILC	Tissue-resident & tumour-infiltrating lymphocytes	Tissue-resident NK cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD103 (αE integrin)	ITGAE	+/−	Surface	10.1038/ni.3775
+NK cell / ILC	Tissue-resident & tumour-infiltrating lymphocytes	Tissue-resident NK cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	Eomes	EOMES	lo	Transcription factor	10.1126/science.1090148
+B cell / plasma cell	Tissue-resident & tumour-infiltrating lymphocytes	Germinal-centre B cell in tertiary lymphoid structures	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD19	CD19	+	Surface	10.1186/2162-3619-1-36
+B cell / plasma cell	Tissue-resident & tumour-infiltrating lymphocytes	Germinal-centre B cell in tertiary lymphoid structures	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD20	MS4A1	+	Surface	10.1016/0167-5699(94)90276-3
+B cell / plasma cell	Tissue-resident & tumour-infiltrating lymphocytes	Germinal-centre B cell in tertiary lymphoid structures	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD38	CD38	+	Surface	10.1182/blood.v77.6.1218.1218
+B cell / plasma cell	Tissue-resident & tumour-infiltrating lymphocytes	Germinal-centre B cell in tertiary lymphoid structures	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD10	MME	+	Surface	10.1182/blood-2016-04-713206
+B cell / plasma cell	Tissue-resident & tumour-infiltrating lymphocytes	Germinal-centre B cell in tertiary lymphoid structures	Skin-cancer microenvironment (melanoma, BCC, cSCC)	BCL6	BCL6	+	Transcription factor	10.1126/science.1176676
+B cell / plasma cell	Tissue-resident & tumour-infiltrating lymphocytes	Germinal-centre B cell in tertiary lymphoid structures	Skin-cancer microenvironment (melanoma, BCC, cSCC)	Ki-67	MKI67	+	Intracellular	10.4049/jimmunol.133.4.1710
+B cell / plasma cell	Tissue-resident & tumour-infiltrating lymphocytes	Germinal-centre B cell in tertiary lymphoid structures	Skin-cancer microenvironment (melanoma, BCC, cSCC)	IgD	IGHD	−	TCR/Ig chain	10.1084/jem.177.1.45
+B cell / plasma cell	Tissue-resident & tumour-infiltrating lymphocytes	Germinal-centre B cell in tertiary lymphoid structures	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD27	CD27	+/−	Surface	10.1084/jem.188.9.1679
+B cell / plasma cell	Tissue-resident & tumour-infiltrating lymphocytes	Tumour-infiltrating plasma cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD38	CD38	++	Surface	10.1182/blood.v77.6.1218.1218
+B cell / plasma cell	Tissue-resident & tumour-infiltrating lymphocytes	Tumour-infiltrating plasma cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD138 (Syndecan-1)	SDC1	+	Surface	10.1309/617dwb5gnfwxhw4l
+B cell / plasma cell	Tissue-resident & tumour-infiltrating lymphocytes	Tumour-infiltrating plasma cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD20	MS4A1	−	Surface	10.1016/0167-5699(94)90276-3
+B cell / plasma cell	Tissue-resident & tumour-infiltrating lymphocytes	Tumour-infiltrating plasma cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD27	CD27	+	Surface	10.1084/jem.188.9.1679
+B cell / plasma cell	Tissue-resident & tumour-infiltrating lymphocytes	Tumour-infiltrating plasma cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	IgG	IGHG1;IGHG2;IGHG3;IGHG4	+/−	TCR/Ig chain	10.1016/j.immuni.2007.01.009
+B cell / plasma cell	Tissue-resident & tumour-infiltrating lymphocytes	Tumour-infiltrating plasma cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	IgA	IGHA1;IGHA2	+/−	TCR/Ig chain	10.1084/jem.169.6.2133
+B cell / plasma cell	Tissue-resident & tumour-infiltrating lymphocytes	Tumour-infiltrating plasma cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	Blimp-1	PRDM1	+	Transcription factor	10.1016/s1074-7613(03)00267-x
+B cell / plasma cell	Tissue-resident & tumour-infiltrating lymphocytes	Tumour-infiltrating plasma cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	XBP1	XBP1	+	Transcription factor	10.1038/35085509
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Basal keratinocyte	Epidermis (basal layer)	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Basal keratinocyte	Epidermis (basal layer)	Keratin 5	KRT5	++	Intracellular	10.1016/0092-8674(80)90094-x
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Basal keratinocyte	Epidermis (basal layer)	Keratin 14	KRT14	++	Intracellular	10.1016/0092-8674(91)90051-y
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Basal keratinocyte	Epidermis (basal layer)	p63	TP63	+	Transcription factor	10.1016/j.cell.2007.02.045
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Basal keratinocyte	Epidermis (basal layer)	CD49f	ITGA6	+	Surface	10.1126/science.1201219
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Basal keratinocyte	Epidermis (basal layer)	Keratin 1/10	KRT1;KRT10	−	Intracellular	10.1083/jcb.111.6.2807
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Suprabasal (differentiated) keratinocyte	Epidermis (spinous/granular layers)	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Suprabasal (differentiated) keratinocyte	Epidermis (spinous/granular layers)	Keratin 1/10	KRT1;KRT10	++	Intracellular	10.1083/jcb.111.6.2807
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Suprabasal (differentiated) keratinocyte	Epidermis (spinous/granular layers)	Keratin 5	KRT5	lo	Intracellular	10.1016/0092-8674(80)90094-x
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Suprabasal (differentiated) keratinocyte	Epidermis (spinous/granular layers)	p63	TP63	lo/−	Transcription factor	10.1016/j.cell.2007.02.045
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Cutaneous SCC tumour cell	Skin cancer (cSCC)	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Cutaneous SCC tumour cell	Skin cancer (cSCC)	Keratin 5	KRT5	+	Intracellular	10.1016/0092-8674(80)90094-x
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Cutaneous SCC tumour cell	Skin cancer (cSCC)	Keratin 14	KRT14	+	Intracellular	10.1016/0092-8674(91)90051-y
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Cutaneous SCC tumour cell	Skin cancer (cSCC)	p63	TP63	++	Transcription factor	10.1016/j.cell.2007.02.045
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Cutaneous SCC tumour cell	Skin cancer (cSCC)	Keratin 1/10	KRT1;KRT10	+/−	Intracellular	10.1083/jcb.111.6.2807
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Cutaneous SCC tumour cell	Skin cancer (cSCC)	Ki-67	MKI67	+	Intracellular	10.4049/jimmunol.133.4.1710
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Cutaneous SCC tumour cell	Skin cancer (cSCC)	PD-L1 (CD274)	CD274	+/−	Surface	10.1038/nm730
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Basal cell carcinoma tumour cell	Skin cancer (BCC)	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Basal cell carcinoma tumour cell	Skin cancer (BCC)	EpCAM (CD326)	EPCAM	+	Surface	10.1038/ncb1824
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Basal cell carcinoma tumour cell	Skin cancer (BCC)	Keratin 14	KRT14	+	Intracellular	10.1016/0092-8674(91)90051-y
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Basal cell carcinoma tumour cell	Skin cancer (BCC)	Keratin 5	KRT5	+	Intracellular	10.1016/0092-8674(80)90094-x
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Basal cell carcinoma tumour cell	Skin cancer (BCC)	GLI1	GLI1	+	Transcription factor	10.1038/39918
+Keratinocyte / epithelial	Skin & tumour structural / stromal cells	Basal cell carcinoma tumour cell	Skin cancer (BCC)	p63	TP63	+	Transcription factor	10.1016/j.cell.2007.02.045
+Melanocytic	Skin & tumour structural / stromal cells	Melanocyte	Epidermis (basal layer)	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Melanocytic	Skin & tumour structural / stromal cells	Melanocyte	Epidermis (basal layer)	SOX10	SOX10	+	Transcription factor	10.1038/ng0198-60
+Melanocytic	Skin & tumour structural / stromal cells	Melanocyte	Epidermis (basal layer)	MITF	MITF	+	Transcription factor	10.1016/j.molmed.2006.07.008
+Melanocytic	Skin & tumour structural / stromal cells	Melanocyte	Epidermis (basal layer)	Melan-A (MART-1)	MLANA	+	Intracellular	10.1073/pnas.91.9.3515
+Melanocytic	Skin & tumour structural / stromal cells	Melanocyte	Epidermis (basal layer)	gp100 (PMEL / HMB-45)	PMEL	+	Intracellular	10.1084/jem.179.3.1005
+Melanocytic	Skin & tumour structural / stromal cells	Melanocyte	Epidermis (basal layer)	Tyrosinase	TYR	+	Intracellular	10.1084/jem.178.2.489
+Melanocytic	Skin & tumour structural / stromal cells	Melanocyte	Epidermis (basal layer)	DCT (TRP-2)	DCT	+	Intracellular	10.1084/jem.184.6.2207
+Melanocytic	Skin & tumour structural / stromal cells	Melanocyte	Epidermis (basal layer)	CD117 (c-KIT)	KIT	+	Surface	10.1038/s41467-018-08201-x
+Melanocytic	Skin & tumour structural / stromal cells	Melanoma cell	Skin cancer (melanoma)	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Melanocytic	Skin & tumour structural / stromal cells	Melanoma cell	Skin cancer (melanoma)	SOX10	SOX10	+	Transcription factor	10.1038/ng0198-60
+Melanocytic	Skin & tumour structural / stromal cells	Melanoma cell	Skin cancer (melanoma)	S100B	S100B	+	Intracellular	10.1038/286400a0
+Melanocytic	Skin & tumour structural / stromal cells	Melanoma cell	Skin cancer (melanoma)	MITF	MITF	+/−	Transcription factor	10.1016/j.molmed.2006.07.008
+Melanocytic	Skin & tumour structural / stromal cells	Melanoma cell	Skin cancer (melanoma)	Melan-A (MART-1)	MLANA	+/−	Intracellular	10.1073/pnas.91.9.3515
+Melanocytic	Skin & tumour structural / stromal cells	Melanoma cell	Skin cancer (melanoma)	gp100 (PMEL / HMB-45)	PMEL	+/−	Intracellular	10.1084/jem.179.3.1005
+Melanocytic	Skin & tumour structural / stromal cells	Melanoma cell	Skin cancer (melanoma)	MCSP (CSPG4 / NG2)	CSPG4	+	Surface	10.1111/j.1755-148x.2011.00929.x
+Melanocytic	Skin & tumour structural / stromal cells	Melanoma cell	Skin cancer (melanoma)	CD146 (MCAM)	MCAM	+	Surface	10.1073/pnas.86.24.9891
+Melanocytic	Skin & tumour structural / stromal cells	Melanoma cell	Skin cancer (melanoma)	AXL	AXL	−/+	Surface	10.1126/science.aah4573
+Melanocytic	Skin & tumour structural / stromal cells	Melanoma cell	Skin cancer (melanoma)	CD271 (NGFR)	NGFR	−/+	Surface	10.1038/nature09161
+Melanocytic	Skin & tumour structural / stromal cells	Melanoma cell	Skin cancer (melanoma)	PD-L1 (CD274)	CD274	+/−	Surface	10.1038/nm730
+Fibroblast	Skin & tumour structural / stromal cells	Dermal fibroblast	Dermis (healthy skin)	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Fibroblast	Skin & tumour structural / stromal cells	Dermal fibroblast	Dermis (healthy skin)	CD31 (PECAM-1)	PECAM1	−	Surface	10.1084/jem.178.2.449
+Fibroblast	Skin & tumour structural / stromal cells	Dermal fibroblast	Dermis (healthy skin)	EpCAM (CD326)	EPCAM	−	Surface	10.1038/ncb1824
+Fibroblast	Skin & tumour structural / stromal cells	Dermal fibroblast	Dermis (healthy skin)	CD140a (PDGFRα)	PDGFRA	+	Surface	10.1038/nature12783
+Fibroblast	Skin & tumour structural / stromal cells	Dermal fibroblast	Dermis (healthy skin)	CD140b (PDGFRβ)	PDGFRB	+	Surface	10.1038/ncb1288
+Fibroblast	Skin & tumour structural / stromal cells	Dermal fibroblast	Dermis (healthy skin)	CD90	THY1	+	Surface	10.1073/pnas.89.7.2804
+Fibroblast	Skin & tumour structural / stromal cells	Dermal fibroblast	Dermis (healthy skin)	Collagen I	COL1A1;COL1A2	++	Secreted / RNA	10.1016/j.jid.2017.09.045
+Fibroblast	Skin & tumour structural / stromal cells	Dermal fibroblast	Dermis (healthy skin)	Decorin	DCN	+	Secreted / RNA	10.1083/jcb.136.3.729
+Fibroblast	Skin & tumour structural / stromal cells	Dermal fibroblast	Dermis (healthy skin)	Lumican	LUM	+	Secreted / RNA	10.1083/jcb.141.5.1277
+Fibroblast	Skin & tumour structural / stromal cells	Myofibroblastic CAF (myCAF)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Fibroblast	Skin & tumour structural / stromal cells	Myofibroblastic CAF (myCAF)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	FAP	FAP	+	Surface	10.1074/jbc.274.51.36505
+Fibroblast	Skin & tumour structural / stromal cells	Myofibroblastic CAF (myCAF)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	αSMA	ACTA2	++	Intracellular	10.1083/jcb.122.1.103
+Fibroblast	Skin & tumour structural / stromal cells	Myofibroblastic CAF (myCAF)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	Transgelin (SM22)	TAGLN	+	Intracellular	10.1084/jem.20162024
+Fibroblast	Skin & tumour structural / stromal cells	Myofibroblastic CAF (myCAF)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	Periostin	POSTN	+	Secreted / RNA	10.1007/s00018-009-0013-7
+Fibroblast	Skin & tumour structural / stromal cells	Myofibroblastic CAF (myCAF)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	Collagen I	COL1A1;COL1A2	++	Secreted / RNA	10.1016/j.jid.2017.09.045
+Fibroblast	Skin & tumour structural / stromal cells	Myofibroblastic CAF (myCAF)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD140b (PDGFRβ)	PDGFRB	+	Surface	10.1038/ncb1288
+Fibroblast	Skin & tumour structural / stromal cells	Inflammatory CAF (iCAF)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Fibroblast	Skin & tumour structural / stromal cells	Inflammatory CAF (iCAF)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD140a (PDGFRα)	PDGFRA	+	Surface	10.1038/nature12783
+Fibroblast	Skin & tumour structural / stromal cells	Inflammatory CAF (iCAF)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	αSMA	ACTA2	lo	Intracellular	10.1083/jcb.122.1.103
+Fibroblast	Skin & tumour structural / stromal cells	Inflammatory CAF (iCAF)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	IL-6	IL6	+	Secreted / RNA	10.1158/2159-8290.cd-19-0094
+Fibroblast	Skin & tumour structural / stromal cells	Inflammatory CAF (iCAF)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CXCL12	CXCL12	+	Secreted / RNA	10.1158/1078-0432.ccr-09-2329
+Fibroblast	Skin & tumour structural / stromal cells	Inflammatory CAF (iCAF)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	FAP	FAP	+/−	Surface	10.1074/jbc.274.51.36505
+Fibroblast	Skin & tumour structural / stromal cells	Inflammatory CAF (iCAF)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	Decorin	DCN	+	Secreted / RNA	10.1083/jcb.136.3.729
+Fibroblast	Skin & tumour structural / stromal cells	Antigen-presenting CAF (apCAF)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Fibroblast	Skin & tumour structural / stromal cells	Antigen-presenting CAF (apCAF)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	HLA-DR	HLA-DRA;HLA-DRB1	+	Surface	10.1038/345615a0
+Fibroblast	Skin & tumour structural / stromal cells	Antigen-presenting CAF (apCAF)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD74	CD74	+	Surface	10.1126/science.1159894
+Fibroblast	Skin & tumour structural / stromal cells	Antigen-presenting CAF (apCAF)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD140a (PDGFRα)	PDGFRA	+/−	Surface	10.1038/nature12783
+Endothelial	Skin & tumour structural / stromal cells	Blood endothelial cell	Dermal / tumour vasculature	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Endothelial	Skin & tumour structural / stromal cells	Blood endothelial cell	Dermal / tumour vasculature	CD31 (PECAM-1)	PECAM1	+	Surface	10.1084/jem.178.2.449
+Endothelial	Skin & tumour structural / stromal cells	Blood endothelial cell	Dermal / tumour vasculature	VE-cadherin (CD144)	CDH5	+	Surface	10.1242/jcs.017897
+Endothelial	Skin & tumour structural / stromal cells	Blood endothelial cell	Dermal / tumour vasculature	von Willebrand factor	VWF	+	Intracellular	10.1016/s0008-6363(97)00039-4
+Endothelial	Skin & tumour structural / stromal cells	Blood endothelial cell	Dermal / tumour vasculature	CD34	CD34	+	Surface	10.1084/jem.185.1.111
+Endothelial	Skin & tumour structural / stromal cells	Blood endothelial cell	Dermal / tumour vasculature	VEGFR2 (KDR)	KDR	+	Surface	10.1016/0006-291x(92)90483-2
+Endothelial	Skin & tumour structural / stromal cells	Blood endothelial cell	Dermal / tumour vasculature	Podoplanin	PDPN	−	Surface	10.1093/emboj/cdg342
+Endothelial	Skin & tumour structural / stromal cells	Tumour (angiogenic) endothelial cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Endothelial	Skin & tumour structural / stromal cells	Tumour (angiogenic) endothelial cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD31 (PECAM-1)	PECAM1	+	Surface	10.1084/jem.178.2.449
+Endothelial	Skin & tumour structural / stromal cells	Tumour (angiogenic) endothelial cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	PLVAP	PLVAP	+	Surface	10.1002/path.1805
+Endothelial	Skin & tumour structural / stromal cells	Tumour (angiogenic) endothelial cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	ESM1	ESM1	+	Secreted / RNA	10.1074/jbc.271.34.20458
+Endothelial	Skin & tumour structural / stromal cells	Tumour (angiogenic) endothelial cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	VEGFR2 (KDR)	KDR	++	Surface	10.1016/0006-291x(92)90483-2
+Endothelial	Skin & tumour structural / stromal cells	Tumour (angiogenic) endothelial cell	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD146 (MCAM)	MCAM	+	Surface	10.1073/pnas.86.24.9891
+Endothelial	Skin & tumour structural / stromal cells	High endothelial venule (in TLS)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Endothelial	Skin & tumour structural / stromal cells	High endothelial venule (in TLS)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD31 (PECAM-1)	PECAM1	+	Surface	10.1084/jem.178.2.449
+Endothelial	Skin & tumour structural / stromal cells	High endothelial venule (in TLS)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	PNAd (MECA-79)	CHST4;FUT7	+	Carbohydrate	10.1083/jcb.107.5.1853
+Endothelial	Skin & tumour structural / stromal cells	High endothelial venule (in TLS)	Skin-cancer microenvironment (melanoma, BCC, cSCC)	CD34	CD34	+	Surface	10.1084/jem.185.1.111
+Endothelial	Skin & tumour structural / stromal cells	Lymphatic endothelial cell	Dermal / peritumoral lymphatics	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Endothelial	Skin & tumour structural / stromal cells	Lymphatic endothelial cell	Dermal / peritumoral lymphatics	CD31 (PECAM-1)	PECAM1	+	Surface	10.1084/jem.178.2.449
+Endothelial	Skin & tumour structural / stromal cells	Lymphatic endothelial cell	Dermal / peritumoral lymphatics	Podoplanin	PDPN	+	Surface	10.1093/emboj/cdg342
+Endothelial	Skin & tumour structural / stromal cells	Lymphatic endothelial cell	Dermal / peritumoral lymphatics	LYVE-1	LYVE1	+	Surface	10.1083/jcb.144.4.789
+Endothelial	Skin & tumour structural / stromal cells	Lymphatic endothelial cell	Dermal / peritumoral lymphatics	PROX1	PROX1	+	Transcription factor	10.1016/s0092-8674(00)81511-1
+Endothelial	Skin & tumour structural / stromal cells	Lymphatic endothelial cell	Dermal / peritumoral lymphatics	VEGFR3 (FLT4)	FLT4	+	Surface	10.1073/pnas.92.8.3566
+Perivascular	Skin & tumour structural / stromal cells	Pericyte / vascular smooth muscle	Dermal / tumour vasculature	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Perivascular	Skin & tumour structural / stromal cells	Pericyte / vascular smooth muscle	Dermal / tumour vasculature	CD31 (PECAM-1)	PECAM1	−	Surface	10.1084/jem.178.2.449
+Perivascular	Skin & tumour structural / stromal cells	Pericyte / vascular smooth muscle	Dermal / tumour vasculature	CD140b (PDGFRβ)	PDGFRB	+	Surface	10.1038/ncb1288
+Perivascular	Skin & tumour structural / stromal cells	Pericyte / vascular smooth muscle	Dermal / tumour vasculature	RGS5	RGS5	+	Intracellular	10.1182/blood-2004-06-2315
+Perivascular	Skin & tumour structural / stromal cells	Pericyte / vascular smooth muscle	Dermal / tumour vasculature	CD146 (MCAM)	MCAM	+	Surface	10.1073/pnas.86.24.9891
+Perivascular	Skin & tumour structural / stromal cells	Pericyte / vascular smooth muscle	Dermal / tumour vasculature	αSMA	ACTA2	+	Intracellular	10.1083/jcb.122.1.103
+Perivascular	Skin & tumour structural / stromal cells	Pericyte / vascular smooth muscle	Dermal / tumour vasculature	MCSP (CSPG4 / NG2)	CSPG4	+	Surface	10.1111/j.1755-148x.2011.00929.x
+Fibroblast	Fibroblast subtypes & adipose lineage	Papillary dermal fibroblast	Upper (papillary) dermis, under the epidermis	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Fibroblast	Fibroblast subtypes & adipose lineage	Papillary dermal fibroblast	Upper (papillary) dermis, under the epidermis	CD31 (PECAM-1)	PECAM1	−	Surface	10.1084/jem.178.2.449
+Fibroblast	Fibroblast subtypes & adipose lineage	Papillary dermal fibroblast	Upper (papillary) dermis, under the epidermis	CD140a (PDGFRα)	PDGFRA	+	Surface	10.1038/nature12783
+Fibroblast	Fibroblast subtypes & adipose lineage	Papillary dermal fibroblast	Upper (papillary) dermis, under the epidermis	CD39	ENTPD1	+	Surface	10.1016/j.molmed.2013.03.005
+Fibroblast	Fibroblast subtypes & adipose lineage	Papillary dermal fibroblast	Upper (papillary) dermis, under the epidermis	FAP	FAP	+	Surface	10.1074/jbc.274.51.36505
+Fibroblast	Fibroblast subtypes & adipose lineage	Papillary dermal fibroblast	Upper (papillary) dermis, under the epidermis	CD90	THY1	lo	Surface	10.1073/pnas.89.7.2804
+Fibroblast	Fibroblast subtypes & adipose lineage	Papillary dermal fibroblast	Upper (papillary) dermis, under the epidermis	CD36	CD36	−	Surface	10.1016/j.jid.2018.01.016
+Fibroblast	Fibroblast subtypes & adipose lineage	Papillary dermal fibroblast	Upper (papillary) dermis, under the epidermis	APCDD1	APCDD1	+	Secreted / RNA	10.1038/s42003-020-0922-4
+Fibroblast	Fibroblast subtypes & adipose lineage	Papillary dermal fibroblast	Upper (papillary) dermis, under the epidermis	Collagen I	COL1A1;COL1A2	+	Secreted / RNA	10.1016/j.jid.2017.09.045
+Fibroblast	Fibroblast subtypes & adipose lineage	Reticular dermal fibroblast	Lower (reticular) dermis	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Fibroblast	Fibroblast subtypes & adipose lineage	Reticular dermal fibroblast	Lower (reticular) dermis	CD31 (PECAM-1)	PECAM1	−	Surface	10.1084/jem.178.2.449
+Fibroblast	Fibroblast subtypes & adipose lineage	Reticular dermal fibroblast	Lower (reticular) dermis	CD140a (PDGFRα)	PDGFRA	+	Surface	10.1038/nature12783
+Fibroblast	Fibroblast subtypes & adipose lineage	Reticular dermal fibroblast	Lower (reticular) dermis	CD90	THY1	+	Surface	10.1073/pnas.89.7.2804
+Fibroblast	Fibroblast subtypes & adipose lineage	Reticular dermal fibroblast	Lower (reticular) dermis	CD36	CD36	+	Surface	10.1016/j.jid.2018.01.016
+Fibroblast	Fibroblast subtypes & adipose lineage	Reticular dermal fibroblast	Lower (reticular) dermis	CD39	ENTPD1	−	Surface	10.1016/j.molmed.2013.03.005
+Fibroblast	Fibroblast subtypes & adipose lineage	Reticular dermal fibroblast	Lower (reticular) dermis	APCDD1	APCDD1	−	Secreted / RNA	10.1038/s42003-020-0922-4
+Fibroblast	Fibroblast subtypes & adipose lineage	Reticular dermal fibroblast	Lower (reticular) dermis	Collagen I	COL1A1;COL1A2	++	Secreted / RNA	10.1016/j.jid.2017.09.045
+Fibroblast	Fibroblast subtypes & adipose lineage	PI16+ universal (adventitial) fibroblast / DPP4+ progenitor	Dermis, perivascular adventitia and subcutis (found across tissues)	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Fibroblast	Fibroblast subtypes & adipose lineage	PI16+ universal (adventitial) fibroblast / DPP4+ progenitor	Dermis, perivascular adventitia and subcutis (found across tissues)	CD31 (PECAM-1)	PECAM1	−	Surface	10.1084/jem.178.2.449
+Fibroblast	Fibroblast subtypes & adipose lineage	PI16+ universal (adventitial) fibroblast / DPP4+ progenitor	Dermis, perivascular adventitia and subcutis (found across tissues)	CD140a (PDGFRα)	PDGFRA	+	Surface	10.1038/nature12783
+Fibroblast	Fibroblast subtypes & adipose lineage	PI16+ universal (adventitial) fibroblast / DPP4+ progenitor	Dermis, perivascular adventitia and subcutis (found across tissues)	CD34	CD34	+	Surface	10.1084/jem.185.1.111
+Fibroblast	Fibroblast subtypes & adipose lineage	PI16+ universal (adventitial) fibroblast / DPP4+ progenitor	Dermis, perivascular adventitia and subcutis (found across tissues)	CD26	DPP4	+	Surface	10.1126/science.8101391
+Fibroblast	Fibroblast subtypes & adipose lineage	PI16+ universal (adventitial) fibroblast / DPP4+ progenitor	Dermis, perivascular adventitia and subcutis (found across tissues)	PI16	PI16	+	Secreted / RNA	10.1038/s41586-021-03549-5
+Fibroblast	Fibroblast subtypes & adipose lineage	PI16+ universal (adventitial) fibroblast / DPP4+ progenitor	Dermis, perivascular adventitia and subcutis (found across tissues)	CD54 (ICAM-1)	ICAM1	−	Surface	10.1126/science.aav2501
+Fibroblast	Fibroblast subtypes & adipose lineage	COL15A1+ universal fibroblast	Dermis and subcutis, near basement membranes (found across tissues)	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Fibroblast	Fibroblast subtypes & adipose lineage	COL15A1+ universal fibroblast	Dermis and subcutis, near basement membranes (found across tissues)	CD31 (PECAM-1)	PECAM1	−	Surface	10.1084/jem.178.2.449
+Fibroblast	Fibroblast subtypes & adipose lineage	COL15A1+ universal fibroblast	Dermis and subcutis, near basement membranes (found across tissues)	CD140a (PDGFRα)	PDGFRA	+	Surface	10.1038/nature12783
+Fibroblast	Fibroblast subtypes & adipose lineage	COL15A1+ universal fibroblast	Dermis and subcutis, near basement membranes (found across tissues)	COL15A1	COL15A1	+	Secreted / RNA	10.1038/s41586-021-03549-5
+Fibroblast	Fibroblast subtypes & adipose lineage	COL15A1+ universal fibroblast	Dermis and subcutis, near basement membranes (found across tissues)	PI16	PI16	−	Secreted / RNA	10.1038/s41586-021-03549-5
+Fibroblast	Fibroblast subtypes & adipose lineage	COL15A1+ universal fibroblast	Dermis and subcutis, near basement membranes (found across tissues)	CD26	DPP4	−	Surface	10.1126/science.8101391
+Fibroblast	Fibroblast subtypes & adipose lineage	Dermal papilla fibroblast	Hair-follicle dermal papilla	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Fibroblast	Fibroblast subtypes & adipose lineage	Dermal papilla fibroblast	Hair-follicle dermal papilla	CD31 (PECAM-1)	PECAM1	−	Surface	10.1084/jem.178.2.449
+Fibroblast	Fibroblast subtypes & adipose lineage	Dermal papilla fibroblast	Hair-follicle dermal papilla	CD140a (PDGFRα)	PDGFRA	+	Surface	10.1038/nature12783
+Fibroblast	Fibroblast subtypes & adipose lineage	Dermal papilla fibroblast	Hair-follicle dermal papilla	SOX2	SOX2	+	Transcription factor	10.1242/dev.038620
+Fibroblast	Fibroblast subtypes & adipose lineage	Dermal papilla fibroblast	Hair-follicle dermal papilla	CRABP1	CRABP1	+	Intracellular	10.1371/journal.pbio.0030331
+Fibroblast	Fibroblast subtypes & adipose lineage	Dermal papilla fibroblast	Hair-follicle dermal papilla	Alkaline phosphatase (ALPL)	ALPL	+	Surface	10.1371/journal.pbio.0030331
+Fibroblast	Fibroblast subtypes & adipose lineage	Dermal papilla fibroblast	Hair-follicle dermal papilla	Versican	VCAN	+	Secreted / RNA	10.1101/gad.14.10.1181
+Fibroblast	Fibroblast subtypes & adipose lineage	Committed preadipocyte (adipocyte progenitor)	Subcutaneous / dermal adipose tissue (stromal vascular fraction)	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Fibroblast	Fibroblast subtypes & adipose lineage	Committed preadipocyte (adipocyte progenitor)	Subcutaneous / dermal adipose tissue (stromal vascular fraction)	CD31 (PECAM-1)	PECAM1	−	Surface	10.1084/jem.178.2.449
+Fibroblast	Fibroblast subtypes & adipose lineage	Committed preadipocyte (adipocyte progenitor)	Subcutaneous / dermal adipose tissue (stromal vascular fraction)	CD34	CD34	+	Surface	10.1084/jem.185.1.111
+Fibroblast	Fibroblast subtypes & adipose lineage	Committed preadipocyte (adipocyte progenitor)	Subcutaneous / dermal adipose tissue (stromal vascular fraction)	CD140a (PDGFRα)	PDGFRA	+	Surface	10.1038/nature12783
+Fibroblast	Fibroblast subtypes & adipose lineage	Committed preadipocyte (adipocyte progenitor)	Subcutaneous / dermal adipose tissue (stromal vascular fraction)	CD54 (ICAM-1)	ICAM1	+	Surface	10.1126/science.aav2501
+Fibroblast	Fibroblast subtypes & adipose lineage	Committed preadipocyte (adipocyte progenitor)	Subcutaneous / dermal adipose tissue (stromal vascular fraction)	PPARγ	PPARG	+	Transcription factor	10.1016/0092-8674(94)90006-x
+Fibroblast	Fibroblast subtypes & adipose lineage	Committed preadipocyte (adipocyte progenitor)	Subcutaneous / dermal adipose tissue (stromal vascular fraction)	CD26	DPP4	−	Surface	10.1126/science.8101391
+Fibroblast	Fibroblast subtypes & adipose lineage	Committed preadipocyte (adipocyte progenitor)	Subcutaneous / dermal adipose tissue (stromal vascular fraction)	FABP4 (aP2)	FABP4	lo	Intracellular	10.1126/science.274.5291.1377
+Adipocyte	Fibroblast subtypes & adipose lineage	Mature adipocyte	Subcutaneous / dermal white adipose tissue (captured by snRNA-seq; rarely by droplet scRNA-seq)	CD45 (absent)	PTPRC	−	Surface	10.1146/annurev.immunol.21.120601.140946
+Adipocyte	Fibroblast subtypes & adipose lineage	Mature adipocyte	Subcutaneous / dermal white adipose tissue (captured by snRNA-seq; rarely by droplet scRNA-seq)	CD31 (PECAM-1)	PECAM1	−	Surface	10.1084/jem.178.2.449
+Adipocyte	Fibroblast subtypes & adipose lineage	Mature adipocyte	Subcutaneous / dermal white adipose tissue (captured by snRNA-seq; rarely by droplet scRNA-seq)	Adiponectin	ADIPOQ	+	Secreted / RNA	10.1074/jbc.270.45.26746
+Adipocyte	Fibroblast subtypes & adipose lineage	Mature adipocyte	Subcutaneous / dermal white adipose tissue (captured by snRNA-seq; rarely by droplet scRNA-seq)	Perilipin-1	PLIN1	+	Intracellular	10.1016/s0021-9258(18)99168-4
+Adipocyte	Fibroblast subtypes & adipose lineage	Mature adipocyte	Subcutaneous / dermal white adipose tissue (captured by snRNA-seq; rarely by droplet scRNA-seq)	Leptin	LEP	+	Secreted / RNA	10.1038/372425a0
+Adipocyte	Fibroblast subtypes & adipose lineage	Mature adipocyte	Subcutaneous / dermal white adipose tissue (captured by snRNA-seq; rarely by droplet scRNA-seq)	FABP4 (aP2)	FABP4	++	Intracellular	10.1126/science.274.5291.1377
+Adipocyte	Fibroblast subtypes & adipose lineage	Mature adipocyte	Subcutaneous / dermal white adipose tissue (captured by snRNA-seq; rarely by droplet scRNA-seq)	PPARγ	PPARG	+	Transcription factor	10.1016/0092-8674(94)90006-x
+Adipocyte	Fibroblast subtypes & adipose lineage	Mature adipocyte	Subcutaneous / dermal white adipose tissue (captured by snRNA-seq; rarely by droplet scRNA-seq)	CD36	CD36	+	Surface	10.1016/j.jid.2018.01.016
+Adipocyte	Fibroblast subtypes & adipose lineage	Mature adipocyte	Subcutaneous / dermal white adipose tissue (captured by snRNA-seq; rarely by droplet scRNA-seq)	CD140a (PDGFRα)	PDGFRA	−	Surface	10.1038/nature12783

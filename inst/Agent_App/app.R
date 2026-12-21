@@ -21,6 +21,21 @@ source("R/annotation_views.R")
 source("R/reference_views.R")
 source("R/berlin_views.R")
 source("R/report.R")
+source("R/de_export.R")
+source("R/integration.R")
+source("R/context_extract.R")
+source("R/scflowgate.R")
+source("R/survey.R")
+source("R/autopilot.R")
+source("R/session_log.R")
+source("R/live_log.R")
+source("R/consensus.R")
+source("R/expression_plots.R")
+source("R/condition.R")
+source("R/cluster_levels.R")
+source("R/annotation_agents.R")
+source("R/metadata_explorer.R")
+source("R/programs.R")
 for(f in sort(list.files("plugins",pattern="\\.R$",full.names=TRUE))) source(f)
 
 ui <- fluidPage(
@@ -35,25 +50,35 @@ ui <- fluidPage(
           action("load","Load uploaded data"),actionButton("demo","Load simulated demo",class="btn-default wide"),
           actionButton("qc_demo","Load QC challenge demo",class="btn-default wide"),
           tags$details(tags$summary("Attach optional metadata"),fileInput("metadata",NULL,accept=".csv",placeholder="CSV with cell column"),action("attach","Attach metadata")),
+          be_capture_import_ui(),
           textOutput("source_text")),
         step("2","Quality control",
           tags$p(class="muted","Diagnose → preview → approve before normalization."),
           action("open_playbook","Open QC playbook"),action("open_qc","Open QC workbench"),uiOutput("qc_sidebar")),
-        step("3","Normalization",
+        step("3","Normalization & integration",
+          radioButtons("norm_method","Method",c("SCTransform (v2)"="sct","LogNormalize"="lognorm"),selected="sct"),
+          conditionalPanel("input.norm_method === 'sct'",uiOutput("norm_batch_ui"),
+            conditionalPanel("input.norm_batch && input.norm_batch !== 'none'",selectInput("norm_integration","Integration method",choices=setNames(names(integration_methods()),integration_methods()),selected=if(requireNamespace("harmony",quietly=TRUE)) "harmony" else "cca"),
+              conditionalPanel("input.norm_integration === 'harmony'",uiOutput("norm_harmony_ui")))),
+          uiOutput("norm_regress_ui"),uiOutput("norm_cov_warn"),
           numericInput("hvg","Variable genes",2000,10,10000,step=100),
-          numericInput("scale_factor","Scale factor",10000,100,1000000,step=1000),
+          numericInput("scale_factor","Scale factor (log-normalized RNA)",10000,100,1000000,step=1000),
+          tags$p(class="muted","PCA, clustering and UMAP use this space for the rest of the analysis; markers and expression plots use log-normalized RNA."),
           action("norm","Normalize & scale")),
         step("4","Dimensionality reduction",
           numericInput("npcs","PCA components",30,3,100),action("pca","Run PCA")),
         step("5","Clustering",
           numericInput("dims","PCs for clustering",20,2,100),
-          numericInput("resolution","Resolution",0.5,0.05,3,step=.05),
+          textInput("res_levels","Resolutions to keep","0.2, 0.5, 1.0, 2.0"),
+          numericInput("resolution","Active resolution",0.5,0.01,5,step=.05),
           numericInput("k","Neighbors",20,5,100),
+          tags$p(class="muted","All levels are kept (Embedding → Clustering levels); the active one drives markers and annotation."),
           action("cluster","Cluster & UMAP")),
         step("6","Markers",
           numericInput("min_pct","Min expression fraction",0.1,0,1,step=.05),
           numericInput("logfc","Min log-fold change",.25,0,5,step=.05),
           numericInput("max_test","Max cells per identity",1000,30,100000,step=100),
+          radioButtons("expr_values","Expression values for markers and plots",c("RNA assay (log-normalized)"="RNA","SCT assay (VST-corrected)"="SCT"),selected="RNA"),
           action("markers","Find cluster markers")),
         step("7","Cell type annotation",tags$p(class="muted","Review marker evidence and experimental plausibility."),action("open_annotation","Open annotation")),
         tags$small(class="muted","Repeat upstream steps to replace downstream results. All successful actions are recorded.")),
@@ -67,9 +92,14 @@ ui <- fluidPage(
               panel("Analysis summary",uiOutput("summary"),subtitle="Live evidence from the current workflow revision.")),
             tabPanel("Playbook",value="playbook",
               panel("Study context & design",tags$p("Document the independent donor, condition, technical capture and batch separately. Values entered here and anonymized aggregate design statistics may be shared with your configured API if you consent."),
+                tags$details(class="ctx-methods",open=NA,tags$summary("Fill from a paper's methods text"),
+                  textAreaInput("ctx_methods",NULL,"",rows=6,width="100%",placeholder="Paste the methods section (species, tissue, sorting, platform, genotype/treatment). Do not paste patient identifiers."),
+                  action("ctx_fill","Draft context from methods"),
+                  tags$p(class="muted","Fills this form and the Annotation context form as a draft for you to check, then save. With API sharing on, the pasted text and metadata column names (no data values) go to the model; otherwise a local keyword extraction is used. You can also paste methods into the agent chat and ask it to fill the context."),
+                  uiOutput("ctx_draft_ui")),
                 div(class="inline-inputs",textInput("pb_species","Species","unknown"),textInput("pb_tissue","Tissue / system","unknown"),
                   textInput("pb_chemistry","Chemistry / pipeline","unknown"),selectInput("pb_modality","Modality",c("RNA only","RNA + ADT","RNA + hashing","RNA + VDJ","RNA + ATAC","Other / unknown"))),
-                uiOutput("pb_design_fields"),textAreaInput("pb_question","Biological question (no identifiers)","",rows=2),
+                uiOutput("pb_design_fields"),uiOutput("pb_cmp_note"),textAreaInput("pb_question","Biological question (no identifiers)","",rows=2),
                 textInput("pb_expected","Expected cell types (optional)",""),action("pb_save_context","Save study context"),
                 tags$p(class="muted","Set preparation and called-cell status in the QC tab. Context and metadata mappings are not guessed.")),
               panel("Upstream sequencing metrics",tags$p("Optional standardized CSV: one row per local capture. Upload measured pipeline metrics (0–100 percentages). Missing metrics remain unavailable; no sequencing metrics are inferred from UMI counts."),
@@ -118,6 +148,7 @@ ui <- fluidPage(
                 subtitle="Compare pooled versus capture-specific MAD filtering; sensitivity shows candidate plans, not applied exclusions."),
               panel("Optional doublet scoring",tags$p("High depth is only a heuristic. scDblFinder estimates candidate multiplets using the confirmed fraction and capture grouping. Requires optional packages and at least 100 eligible cells per group. Run after creating a permissive QC preview if needed."),
                 action("qc_doublet_run","Run scDblFinder"),uiOutput("qc_doublet_status"),plotOutput("qc_doublet_plot",height=290),DTOutput("qc_doublet_table")),
+              be_doubletfinder_panel(),
               panel("Preview an exclusion plan",
                 radioButtons("qc_mode","Filtering strategy",choices=c("Capture-adaptive MAD"="adaptive","Global numeric thresholds"="global"),selected="adaptive",inline=TRUE),
                 conditionalPanel("input.qc_mode === 'adaptive'",div(class="inline-inputs",
@@ -142,21 +173,31 @@ ui <- fluidPage(
                 DTOutput("qc_post_clusters"),plotOutput("qc_pc_plot",height=300),DTOutput("qc_pc_table"),
                 selectInput("qc_umap_metric","QC overlay",choices=c("Mitochondrial %"="mt_pct","UMIs"="umis","Genes"="features","Top 20 %"="top20_pct","Stress %"="stress_pct")),
                 plotOutput("qc_umap_plot",height=350),
-                subtitle="Evaluate capture dominance, low-quality clusters, and correlations between QC metrics and PCs; associations are not proof of a technical artifact.")),
+                subtitle="Evaluate capture dominance, low-quality clusters, and correlations between QC metrics and PCs; associations are not proof of a technical artifact."),
+              be_cycle_panel()),
             tabPanel("Embedding",value="embedding",
               panel("Principal components",plotOutput("pca_plot",height=275)),
-              panel("UMAP",plotOutput("umap",height=440),subtitle="Cells grouped by graph cluster or provisional label."),
-              panel("Cluster composition",DTOutput("clusters"),uiOutput("group_picker"),plotOutput("composition",height=290))),
+              panel("UMAP",uiOutput("norm_status"),plotOutput("umap",height=440),subtitle="Cells grouped by graph cluster or provisional label."),
+              panel("Cluster composition",DTOutput("clusters"),uiOutput("group_picker"),plotOutput("composition",height=290)),
+              panel("Batch integration check",uiOutput("int_summary"),
+                radioButtons("int_color","Colour UMAPs by",c("Batch"="batch","Cluster"="cluster"),inline=TRUE),
+                plotOutput("int_umaps",height=420),
+                tags$h4("Unintegrated (rows) vs integrated clusters (columns), cells"),DTOutput("int_cluster_tab"),
+                downloadButton("download_int_xlsx","Integration check (Excel)"),
+                subtitle="Shown when step 3 integrates a batch column: the active, integrated clustering against an unintegrated clustering of the same SCTransform PCA."),
+              cl_levels_panel(),
+              be_tsne_panel()),
             tabPanel("Markers",value="markers",
-              panel("Cluster markers",DTOutput("marker_table"),downloadButton("download_markers","Download marker CSV"),
+              panel("Cluster markers",DTOutput("marker_table"),downloadButton("download_markers","Download marker CSV"),downloadButton("download_de_xlsx","All genes per cluster (Excel)"),
                     subtitle="Exploratory cell-level positive markers, not replicate-level DE."),
-              panel("Gene expression",div(class="inline-inputs",textInput("gene","Exact gene symbol","CD3D"),action("inspect","Inspect gene")),
-                    plotOutput("gene_plot",height=380),verbatimTextOutput("gene_summary")),
+              be_overlap_panel(),
               panel("Cell identity review",action("open_annotation_markers","Open annotation"),DTOutput("labels"),
                     subtitle="Review context-aware identity suggestions in Annotation; original graph clusters are retained.")),
+            expression_ui(),
+            condition_ui(),
+            metadata_ui(),
             annotation_ui(),
             reference_ui(),
-            berlin_ui(),
             tabPanel("Connectivity",value="connectivity",
               panel("Ligand–receptor screen",
                     tags$p("Identify possible directed links from a small curated gene-pair panel. Scores are descriptive and not statistically validated."),
@@ -167,16 +208,16 @@ ui <- fluidPage(
                     subtitle="Sender ligand × receiver receptor, using mean log-normalized expression.")),
             tabPanel("Report",value="report",
               panel("Interpretation & export",tags$p("Generate a narrative using aggregate evidence, then download an independent HTML report with plots, methods, audit log and environment."),
-                    action("interpret","Generate agent interpretation"),uiOutput("narrative"),div(class="download-row",
-                    downloadButton("report","HTML report"),downloadButton("download_rds","Seurat RDS"),downloadButton("download_audit","Audit CSV")),
+                    action("interpret","Generate agent interpretation"),uiOutput("narrative"),be_export_ui(),
                     subtitle="No agent connection is required to export a report.")),
-            tabPanel("History",value="history",panel("Executed analysis log",DTOutput("audit"),subtitle="All runs, validated arguments, errors and revision numbers."),
+            tabPanel("History",value="history",panel("Executed analysis log",downloadButton("session_log_history","Download session log"),DTOutput("audit"),subtitle="All runs, validated arguments, errors and revision numbers. The session log adds the survey/Autopilot record, agent steps, settings and package versions."),
               panel("Agent decision trace",DTOutput("agent_trace"),div(class="download-row",
                     downloadButton("download_trace_csv","Trace CSV"),downloadButton("download_trace_json","Trace JSON")),
                     subtitle="Every agent request, reasoning summary, tool call with arguments, tool result and answer in this session. Earlier steps are replayed to the model on later requests.")))),
       div(class="agent-side",
           div(class="agent-heading",div(class="agent-avatar",icon("comment-dots")),div(tags$h3("Analysis agent"),tags$p("Tool calling · bounded execution"))),
           uiOutput("agent_status"),
+          uiOutput("workflow_next"),
           div(id="agent-live",class="agent-live"),
           uiOutput("agent_gate"),
           tags$details(tags$summary("API & data-sharing settings"),
@@ -190,6 +231,18 @@ ui <- fluidPage(
               actionButton("suggest_post","Review cluster-specific QC",class="prompt-button"),
               actionButton("suggest_run","Run the basic analysis pipeline",class="prompt-button"),
               actionButton("suggest_interpret","Interpret clusters and markers",class="prompt-button"))),
+          div(class="survey-box",
+            actionButton("survey_run","Survey all methods",icon=icon("list-check"),class="btn-default wide"),
+            radioButtons("survey_mode",NULL,inline=FALSE,selected="after",choices=c(
+              "Autopilot: run everything without stopping"="auto",
+              "Evaluate after (stops for your QC approval)"="after",
+              "Evaluate each step (stops for QC approval; low-quality data)"="each",
+              "No model evaluation (stops for QC approval)"="none")),
+            radioButtons("consolidation_mode","Final annotation consolidation",inline=FALSE,selected="single",choices=c(
+              "1 agent reviews all evidence"="single","3 agents debate (marker biologist, reference analyst, skeptic), a chair decides"="debate")),
+            tags$small("Autopilot applies the recommended QC plan and confirms a default annotation context for you (choosing it is your approval), runs everything to the end, then lists each decision and how to undo it. Other modes run every applicable method locally, stopping at your QC approval. Evaluate after: one model pass reads all results at the end. Evaluate each step: a short model check after QC, clustering and annotation that can stop the survey before later steps build on a problem.")),
+          div(class="session-log-link",downloadLink("session_log","\u2b07 Download session log"),
+            tags$small(" \u2014 what ran, what was skipped or failed and why; send it when something gets stuck. No data, barcodes or API key.")),
           div(class="chat-scroll",uiOutput("conversation")),
           div(class="agent-compose",textAreaInput("prompt",NULL,placeholder="Ask to run a step, change parameters, inspect genes, or explain results…",rows=4),
              actionButton("send","Send to agent",icon=icon("paper-plane"),class="btn-primary wide"),
@@ -216,8 +269,8 @@ server <- function(input,output,session) {
       if("donor_id" %in% names(ns$raw[[]])) {pc$donor_field<-"donor_id";pc$condition_field<-"condition";pc$batch_field<-"batch"}
       ns<-pb_configure(ns,pc)
       # The simulated demo has a known design, so its annotation context is filled in instead of asking.
-      ns<-ann_configure(ns,"synthetic","blood","unselected",
-        model="Simulated PBMC-like demo data with T, NK, B and monocyte-like expression programs (no real samples).",
+      ns<-ann_configure(ns,"human","blood","unselected",
+        model="Simulated PBMC-like demo data (human gene symbols) with T, NK, B and monocyte-like expression programs (no real samples).",
         expected="T,NK,B,Myeloid")
     }
     ns$revision <- old$revision+1L
@@ -274,13 +327,12 @@ server <- function(input,output,session) {
   run <- function(name,args=list(),origin="manual") {
     z <- dispatch(s(),name,args,origin)
     s(z$state)
-    if(!isTRUE(z$result$ok) && origin=="manual") showNotification(z$local_error,type="error",duration=8)
+    if(!isTRUE(z$result$ok) && origin=="manual") showNotification(friendly_error(z$local_error,s()),type="error",duration=10)
     if(isTRUE(z$result$ok) && origin=="manual") showNotification(paste(name,"completed"),type="message")
     if(isTRUE(z$result$ok) && origin=="agent") {
-      tabs <- c(run_playbook_audit="playbook",record_playbook_decision="playbook",compare_qc_candidates="playbook",preview_ranked_candidate="qc",qc_diagnose="qc",preview_qc_global="qc",preview_qc_adaptive="qc",score_doublets="qc",review_cluster_qc="qc",normalize="embedding",pca="embedding",cluster_umap="embedding",
-          find_markers="markers",inspect_gene="markers",rank_cell_identities="annotation",run_singler="reference",run_scgate="reference",load_scgate_database="reference",run_scgate_database_model="reference",run_seurat_reference="reference",run_azimuth="reference",propose_cell_identity="annotation",inspect_annotation_cluster="annotation",screen_connectivity="connectivity",run_berlin_sctype="berlin",run_berlin_marker_overlap="berlin",run_berlin_dotplot="berlin",score_berlin_cell_cycle="berlin",run_berlin_tsne="berlin",compare_berlin_resolutions="berlin",run_berlin_custom_scgate="reference",score_berlin_doubletfinder="berlin",run_berlin_signature_gate="reference",preview_berlin_regression="berlin")
-      if(name %in% names(tabs)) {updateTabsetPanel(session,"analysis_tab",selected=unname(tabs[name]))
-        if(isTRUE(input$live_follow)) session$sendCustomMessage("agent_switch_tab",list(tab=unname(tabs[name])))}
+      tab <- agent_tab_for(name)
+      if(!is.null(tab)) {updateTabsetPanel(session,"analysis_tab",selected=tab)
+        if(isTRUE(input$live_follow)) session$sendCustomMessage("agent_switch_tab",list(tab=tab))}
     }
     z$result
   }
@@ -306,28 +358,64 @@ server <- function(input,output,session) {
       ns$revision<-ns$revision+1L;s(audit_event(ns,"configure_capture_group",list(),"OK","manual"))
       be_staged(list());showNotification("Confirm assay and cell-calling status in QC.",type="message")},error=notify_error)
   })
-  observeEvent(input$be_sctype,manual("run_berlin_sctype",list(tissue=input$be_tissue,min_markers=input$be_min_markers,min_cluster_score=input$be_sctype_min),"berlin"))
+  observeEvent(input$be_sctype,manual("run_berlin_sctype",list(tissue=input$be_tissue,min_markers=input$be_min_markers,min_cluster_score=input$be_sctype_min),"reference"))
   output$be_sctype_summary<-renderDT({req(at_least(s(),"clustered"));z<-ref_compare(s(),"all");if(!nrow(z)) return(dt(data.frame()));dt(z[grepl("ScType",z$method),,drop=FALSE])})
   observeEvent(input$be_list_sets,{
     req(!busy());tryCatch({z<-be_sets(s(),input$be_set_source,input$be_set_query);be_set_catalog(data.frame(set=names(z),genes=lengths(z)))},error=notify_error)
   })
   output$be_set_catalog<-renderDT(dt(be_set_catalog()))
-  observeEvent(input$be_overlap_run,manual("run_berlin_marker_overlap",list(source=input$be_set_source,query=input$be_set_query,min_fc=input$be_overlap_fc,min_pct=input$be_overlap_pct,max_p=input$be_overlap_p),"berlin"))
+  observeEvent(input$be_overlap_run,manual("run_berlin_marker_overlap",list(source=input$be_set_source,query=input$be_set_query,min_fc=input$be_overlap_fc,min_pct=input$be_overlap_pct,max_p=input$be_overlap_p),"markers"))
   output$be_overlap_table<-renderDT({req(s()$berlin$overlap);dt(s()$berlin$overlap$table)})
   output$be_overlap_csv<-downloadHandler(function()"BERLIN_marker_overlap.csv",function(file){req(s()$berlin$overlap);write.csv(s()$berlin$overlap$table,file,row.names=FALSE)})
   observeEvent(input$be_custom_sets_save,{
     req(!busy(),input$be_custom_sets_file);tryCatch({ns<-be_custom_sets(s(),read.csv(input$be_custom_sets_file$datapath,stringsAsFactors=FALSE));ns$revision<-ns$revision+1L;ns$narrative<-NULL;s(audit_event(ns,"register_berlin_gene_sets",list(n=length(ns$berlin$custom_sets)),"OK","manual"))},error=notify_error)
   })
-  observeEvent(input$be_dot_run,manual("run_berlin_dotplot",list(genes=input$be_dot_genes),"berlin"))
-  output$be_dot_fig<-renderPlot({req(s()$berlin$dotplot);be_dot_fig(s())})
-  output$be_dot_table<-renderDT({req(s()$berlin$dotplot);dt(s()$berlin$dotplot$table)})
+  observeEvent(input$be_dot_run,{mode<-input$be_dot_mode %||% "lineage"
+    if(identical(mode,"list")) manual("run_berlin_dotplot",list(genes=input$be_dot_genes),"expression")
+    else if(identical(mode,"lineage")) {if(!length(input$expr_lineage)) {showNotification("Choose at least one lineage gene set.",type="warning");return()}
+      manual("run_lineage_dotplot",list(groups=paste(input$expr_lineage,collapse=",")),"expression")}
+    else manual("run_marker_dotplot",list(top_n=input$be_dot_top %||% 3),"expression")})
+  output$expr_species<-renderText({req(at_least(s(),"loaded"));paste0("Gene symbols: ",lineage_species(s())," (from the annotation context, or symbol case when not confirmed).")})
+  # Violin plots: gene list follows the latest dot heatmap; plot drawn on request.
+  expr_last<-reactiveVal(list(universe="",genes=NULL))
+  observe({st<-s();if(is.null(st$object)) return()
+    uni<-paste(nrow(st$object),head(rownames(st$object),1));g<-st$berlin$dotplot$genes;last<-isolate(expr_last())
+    if(!identical(uni,last$universe)||!identical(g,last$genes)) {
+      updateSelectizeInput(session,"expr_vln_genes",choices=rownames(st$object),selected=if(length(g)) head(g,6) else isolate(input$expr_vln_genes),server=TRUE)
+      expr_last(list(universe=uni,genes=g))}})
+  output$expr_vln_group_ui<-renderUI({req(at_least(s(),"clustered"));f<-expr_group_fields(s());cur<-isolate(input$expr_vln_group)
+    selectInput("expr_vln_group","Group by",choices=c("Cluster (with identity)"="cluster",f),selected=if(!is.null(cur)&&cur %in% c("cluster",f)) cur else "cluster")})
+  output$expr_vln_split_ui<-renderUI({req(at_least(s(),"clustered"));f<-expr_group_fields(s());f<-f[vapply(f,function(k) length(unique(s()$object[[k]][,1]))<=6,TRUE)]
+    cur<-isolate(input$expr_vln_split);selectInput("expr_vln_split","Split by (e.g. condition)",choices=c("None"="none",f),selected=if(!is.null(cur)&&cur %in% c("none",f)) cur else "none")})
+  expr_vln<-reactiveVal(NULL)
+  observeEvent(input$expr_vln_run,{req(at_least(s(),"clustered"))
+    if(!length(input$expr_vln_genes)) {showNotification("Choose genes for the violin plots.",type="warning");return()}
+    expr_vln(list(genes=input$expr_vln_genes,group=input$expr_vln_group %||% "cluster",split=input$expr_vln_split %||% "none",style=input$expr_vln_style %||% "scpubr"))
+    live_log("violin",genes=length(input$expr_vln_genes),group=input$expr_vln_group,split=input$expr_vln_split)})
+  expr_vln_fig<-reactive({v<-expr_vln();req(v,at_least(s(),"clustered"));expr_violin(s(),v$genes,v$group,v$split,v$style)})
+  expr_vln_dims<-reactive({v<-expr_vln();req(v);ng<-if(identical(v$group,"cluster")) length(unique(s()$object$seurat_clusters)) else length(unique(s()$object[[v$group]][,1]))
+    expr_violin_size(length(v$genes),ng*(if(identical(v$split,"none")) 1 else 1.6))})
+  output$expr_vln_plot_ui<-renderUI({req(expr_vln());plotOutput("expr_vln_fig",height=paste0(round(96*expr_vln_dims()[["height"]]),"px"))})
+  output$expr_vln_fig<-renderPlot(expr_vln_fig(),bg="white")
+  vln_file<-function(ext) downloadHandler(function() paste0("BERLIN_violin_",format(Sys.Date(),"%Y%m%d"),".",ext),function(file) {
+    sz<-expr_vln_dims();ggplot2::ggsave(file,expr_vln_fig(),width=sz[["width"]],height=sz[["height"]],dpi=300,bg="white",device=if(ext=="pdf") grDevices::cairo_pdf else "png")})
+  output$expr_vln_png<-vln_file("png");output$expr_vln_pdf<-vln_file("pdf")
+  output$be_dot_plot_ui<-renderUI({req(s()$berlin$dotplot);plotOutput("be_dot_fig",height=paste0(round(96*be_dot_size(s())[["height"]]),"px"))})
+  output$be_dot_fig<-renderPlot({req(s()$berlin$dotplot);be_dot_fig(s(),input$be_dot_color %||% "scaled",style=input$be_dot_style %||% "scpubr")},bg="white")
+  dot_file<-function(ext) downloadHandler(function() paste0("BERLIN_dot_heatmap_",format(Sys.Date(),"%Y%m%d"),".",ext),function(file) {
+    req(s()$berlin$dotplot);sz<-be_dot_size(s())
+    ggplot2::ggsave(file,be_dot_fig(s(),input$be_dot_color %||% "scaled",style=input$be_dot_style %||% "scpubr"),width=sz[["width"]],height=sz[["height"]],dpi=300,bg="white",device=if(ext=="pdf") grDevices::cairo_pdf else "png")})
+  output$be_dot_png<-dot_file("png");output$be_dot_pdf<-dot_file("pdf")
+  output$be_dot_csv<-downloadHandler(function() "BERLIN_dot_heatmap_table.csv",function(file) {req(s()$berlin$dotplot);write.csv(s()$berlin$dotplot$table,file,row.names=FALSE)})
+  output$be_dot_table<-renderDT({req(s()$berlin$dotplot);x<-s()$berlin$dotplot$table;ids<-unique(x$cluster)
+    idn<-setNames(vapply(ids,function(k) cl_identity(s(),k),""),ids); dt(cbind(cluster=x$cluster,identity=unname(idn[x$cluster]),x[,setdiff(names(x),"cluster"),drop=FALSE]))})
   output$be_dot_missing<-renderText({req(s()$berlin$dotplot);paste("Unobserved:",paste(s()$berlin$dotplot$missing,collapse=", "))})
-  observeEvent(input$be_cycle_run,manual("score_berlin_cell_cycle",list(),"berlin"))
+  observeEvent(input$be_cycle_run,manual("score_berlin_cell_cycle",list(),"qc"))
   output$be_cycle_table<-renderDT({req(s()$berlin$cycle);dt(s()$berlin$cycle$table)})
-  observeEvent(input$be_tsne_run,manual("run_berlin_tsne",list(dims=input$be_tsne_dims,perplexity=input$be_tsne_perp),"berlin"))
+  observeEvent(input$be_tsne_run,manual("run_berlin_tsne",list(dims=input$be_tsne_dims,perplexity=input$be_tsne_perp),"embedding"))
   output$be_tsne_fig<-renderPlot({req(s()$berlin$tsne);Seurat::DimPlot(s()$object,reduction="tsne",group.by=if(at_least(s(),"clustered")) "seurat_clusters" else "orig.ident")})
-  observeEvent(input$be_res_run,manual("compare_berlin_resolutions",list(resolutions=input$be_res_values),"berlin"))
-  observeEvent(input$be_reg_run,manual("preview_berlin_regression",list(covariate=input$be_reg_cov,dims=20),"berlin"))
+  observeEvent(input$be_res_run,manual("compare_berlin_resolutions",list(resolutions=input$be_res_values),"embedding"))
+  observeEvent(input$be_reg_run,manual("preview_berlin_regression",list(covariate=input$be_reg_cov,dims=20),"qc"))
   output$be_reg_table<-renderDT({req(s()$berlin$regression);dt(s()$berlin$regression$table)})
   output$be_res_table<-renderDT({req(s()$berlin$resolutions);dt(s()$berlin$resolutions$table)})
   observeEvent(input$be_gate_save,{
@@ -337,7 +425,7 @@ server <- function(input,output,session) {
   observeEvent(input$be_legacy_gate_run,{req(input$be_legacy_gate_selected);manual("run_berlin_signature_gate",list(signature_id=input$be_legacy_gate_selected,pos_thr=input$be_gate_pos,neg_thr=input$be_gate_neg),"reference")})
   output$be_gate_select<-renderUI(selectInput("be_gate_selected","Registered model",choices=names(s()$berlin$custom_gates)))
   observeEvent(input$be_gate_run,{req(input$be_gate_selected);manual("run_berlin_custom_scgate",list(id=input$be_gate_selected,pos_thr=input$be_gate_pos,neg_thr=input$be_gate_neg),"reference")})
-  observeEvent(input$be_df_run,manual("score_berlin_doubletfinder",list(expected_rate=input$be_df_rate,pK=input$be_df_pk,pcs=input$be_df_pcs),"berlin"))
+  observeEvent(input$be_df_run,manual("score_berlin_doubletfinder",list(expected_rate=input$be_df_rate,pK=input$be_df_pk,pcs=input$be_df_pcs),"qc"))
   output$be_df_table<-renderDT({req(s()$berlin$df);dt(s()$berlin$df$table)})
   output$be_meta_csv<-downloadHandler(function()"BERLIN_extended_metadata.csv",function(file){need(s(),"loaded");q<-be_export(s());write.csv(data.frame(cell=colnames(q),q[[]],check.names=FALSE),file,row.names=FALSE)})
   output$be_full_rds<-downloadHandler(function()"BERLIN_extended_seurat.rds",function(file){need(s(),"loaded");saveRDS(be_export(s()),file)})
@@ -367,9 +455,49 @@ server <- function(input,output,session) {
     good<-names(m)[vapply(m,function(x) is.atomic(x)&&length(unique(x[!is.na(x)]))<=1000,logical(1))]
     good<-setdiff(good,c("nCount_RNA","nFeature_RNA","percent.mt","simulated_truth","qc_truth","seurat_clusters","cluster_label","orig.ident"))
     ch<-c("Not selected"="",good)
-    div(class="inline-inputs",selectInput("pb_donor","Biological donor",choices=ch,selected=c$donor_field),
-      selectInput("pb_condition","Condition / group",choices=ch,selected=c$condition_field),
-      selectInput("pb_batch","Technical batch",choices=ch,selected=c$batch_field))
+    d<-s()$context_draft$fields;sel<-function(f) if(!is.null(d[[f]])&&d[[f]] %in% good) d[[f]] else c[[f]]
+    div(class="inline-inputs",selectInput("pb_donor","Biological donor",choices=ch,selected=sel("donor_field")),
+      selectInput("pb_condition","Condition / group",choices=ch,selected=sel("condition_field")),
+      selectInput("pb_batch","Technical batch",choices=ch,selected=sel("batch_field")))
+  })
+  # ---- Draft context from methods text (filled into the forms; the researcher saves) ----
+  observeEvent(input$ctx_fill,{
+    req(!busy(),at_least(s(),"loaded"))
+    use_model<-isTRUE(input$consent)&&!isFALSE(api_state()$ok)
+    tryCatch({
+      id<-showNotification(if(use_model) "Reading the methods text with the model..." else "Reading the methods text (offline keyword extraction)...",duration=NULL)
+      on.exit(removeNotification(id),add=TRUE)
+      ns<-ctx_draft_from_methods(s(),input$ctx_methods,use_model=use_model)
+      s(audit_event(ns,"draft_context_from_methods",list(characters=nchar(input$ctx_methods)),"OK","manual",ns$context_draft$source))
+    },error=notify_error)
+  })
+  ctx_filled<-reactiveVal("")
+  observeEvent(s()$context_draft$id,{
+    d<-s()$context_draft;req(!is.null(d),!identical(ctx_filled(),d$id));ctx_filled(d$id);f<-d$fields
+    if(!is.null(f$species)) updateTextInput(session,"pb_species",value=f$species)
+    if(!is.null(f$tissue)) updateTextInput(session,"pb_tissue",value=f$tissue)
+    if(!is.null(f$chemistry)) updateTextInput(session,"pb_chemistry",value=f$chemistry)
+    if(!is.null(f$modality)) updateSelectInput(session,"pb_modality",selected=f$modality)
+    if(!is.null(f$question)) updateTextAreaInput(session,"pb_question",value=f$question)
+    if(!is.null(f$expected_cell_types)) updateTextInput(session,"pb_expected",value=f$expected_cell_types)
+    if(!is.null(f$donor_field)) updateSelectInput(session,"pb_donor",selected=f$donor_field)
+    if(!is.null(f$condition_field)) updateSelectInput(session,"pb_condition",selected=f$condition_field)
+    if(!is.null(f$batch_field)) updateSelectInput(session,"pb_batch",selected=f$batch_field)
+    if(!is.null(f$organism)) updateSelectInput(session,"ann_organism",selected=f$organism)
+    if(!is.null(f$specimen)) updateSelectInput(session,"ann_specimen",selected=f$specimen)
+    if(!is.null(f$enrichment)) updateSelectInput(session,"ann_enrichment",selected=f$enrichment)
+    if(!is.null(f$model)) updateTextAreaInput(session,"ann_model",value=f$model)
+    if(!is.null(f$expected)) updateSelectizeInput(session,"ann_expected",selected=f$expected)
+    if(!is.null(f$unexpected)) updateSelectizeInput(session,"ann_unexpected",selected=f$unexpected)
+    if(!is.null(f$notes)) updateTextAreaInput(session,"ann_notes",value=f$notes)
+    showNotification("Context draft filled in. Check the fields, then Save study context (Playbook) and Confirm annotation context (Annotation).",type="message",duration=10)
+  })
+  output$ctx_draft_ui<-renderUI({
+    d<-s()$context_draft;if(is.null(d)) return(NULL);z<-ctx_draft_table(d)
+    div(class="ctx-draft",tags$p(tags$strong("Draft filled in \u2014 not saved yet. "),paste0(d$source," \u00b7 ",d$time,". Check each field below against the text, edit if needed, then click Save study context here and Confirm annotation context in the Annotation tab.")),
+      tags$table(class="int-table",tags$thead(tags$tr(tags$th("Field"),tags$th("Drafted value"),tags$th("Supporting text"))),
+        tags$tbody(lapply(seq_len(nrow(z)),function(i) tags$tr(tags$td(z$field[i]),tags$td(z$value[i]),tags$td(class="muted",z$evidence[i]))))),
+      if(any(!c("species","specimen","enrichment") %in% names(d$fields))) tags$p(class="int-warn",paste("Not found in the text:",paste(c(species="species",specimen="specimen",enrichment="sorting/enrichment")[setdiff(c("species","specimen","enrichment"),names(d$fields))],collapse=", "),"\u2014 fill these in yourself.")))
   })
   output$pb_upstream_template <- downloadHandler(function() "BERLIN_upstream_metrics_template.csv",function(file) {
     write.csv(as.data.frame(setNames(lapply(c("capture",pb_upstream_fields,"reference","chemistry"),function(x) NA),c("capture",pb_upstream_fields,"reference","chemistry"))),file,row.names=FALSE,na="")
@@ -483,11 +611,174 @@ server <- function(input,output,session) {
     manual("score_doublets",list(expected_rate=r),"qc")
   })
   observeEvent(input$qc_post_run,manual("review_cluster_qc",list(detail=1),"qc"))
-  observeEvent(input$norm,manual("normalize",list(nfeatures=input$hvg,scale_factor=input$scale_factor),"embedding"))
+  norm_form <- function() {m<-input$norm_method %||% "sct";b<-if(identical(m,"sct")) input$norm_batch %||% "none" else "none"
+    integ<-input$norm_integration %||% "cca"
+    list(nfeatures=input$hvg,scale_factor=input$scale_factor,method=m,batch_field=b,integration=integ,
+      regress=if(length(input$norm_regress)) paste(input$norm_regress,collapse=",") else "none",
+      harmony_vars=if(identical(integ,"harmony") && !identical(b,"none") && length(setdiff(input$norm_harmony_vars,b))) paste(setdiff(input$norm_harmony_vars,b),collapse=",") else "none")}
+  output$norm_regress_ui <- renderUI({req(at_least(s(),"loaded"));ch<-norm_regress_choices(s());cur<-isolate(input$norm_regress)
+    lab<-setNames(ch,ifelse(ch=="CC.Difference","Cell cycle: S - G2M difference (keeps cycling cells)",ifelse(ch=="S.Score","Cell cycle: S score",ifelse(ch=="G2M.Score","Cell cycle: G2M score",ch))))
+    tagList(selectizeInput("norm_regress","Regress out (optional)",choices=lab,selected=intersect(cur,ch),multiple=TRUE,options=list(plugins=list("remove_button"),placeholder="e.g. cell cycle, percent.mt")),
+      tags$small(class="muted","Removed from SCTransform residuals (or scaled data) before PCA. Cell-cycle scores are computed here."))})
+  output$norm_harmony_ui <- renderUI({req(at_least(s(),"loaded"));f<-norm_correction_choices(s(),input$norm_batch);cur<-isolate(input$norm_harmony_vars)
+    selectizeInput("norm_harmony_vars","Harmony: also correct for",choices=f,selected=intersect(cur,f),multiple=TRUE,options=list(plugins=list("remove_button"),placeholder="e.g. sex"))})
+  output$norm_cov_warn <- renderUI({req(at_least(s(),"loaded"));f<-norm_form()
+    w<-tryCatch(norm_covariate_warnings(s(),norm_parse_vars(f$regress),norm_parse_vars(f$harmony_vars)),error=function(e) character())
+    b<-if(!identical(f$batch_field,"none") && f$batch_field %in% norm_protected(s())) paste0("'",f$batch_field,"' is the condition you compare: integrating over it removes the differences you want to test.") else character()
+    w<-c(b,w); if(!length(w)) return(NULL); tagList(lapply(w,function(x) tags$p(class="int-warn",x)))})
+  observeEvent(input$norm,manual("normalize",norm_form(),"embedding"))
+  # ---- Expression values (RNA or SCT) for markers, dot heatmaps, violins, per-cluster FindMarkers ----
+  observeEvent(input$expr_values,{if(identical(input$expr_values,s()$expr_values %||% "RNA")) return()
+    tryCatch({ns<-set_expression_values(s(),input$expr_values);s(audit_event(ns,"set_expression_values",list(values=input$expr_values),"OK","manual"))},
+      error=function(e) {notify_error(e);updateRadioButtons(session,"expr_values",selected="RNA")})},ignoreInit=TRUE)
+  # ---- Functional programs ----
+  observeEvent(input$prog_run,withProgress(message="Scoring functional programs",value=.3,
+    manual("score_functional_programs",list(groups=if(length(input$prog_groups)) paste(input$prog_groups,collapse=",") else "default",
+      custom=if(nzchar(trimws(input$prog_custom %||% ""))) input$prog_custom else "none"),"reference")))
+  output$prog_status <- renderUI({z<-s()$programs; if(is.null(z)) return(empty_note("Not scored yet (the survey and Autopilot score the default programs)."))
+    tags$p(class="muted",paste0(z$method," on the ",expr_assay_label(z$assay),"; ",length(z$labels)," programs."))})
+  output$prog_heat <- renderPlot({req(s()$programs);prog_heatmap(s())},bg="white")
+  output$prog_table <- renderDT({z<-s()$programs;req(z);dt(z$table,12)})
+  # ---- Macrophage (TAM) subtypes ----
+  output$tam_clusters_ui <- renderUI({req(at_least(s(),"clustered"));ks<-unique(as.character(s()$object$seurat_clusters));ks<-ks[order(suppressWarnings(as.numeric(ks)),ks)]
+    selectizeInput("tam_clusters","Clusters",choices=c("Auto (macrophage-like)"="auto",setNames(ks,vapply(ks,function(k) {id<-cl_identity(s(),k);if(id=="not annotated") paste("Cluster",k) else paste0(k," \u00b7 ",id)},""))),
+      selected="auto",multiple=TRUE,options=list(plugins=list("remove_button")))})
+  observeEvent(input$tam_run,{cl<-setdiff(input$tam_clusters %||% "auto","auto");manual("score_tam_subtypes",list(clusters=if(length(cl)) paste(cl,collapse=",") else "auto"),"reference")})
+  output$tam_status <- renderUI({z<-s()$tam; if(is.null(z)) return(empty_note("Not scored yet. The survey and Autopilot run it when macrophage-like clusters exist."))
+    tags$p(class="muted",paste0("Clusters ",paste(z$clusters,collapse=", ")," (",z$reason,"); ",z$method," on the ",expr_assay_label(z$assay),". Genes measured per subset: ",
+      paste0(z$labels,": ",unlist(z$genes_used)[names(z$labels)],collapse=", "),"."))})
+  output$tam_plot <- renderPlot({req(s()$tam);tam_plot(s())},bg="white")
+  output$tam_table <- renderDT({z<-s()$tam;req(z);dt(z$table,10)})
+  # ---- Clustering levels ----
+  output$cl_status <- renderUI({z<-s()$clustering; if(is.null(z)) return(empty_note("Cluster the data (step 5) to build the levels."))
+    tags$p(paste0("Kept resolutions: ",paste(cl_fmt(z$levels),collapse=", "),". Active: ",cl_fmt(z$active)," (",length(unique(s()$object$seurat_clusters))," clusters)."))})
+  output$cl_summary <- renderDT({z<-s()$clustering;req(z);x<-z$summary;x$active<-ifelse(x$resolution==z$active,"\u2713 active","");dt(x,8)})
+  output$cl_plot <- renderPlot({req(s()$clustering);if(identical(input$cl_view,"umap")) cl_umap_grid(s()) else cl_tree_plot(s())},bg="white")
+  output$cl_marker_level_ui <- renderUI({z<-s()$clustering;req(z);ch<-setNames(as.character(z$levels),paste("res",cl_fmt(z$levels)))
+    selectInput("cl_marker_level","Level",choices=c(ch,"All levels"="all"),selected=cmp_sel("cl_marker_level",c(ch,"all"),"all"))})
+  output$cl_active_ui <- renderUI({z<-s()$clustering;req(z);ch<-setNames(as.character(z$levels),paste("res",cl_fmt(z$levels)))
+    selectInput("cl_active","Active level",choices=ch,selected=as.character(z$active))})
+  observeEvent(input$cl_markers_run,withProgress(message="Markers at each level",value=.3,manual("run_cluster_level_markers",list(resolution=input$cl_marker_level %||% "all",top_n=5),"embedding")))
+  output$cl_markers <- renderDT({z<-s()$clustering;req(z,length(z$markers));x<-do.call(rbind,z$markers);rownames(x)<-NULL
+    x$matching_active_cluster<-vapply(seq_len(nrow(x)),function(i) cmp_group_identity(s(),paste0("level:",x$resolution[i]),x$cluster[i]),"")
+    dt(x[,c("resolution","cluster","matching_active_cluster","cells","top_markers")],12)})
+  observeEvent(input$cl_set_active,{req(input$cl_active);manual("set_active_cluster_level",list(resolution=as.numeric(input$cl_active)),"embedding")})
+  # ---- Model-based annotation steps (agent marker reading, three-agent debate) ----
+  model_step <- function(label,f,audit_name) {
+    if(busy()) {showNotification("The agent is still working on a previous request; wait for it to finish.",type="warning");return(FALSE)}
+    if(!isTRUE(input$consent)) {showNotification("Enable aggregate data sharing in API settings before contacting the model.",type="warning",duration=8);return(FALSE)}
+    if(!nzchar(cfg$key) && !identical(Sys.getenv("BERLIN_ALLOW_NO_KEY"),"true")) {showNotification("Configure the API on the server first.",type="warning");return(FALSE)}
+    busy(TRUE); on.exit(busy(FALSE),add=TRUE)
+    session$sendCustomMessage("agent_live_reset",list(status=label)); live_log("model_step_start",step=audit_name)
+    ns <- tryCatch(withProgress(message=label,value=.15,f(s(),function(m) {incProgress(.1,detail=m);session$sendCustomMessage("agent_live_status",list(status=m))})),
+      error=function(e) {live_log("model_step_error",step=audit_name,error=conditionMessage(e));showNotification(paste(label,"failed:",conditionMessage(e)),type="error",duration=12);NULL})
+    if(is.null(ns)) {session$sendCustomMessage("agent_live_status",list(status=paste(label,"failed"),done=TRUE));return(FALSE)}
+    ns$revision<-ns$revision+1L; ns$narrative<-NULL; s(audit_event(ns,audit_name,list(model=cfg$model),"OK","agent"))
+    session$sendCustomMessage("agent_live_status",list(status=paste(label,"finished"),done=TRUE)); live_log("model_step_done",step=audit_name); TRUE
+  }
+  agent_marker_step <- function(force=TRUE) {
+    if(!at_least(s(),"clustered") || is.null(s()$markers)) {showNotification("Find cluster markers first.",type="warning");return(FALSE)}
+    if(!force && !is.null(s()$cell_annotation$agent_markers)) return(TRUE)
+    model_step("Agent reading marker genes",function(st,progress) ann_agent_markers(st,config=cfg),"agent_marker_annotation")
+  }
+  debate_step <- function() {
+    ok <- model_step("Three-agent debate",function(st,progress) {st<-ann_debate(st,config=cfg,on_progress=progress); ann_stage_debate(st)},"annotation_debate")
+    if(isTRUE(ok)) {d<-s()$cell_annotation$debate
+      add_chat("assistant",paste0("Three-agent debate finished",if(!d$chair) " (chair unavailable; majority vote)" else "",". ",d$staged %||% 0," of ",nrow(d$final),
+        " identities staged for your approval.\n\n| Cluster | Final identity | Agreement | Why |\n|---|---|---|---|\n",
+        paste0("| ",d$final$cluster," | ",d$final$final_label," | ",d$final$agreement," | ",gsub("\\|","/",d$final$justification)," |",collapse="\n"),
+        if(length(d$stage_errors)) paste0("\n\nNot staged: ",paste(head(d$stage_errors,5),collapse="; ")) else ""))}
+    ok
+  }
+  single_consolidation_prompt <- paste("Review all annotation evidence and assign identities. Call get_annotation_consensus,",
+    "inspect clusters where methods disagree (several in one round), then propose an identity for EVERY cluster with propose_cell_identity",
+    "(marker-panel candidate_id for the consensus lineage, finer state in state_id or rationale; unassigned when fewer than two methods agree or a flag is unexplained).",
+    "Finish with a table: cluster, proposed identity, agreement, key markers, caveats. Do not re-run methods.")
+  observeEvent(input$ref_agent_markers,agent_marker_step(TRUE))
+  observeEvent(input$ref_agent_assign,{
+    if(!at_least(s(),"clustered")) {showNotification("Cluster the data first.",type="warning");return()}
+    if(!is.null(s()$markers)) agent_marker_step(FALSE)
+    if(identical(input$consolidation_mode,"debate")) debate_step() else run_agent(single_consolidation_prompt)})
+  output$ref_consolidation_mode_note <- renderUI(tags$p(class="muted",paste0("Mode: ",if(identical(input$consolidation_mode,"debate")) "three-agent debate" else "one agent",
+    " (change under 'Final annotation consolidation' in the agent panel). Runs the agent marker reading first if it has not run.")))
+  output$ref_agent_markers_table <- renderDT({x<-s()$cell_annotation$agent_markers;req(x);dt(x$table,10)})
+  output$ref_debate_table <- renderDT({d<-s()$cell_annotation$debate;req(d);dt(d$final[,c("cluster","final_label","lineage","agreement","justification","panel_labels","changed_in_round_2")],12)})
+  # ---- Condition comparison ----
+  output$pb_cmp_note <- renderUI({d<-s()$condition$design; if(is.null(d)) return(tags$p(class="muted","Treatment / genotype comparison: set the reference and test groups in the Condition comparison tab."))
+    tags$p(class="muted",paste0("Comparison design: ",d$test," vs ",d$reference," (",d$condition_field,")",if(!identical(d$replicate_field,"none")) paste0(", replicates: ",d$replicate_field) else "",". Edit in the Condition comparison tab."))})
+  cmp_sel <- function(id,choices,default) {cur<-isolate(input[[id]]); if(!is.null(cur)&&cur %in% choices) cur else default}
+  output$cmp_cond_ui <- renderUI({req(at_least(s(),"loaded"));f<-cmp_meta_fields(s(),12);d<-s()$condition$design %||% cmp_suggest(s())
+    selectInput("cmp_cond","Condition (treatment / genotype)",choices=c("Choose"="",f),selected=cmp_sel("cmp_cond",f,d$condition_field))})
+  cmp_lev <- reactive({req(input$cmp_cond,at_least(s(),"loaded")); if(!input$cmp_cond %in% names(s()$object[[]])) character() else cmp_levels(s(),input$cmp_cond)})
+  output$cmp_ref_ui <- renderUI({l<-cmp_lev();d<-s()$condition$design;sg<-cmp_suggest(s())
+    def<-if(!is.null(d)&&identical(d$condition_field,input$cmp_cond)) d$reference else if(identical(sg$condition_field,input$cmp_cond)) sg$reference else l[1]
+    selectInput("cmp_ref","Reference group",choices=l,selected=cmp_sel("cmp_ref",l,def))})
+  output$cmp_test_ui <- renderUI({l<-cmp_lev();d<-s()$condition$design;sg<-cmp_suggest(s())
+    def<-if(!is.null(d)&&identical(d$condition_field,input$cmp_cond)) d$test else if(identical(sg$condition_field,input$cmp_cond)) sg$test else l[min(2,length(l))]
+    selectInput("cmp_test","Test group",choices=l,selected=cmp_sel("cmp_test",l,def))})
+  output$cmp_rep_ui <- renderUI({req(at_least(s(),"loaded"));f<-setdiff(cmp_meta_fields(s()),input$cmp_cond);d<-s()$condition$design %||% cmp_suggest(s())
+    selectInput("cmp_rep","Biological replicate",choices=c("None"="none",f),selected=cmp_sel("cmp_rep",c("none",f),if(nzchar(d$replicate_field %||% "")) d$replicate_field else "none"))})
+  observe({d<-s()$condition$design; if(!is.null(d) && !identical(isolate(input$cmp_desc),d$descriptions)) updateTextAreaInput(session,"cmp_desc",value=d$descriptions)}) |> bindEvent(s()$condition$design$saved,ignoreNULL=TRUE)
+  observeEvent(input$cmp_save,{req(!busy(),at_least(s(),"loaded"),nzchar(input$cmp_cond %||% ""))
+    tryCatch({ns<-cmp_set_design(s(),input$cmp_cond,input$cmp_ref,input$cmp_test,input$cmp_rep %||% "none",input$cmp_desc %||% "")
+      ns$revision<-ns$revision+1L;ns$narrative<-NULL
+      s(audit_event(ns,"configure_condition_design",list(condition=input$cmp_cond,reference=input$cmp_ref,test=input$cmp_test,replicate=input$cmp_rep),"OK","manual"))
+      live_log("condition_design",condition=input$cmp_cond,reference=input$cmp_ref,test=input$cmp_test,replicate=input$cmp_rep)
+      showNotification("Comparison design saved to the experimental design.",type="message")},error=notify_error)})
+  output$cmp_design_status <- renderUI({d<-s()$condition$design; if(is.null(d)) return(empty_note("Not saved yet. Choose the columns and groups, then save."))
+    k<-cmp_design_check(s())
+    tagList(tags$p(tags$strong("Saved: "),paste0(d$test," vs ",d$reference," (",d$condition_field,")",if(!identical(d$replicate_field,"none")) paste0("; replicates: ",d$replicate_field) else "; no replicate column")),
+      tags$p(paste0("Cells: ",paste(names(k$cells),unlist(k$cells),sep=" = ",collapse=", "),
+        if(!is.null(k$replicates)) paste0(". Replicates: ",paste(names(k$replicates),unlist(k$replicates),sep=" = ",collapse=", ")) else "")),
+      if(nzchar(d$descriptions)) tags$p(class="muted",d$descriptions) else NULL,
+      if(isTRUE(k$replicate_spans_conditions)) tags$p(class="int-warn","Some replicates contain cells from both groups; pseudobulk needs each replicate in one group.") else
+      if(!isTRUE(k$pseudobulk_possible)) tags$p(class="int-warn","Fewer than 2 replicates per group: only the exploratory cell-level test is available, and composition has no test.") else NULL)})
+  output$cmp_grp_source_ui <- renderUI({req(at_least(s(),"loaded"));ch<-c(if(at_least(s(),"clustered")) c("Clusters"="cluster","Cell identities"="identity"),setNames(cmp_meta_fields(s()),cmp_meta_fields(s())))
+    selectInput("cmp_grp_source","Built from",choices=ch,selected=cmp_sel("cmp_grp_source",ch,ch[1]))})
+  output$cmp_grp_levels <- renderUI({req(input$cmp_grp_source);v<-tryCatch(sort(unique(cmp_source_values(s(),input$cmp_grp_source))),error=function(e) character())
+    v<-v[order(suppressWarnings(as.numeric(v)),v)]; if(!length(v)) return(NULL); tags$p(class="muted",paste0("Levels: ",paste(head(v,60),collapse=", ")))})
+  observeEvent(input$cmp_grp_save,manual("define_cell_grouping",list(name=input$cmp_grp_name,source=input$cmp_grp_source,mapping=input$cmp_grp_map,other=input$cmp_grp_other %||% "Other"),"condition"))
+  output$cmp_grp_table <- renderDT({g<-s()$condition$groupings; if(!length(g)) return(dt(data.frame()))
+    dt(do.call(rbind,lapply(names(g),function(n) data.frame(grouping=n,built_from=g[[n]]$source,
+      groups=paste(vapply(unique(unname(g[[n]]$map)),function(k) paste0(k,": ",paste(names(g[[n]]$map)[g[[n]]$map==k],collapse=", ")),""),collapse=" | "),
+      unlisted_levels_become=paste0(g[[n]]$other," (",g[[n]]$unmapped,")")))))})
+  cmp_group_ui <- function(id,label) renderUI({req(at_least(s(),"clustered"));ch<-cmp_group_choices(s());selectInput(id,label,choices=ch,selected=cmp_sel(id,ch,"cluster"))})
+  output$cmp_comp_group_ui <- cmp_group_ui("cmp_comp_group","Groups (colours)")
+  output$cmp_de_group_ui <- cmp_group_ui("cmp_de_group","Test within each")
+  observeEvent(input$cmp_comp_run,manual("run_composition",list(group_by=input$cmp_comp_group %||% "cluster",bars_by=input$cmp_comp_bars %||% "replicate"),"condition"))
+  cmp_comp_fig <- reactive({req(s()$condition$composition);cmp_composition_plot(s(),input$cmp_comp_layout %||% "bars")})
+  output$cmp_comp_plot <- renderPlot(cmp_comp_fig(),bg="white")
+  comp_file <- function(ext) downloadHandler(function() paste0("BERLIN_composition_",format(Sys.Date(),"%Y%m%d"),".",ext),function(file)
+    ggplot2::ggsave(file,cmp_comp_fig(),width=max(7,2+.7*length(unique(s()$condition$composition$table$bar))),height=5.5,dpi=300,bg="white",device=if(ext=="pdf") grDevices::cairo_pdf else "png"))
+  output$cmp_comp_png <- comp_file("png"); output$cmp_comp_pdf <- comp_file("pdf")
+  output$cmp_comp_csv <- downloadHandler(function() "BERLIN_composition.csv",function(file) {req(s()$condition$composition);write.csv(s()$condition$composition$table,file,row.names=FALSE)})
+  output$cmp_comp_stats <- renderDT({z<-s()$condition$composition;req(z);if(is.null(z$stats)) return(dt(data.frame()));x<-z$stats;x$p_value<-signif(x$p_value,3);x$fdr<-signif(x$fdr,3);dt(x,12)})
+  output$cmp_comp_caveat <- renderText({req(s()$condition$composition);s()$condition$composition$caveat})
+  observe({k<-cmp_design_check(s()); if(!is.null(k)) updateRadioButtons(session,"cmp_de_method",selected=if(isTRUE(k$pseudobulk_possible)) "pseudobulk" else "wilcox")}) |> bindEvent(s()$condition$design$saved,ignoreNULL=TRUE)
+  observeEvent(input$cmp_de_run,withProgress(message="Testing each group",value=.3,manual("run_condition_de",list(group_by=input$cmp_de_group %||% "cluster",method=input$cmp_de_method %||% "pseudobulk",
+    min_cells=input$cmp_de_min,fdr=input$cmp_de_fdr,min_log2fc=input$cmp_de_lfc),"condition")))
+  output$cmp_de_caveat <- renderText({req(s()$condition$diffexp);s()$condition$diffexp$caveat})
+  output$cmp_de_summary <- renderDT({req(s()$condition$diffexp);dt(s()$condition$diffexp$summary,15)})
+  output$cmp_de_pick_ui <- renderUI({x<-s()$condition$diffexp;req(x,length(x$tables));g<-names(x$tables);g<-g[order(suppressWarnings(as.numeric(g)),g)]
+    selectInput("cmp_de_pick","Show group",choices=setNames(g,vapply(g,function(k) cmp_group_title(x,k),"")),selected=cmp_sel("cmp_de_pick",g,g[1]))})
+  output$cmp_de_heading <- renderUI({x<-s()$condition$diffexp;req(x,input$cmp_de_pick,x$tables[[input$cmp_de_pick]]);r<-x$summary[x$summary$group==input$cmp_de_pick,][1,]
+    tags$h4(paste0(cmp_group_title(x,input$cmp_de_pick),": ",x$design$test," vs ",x$design$reference," (",r$cells_test," vs ",r$cells_reference," cells; ",
+      if(x$method=="pseudobulk") "pseudobulk edgeR" else "FindMarkers within this cluster",")"))})
+  output$cmp_de_volcano <- renderPlot({req(s()$condition$diffexp,input$cmp_de_pick);cmp_volcano(s(),input$cmp_de_pick)},bg="white")
+  output$cmp_de_table <- renderDT({x<-s()$condition$diffexp;req(x,input$cmp_de_pick);t<-x$tables[[input$cmp_de_pick]];req(t)
+    t$log2FC<-round(t$log2FC,3);t$p_value<-signif(t$p_value,3);t$fdr<-signif(t$fdr,3);t$logCPM<-round(t$logCPM,2);dt(t,10)})
+  output$cmp_de_xlsx <- downloadHandler(function() paste0("BERLIN_condition_DE_",format(Sys.Date(),"%Y%m%d"),".xlsx"),function(file) write_condition_xlsx(s(),file))
+  output$cmp_volcano_png <- downloadHandler(function() "BERLIN_volcano.png",function(file) {req(input$cmp_de_pick);ggplot2::ggsave(file,cmp_volcano(s(),input$cmp_de_pick),width=7,height=5.5,dpi=300,bg="white")})
+  output$norm_batch_ui <- renderUI({req(at_least(s(),"loaded"));f<-norm_correction_choices(s());cur<-isolate(input$norm_batch)
+    sel<-if(!is.null(cur)&&cur %in% c("none",f)) cur else integration_default_batch(s())
+    tagList(selectInput("norm_batch","Integrate across batch",choices=c("None"="none",f),selected=sel),
+      if(length(f)&&identical(sel,integration_default_batch(s()))&&!identical(sel,"none")) tags$small(class="muted","Suggested from the study context / QC capture column.") else NULL)})
+  output$norm_status <- renderUI({if(!at_least(s(),"normalized")) return(NULL);tagList(tags$p(class="muted",paste("Space:",norm_label(s()$norm))),
+    lapply(s()$norm$warnings %||% character(),function(x) tags$p(class="int-warn",x)))})
   observeEvent(input$pca,manual("pca",list(npcs=input$npcs),"embedding"))
-  observeEvent(input$cluster,manual("cluster_umap",list(dims=input$dims,resolution=input$resolution,k=input$k),"embedding"))
+  observeEvent(input$cluster,manual("cluster_umap",list(dims=input$dims,resolution=input$resolution,k=input$k,levels=input$res_levels %||% "0.2,0.5,1.0,2.0"),"embedding"))
   observeEvent(input$markers,manual("find_markers",list(min_pct=input$min_pct,logfc=input$logfc,max_cells=input$max_test),"markers"))
-  observeEvent(input$inspect,manual("inspect_gene",list(gene=trimws(input$gene)),"markers"))
+  observeEvent(input$inspect,manual("inspect_gene",list(gene=trimws(input$gene)),"expression"))
   observeEvent(input$open_annotation_markers,updateTabsetPanel(session,"analysis_tab",selected="annotation"))
   observeEvent(input$lr,manual("screen_connectivity",list(min_pct=input$lr_pct,top_n=input$lr_max),"connectivity"))
   output$stage_badge <- renderUI(span(class="stage-pill",icon("circle"),toupper(s()$stage)))
@@ -607,7 +898,9 @@ server <- function(input,output,session) {
     selectInput("group_field","Group by metadata",choices=c("Choose a field"="",good))
   })
   output$composition <- renderPlot({available("clustered");validate(need_ui(!is.null(input$group_field) && nzchar(input$group_field),"Attach metadata and choose a categorical field."));composition_plot(s(),input$group_field)})
-  output$marker_table <- renderDT({validate(need_ui(!is.null(s()$markers),"Run marker discovery first."));dt(s()$markers,10)})
+  output$marker_table <- renderDT({validate(need_ui(!is.null(s()$markers),"Run marker discovery first."));m<-s()$markers
+    ids<-unique(as.character(m$cluster)); idn<-setNames(vapply(ids,function(k) cl_identity(s(),k),""),ids)
+    m<-cbind(cluster=as.character(m$cluster),identity=unname(idn[as.character(m$cluster)]),m[,setdiff(names(m),"cluster"),drop=FALSE]); dt(m,10)})
   output$gene_plot <- renderPlot({validate(need_ui(!is.null(s()$feature),"Inspect a gene to visualize expression."));feature_plot(s())})
   output$gene_summary <- renderText({if(!is.null(s()$feature)) json(s()$feature$summary,TRUE)})
   output$network <- renderPlot({validate(need_ui(!is.null(s()$connectivity) && nrow(s()$connectivity$table)>0,"No candidate links to plot."));connectivity_plot(s())})
@@ -646,16 +939,18 @@ server <- function(input,output,session) {
   observeEvent(input$suggest_post,{updateTextAreaInput(session,"prompt",value="Run post-cluster QC review. Identify QC-associated PCs, capture-dominated clusters and depth/stress/mitochondrial differences. Explain biological alternatives and propose follow-up without removing clusters.")})
   observeEvent(input$suggest_run,{updateTextAreaInput(session,"prompt",value="Run the basic pipeline from the current stage. If QC is not approved, run diagnostics and preview conservative thresholds, then stop for my manual approval. After approval run normalization, PCA, clustering/UMAP, markers, and post-cluster QC review. Explain parameters and limitations.")})
   observeEvent(input$suggest_interpret,{updateTextAreaInput(session,"prompt",value="Use the Annotation tools to rank marker-supported cell identities in the confirmed experimental context. Propose a provisional identity for a selected cluster, separate functional state, compare alternatives and contradictory markers, and explicitly ask whether this identity could occur in my experimental design. Never apply labels; wait for manual review.")})
-  run_agent <- function(prompt,interpret=FALSE,qc_interpret=FALSE) {
-    if(busy()) return()
+  run_agent <- function(prompt,interpret=FALSE,qc_interpret=FALSE,allowed=NULL,max_rounds=NULL,kind_override=NULL) {
+    live_log("agent_request_start",kind=if(!is.null(kind_override)) kind_override else if(qc_interpret) "qc_interpretation" else if(interpret) "interpretation" else "chat",busy=busy(),consent=isTRUE(input$consent),prompt=prompt)
+    if(busy()) {showNotification("The agent is still working on a previous request; wait for it to finish.",type="warning");live_log("agent_request_ignored",reason="busy");return()}
     if(!isTRUE(input$consent)) {showNotification(if(isFALSE(api_state()$ok)) paste("The agent is unavailable:",api_state()$message) else "Enable aggregate data sharing in API settings before contacting the model.",type="warning",duration=8);return()}
     if(!nzchar(cfg$key) && !identical(Sys.getenv("BERLIN_ALLOW_NO_KEY"),"true")) {showNotification("Configure the API on the server first.",type="warning");return()}
     if(!nzchar(trimws(prompt))) return()
     # An explicit Send authorizes registered tools for that request. Report interpretation is read-only.
-    busy(TRUE); on.exit({busy(FALSE);activity("")},add=TRUE)
+    busy(TRUE); on.exit({busy(FALSE);activity("")},add=TRUE); result_text <- NULL
     before_proposals <- vapply(s()$cell_annotation$proposals,function(p)p$proposal_id,character(1))
     add_chat("user",prompt)
-    kind <- if(qc_interpret) "qc_interpretation" else if(interpret) "interpretation" else "chat"
+    kind <- if(!is.null(kind_override)) kind_override else if(qc_interpret) "qc_interpretation" else if(interpret) "interpretation" else "chat"
+    rcfg <- cfg; if(!is.null(max_rounds)) rcfg$max_rounds <- min(cfg$max_rounds,max_rounds)
     live_seen <- length(s()$agent$steps); live_call <- NULL; live_n <- 0L
     session$sendCustomMessage("agent_live_reset",list(status="Starting"))
     live_push <- function(tr) {
@@ -670,7 +965,7 @@ server <- function(input,output,session) {
     }
     tryCatch({
       answer <- withProgress(message="Agent is working",value=.1,{
-        agent_plan(prompt,s(),cfg,
+        agent_plan(prompt,s(),rcfg,allowed_tools=allowed,
           execute=function(name,args) {
             if((interpret||qc_interpret) && !name %in% c("inspect_dataset","get_playbook_check","get_playbook_step","next_playbook_check","inspect_annotation_cluster","inspect_annotation_genes","list_annotation_references","compare_annotation_methods"))
               return(list(ok=FALSE,error="Report interpretation is read-only."))
@@ -681,6 +976,7 @@ server <- function(input,output,session) {
           trace=s()$agent, request_kind=kind,
           on_trace=function(tr) {ns<-s(); ns$agent<-tr; s(ns); live_push(tr)})
       })
+      result_text <- as.character(answer)
       paused <- startsWith(as.character(answer),"[PAUSED] ")
       if(paused) answer <- sub("^\\[PAUSED\\] ","",answer)
       ns<-s(); ns$agent$paused<-paused; s(ns)
@@ -702,6 +998,7 @@ server <- function(input,output,session) {
         updateTabsetPanel(session,"analysis_tab",selected="report")
       }
     },error=function(e){
+      live_log("agent_request_error",error=conditionMessage(e))
       session$sendCustomMessage("agent_live_status",list(status="Stopped with an error",done=TRUE,failed=TRUE))
       if(grepl("^Request blocked before sending",conditionMessage(e))) {
         add_chat("assistant",paste("Nothing was sent to the model.",conditionMessage(e),"Cell barcodes, count matrices, per-cell values and R objects are never sent to the model provider."))
@@ -710,6 +1007,7 @@ server <- function(input,output,session) {
         add_chat("assistant","The agent could not complete the request. Check server configuration and the executed analysis log; completed tools remain available.")
         showNotification("Agent request failed. Check API settings, model support and connectivity.",type="error")
       }})
+    invisible(result_text)
   }
   observeEvent(input$pb_review_check,{
     req(input$pb_check)
@@ -719,6 +1017,68 @@ server <- function(input,output,session) {
     run_agent("Review the next unresolved flagged/review/unavailable playbook check in step order. Refresh audit if stale, call next_playbook_check, review all causes and alternatives and save a structured decision. No analysis changes.")
   })
   observeEvent(input$send,{p <- input$prompt;req(!is.null(p));updateTextAreaInput(session,"prompt",value="");run_agent(p)})
+  live_log_file <- live_log_start(); session$onSessionEnded(function() live_log("session_end"))
+  log_ui <- function() list(live_log_file=live_log_file,model=cfg$model,api_style=cfg$style,api_check=paste(api_state()$ok,api_state()$message),
+    data_sharing=isTRUE(input$consent),survey_mode_selected=input$survey_mode %||% "",follow_tabs=isTRUE(input$live_follow),
+    max_rounds=cfg$max_rounds,max_calls=cfg$max_calls,predownloaded_references=paste(tryCatch(ref_predownloaded(),error=function(e) character()),collapse=", "),
+    scGate_models_cached=tryCatch(ref_gate_db_cached(),error=function(e) NA))
+  session_log_file <- function() downloadHandler(function() paste0("BERLIN_session_log_",format(Sys.time(),"%Y%m%d_%H%M"),".md"),
+    function(file) writeLines(session_log_text(s(),chat(),log_ui()),file,useBytes=TRUE))
+  output$session_log <- session_log_file(); output$session_log_history <- session_log_file()
+  output$workflow_next <- renderUI({w <- workflow_next(s()); if(!nzchar(w$todo)) return(NULL)
+    div(class="workflow-next",span(class="wn-where",w$where),span(class="wn-todo",paste("Next:",w$todo)))})
+  # ---- Survey everything locally, then one evaluation pass ----
+  observeEvent(input$survey_run,{
+    live_log("button_survey",mode=input$survey_mode,consent=isTRUE(input$consent),busy=busy(),stage=s()$stage,qc_preview=!is.null(s()$qc_preview),context_confirmed=isTRUE(s()$cell_annotation$context$confirmed))
+    if(busy()) {showNotification("The agent is still working on a previous request. Wait for it to finish (see 'What the agent is doing'), then press again.",type="warning",duration=10);live_log("button_ignored",reason="busy");return()}
+    if(!at_least(s(),"loaded")) {showNotification("Load a dataset first.",type="warning");return()}
+    mode <- input$survey_mode %||% "after"; autopilot <- identical(mode,"auto"); if(autopilot) mode <- "after"
+    if(mode!="none" && !isTRUE(input$consent)) {
+      add_chat("assistant",paste0("Aggregate data sharing is off, so the survey runs without model evaluation",if(mode=="each") " (step-by-step evaluation needs the model)" else "","."))
+      mode <- "none"}
+    busy(TRUE)
+    session$sendCustomMessage("agent_live_reset",list(status="Surveying locally (no model calls)"))
+    add_chat("user",if(autopilot) "Autopilot: run everything without stopping." else switch(mode,after="Survey all methods, then evaluate the results.",each="Survey all methods, evaluating each step.",none="Survey all methods (no model evaluation)."))
+    step_eval <- if(mode=="each") function(st,phase,tab) {
+      s(st); busy(FALSE); on.exit(busy(TRUE),add=TRUE)
+      ans <- run_agent(survey_phase_prompt(st,phase,tab),allowed=survey_phase_tools(),max_rounds=cfg$step_eval_rounds %||% 5,kind_override=paste0("survey_step_",phase))
+      session$sendCustomMessage("agent_live_status",list(status=paste("Survey: continuing after",survey_phase_names[[phase]])))
+      list(state=s(),stop=!is.null(ans)&&survey_verdict_stop(ans),note=sub("^\\s*\\[(STOP|CONTINUE)\\]\\s*","",ans %||% "No evaluation returned."))
+    } else NULL
+    st0 <- s(); st0$pending_norm_settings <- norm_form(); s(st0)
+    ns <- tryCatch(withProgress(message="Surveying all methods locally",value=.05,{
+      if(autopilot && identical(s()$stage,"loaded")) {
+        form <- list(group_field=input$qc_capture %||% "",preparation=input$qc_prep %||% "unknown",data_kind=input$qc_kind %||% "unknown",doublet_rate=input$qc_rate %||% 0)
+        if(!is.null(form$group_field) && (form$group_field %in% c("","none","None") || form$group_field %in% names(s()$raw[[]]))) {
+          ns0 <- tryCatch(do.call(qc_configure,c(list(s()),form)),error=function(e) {live_log("autopilot_form_settings",ok=FALSE,error=conditionMessage(e));NULL})
+          if(!is.null(ns0)) {s(ns0);live_log("autopilot_form_settings",ok=TRUE,settings=form)}
+        }
+      }
+      run_fn <- if(autopilot) function(st,run_step,on_step) run_autopilot(st,run_step=run_step,on_step=on_step,
+          on_decision=function(d) {session$sendCustomMessage("agent_live_step",list(kind=if(isTRUE(d$warn)) "failed" else "done",title=paste("Decided:",d$step),detail=d$text))})
+        else function(st,run_step,on_step) run_survey(st,mode=mode,after_phase=step_eval,run_step=run_step,on_step=on_step)
+      run_fn(s(),run_step=function(st,n,a) {
+          session$sendCustomMessage("agent_live_status",list(status=paste("Survey:",agent_live_label(n))));incProgress(.05,detail=agent_live_label(n))
+          z<-dispatch(st,n,a,"survey"); if(isTRUE(z$result$ok)) {s(z$state)
+            if(isTRUE(input$live_follow)&&!is.null(agent_tab_for(n))) session$sendCustomMessage("agent_switch_tab",list(tab=agent_tab_for(n)))}
+          z},
+        on_step=function(rec,st) session$sendCustomMessage("agent_live_step",list(kind=switch(rec$status,done="done",failed="failed","note"),
+          title=agent_live_label(rec$tool),detail=if(rec$status=="done") paste0(rec$seconds," s") else paste(rec$status,"\u00b7",rec$note),
+          tab=if(rec$status=="done") agent_tab_for(rec$tool) else NULL,img=if(rec$status=="done") tryCatch(agent_live_thumb(s(),rec$tool),error=function(e) NULL) else NULL)))
+    }),error=function(e) {live_log("survey_error",error=conditionMessage(e));notify_error(e);NULL})
+    busy(FALSE)
+    if(!is.null(ns)) live_log("survey_end",mode=ns$survey$mode,stage=ns$stage,stop_reason=ns$survey$stop_reason,seconds=ns$survey$seconds)
+    if(is.null(ns)) return()
+    ns <- audit_event(ns,"survey",list(steps=nrow(ns$survey$steps)),"OK","survey"); s(ns)
+    v<-ns$survey; n_done<-sum(v$steps$status=="done")
+    session$sendCustomMessage("agent_live_status",list(status=paste0("Survey finished: ",n_done," methods in ",v$seconds," s"),done=TRUE))
+    if(autopilot) add_chat("assistant",autopilot_report(ns))
+    else add_chat("assistant",paste0("Survey finished locally in ",v$seconds," s: ",n_done," methods ran, ",sum(v$steps$status=="skipped")," skipped, ",sum(v$steps$status=="failed")," failed (no model calls). ",v$stop_reason))
+    if(mode=="after") {
+      cons <- if(identical(input$consolidation_mode,"debate")) "debate" else "single"
+      if(at_least(s(),"clustered") && !is.null(s()$markers)) {agent_marker_step(FALSE); if(cons=="debate" && !isTRUE(debate_step())) cons <- "single"}
+      run_agent(survey_eval_prompt(s(),cons),allowed=survey_eval_tools(),max_rounds=cfg$eval_rounds %||% 15,kind_override="survey_evaluation")}
+  })
   observeEvent(input$qc_interpret,{
     req(!is.null(s()$qc_diagnostics))
     run_agent("Write a structured, evidence-based QC evaluation of this dataset. Prioritize: (1) critical blockers and missing metadata; (2) dataset and capture-specific findings with measured values; (3) likely technical explanations and plausible biological alternatives; (4) candidate thresholds and sensitivity, clearly distinguish preview from applied filtering; (5) doublet/ambient RNA/upstream QC and post-cluster investigations that are still needed; (6) concrete recommended next steps. Do not execute any analysis or invent results. Treat missing metrics as unavailable rather than zero.",qc_interpret=TRUE)
@@ -734,6 +1094,23 @@ server <- function(input,output,session) {
   annotation_bind(input,output,session,s,busy,manual,run_agent,notify_error,dt)
   agent_gate_bind(input,output,session,s,busy,manual,run_agent)
   reference_bind(input,output,session,s,busy,manual,run_agent,notify_error,dt)
+  metadata_bind(input,output,session,s,busy,notify_error,dt)
+  output$download_de_xlsx <- downloadHandler(function() paste0("BERLIN_differential_genes_by_cluster_",format(Sys.Date(),"%Y%m%d"),".xlsx"),
+    function(file) withProgress(message="Testing every gene in every cluster",value=.3,{
+      st<-s(); if(!at_least(st,"clustered")) stop("Cluster the data first.")
+      write_de_xlsx(st,file); s(audit_event(s(),"export_de_xlsx",list(clusters=length(unique(st$object$seurat_clusters))),"OK","manual"))}))
+  output$int_summary <- renderUI({z<-integration_summary(s()); if(is.null(z)) return(empty_note(if(at_least(s(),"normalized")&&!identical(s()$norm$batch_field %||% "none","none")) "Run PCA and clustering to see the integration check." else "Not integrated. In step 3 choose SCTransform and a batch column to integrate the whole analysis."))
+    row<-function(l,b,a) tags$tr(tags$td(l),tags$td(b),tags$td(a))
+    tagList(tags$table(class="table table-condensed",tags$thead(tags$tr(tags$th(""),tags$th("Unintegrated"),tags$th("Integrated (active)"))),
+      tags$tbody(row("Clusters",z$clusters_unintegrated,z$clusters_integrated),
+        row("Batch mixing (0 = separated, 1 = fully mixed)",z$batch_mixing_entropy$unintegrated,z$batch_mixing_entropy$integrated),
+        row("Clusters >90% from one batch",paste0(round(100*z$single_batch_clusters_fraction$unintegrated),"%"),paste0(round(100*z$single_batch_clusters_fraction$integrated),"%")))),
+      tags$p(paste0(z$method," over '",z$batch_field,"'. Cluster agreement (ARI): ",z$ari_unintegrated_vs_integrated,".")),
+      if(grepl("nested",z$note)) tags$p(class="int-warn",sub("^.*?check\\. ","",z$note)) else NULL)})
+  output$int_umaps <- renderPlot({req(s()$integration); integration_umaps(s(),input$int_color)})
+  output$int_cluster_tab <- renderDT({req(s()$integration); dt(s()$integration$comparison$cluster_crosstab,10)})
+  output$download_int_xlsx <- downloadHandler(function() paste0("BERLIN_integration_check_",format(Sys.Date(),"%Y%m%d"),".xlsx"),
+    function(file) write_integration_xlsx(s(),file))
   output$agent_trace <- renderDT({dt(trace_steps_table(s()$agent,400),15)})
   output$download_trace_csv <- downloadHandler(function() "BERLIN_agent_trace.csv",function(file) write.csv(trace_steps_table(s()$agent),file,row.names=FALSE))
   output$download_trace_json <- downloadHandler(function() "BERLIN_agent_trace.json",function(file) {

@@ -61,3 +61,18 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-sys
 .sidebar .shiny-input-container .input-group-btn .btn-file{width:100%;border-radius:6px}
 .sidebar .shiny-input-container .input-group .form-control{width:100%;border-radius:6px;font-size:11px;overflow-wrap:normal}
 .agent-side details.quick-prompts-box .quick-prompts{margin-top:8px}.agent-side details.quick-prompts-box .prompt-button{font-size:11px}
+.int-table{border-collapse:collapse;font-size:12.5px;margin-bottom:8px}.int-table th,.int-table td{padding:5px 12px;border-bottom:1px solid var(--line);text-align:left}.int-table td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}.int-warn{color:#8a5a12;background:#fff6e2;padding:7px 10px;border-radius:6px}
+.ctx-methods{margin:0 0 12px}.ctx-methods>summary{cursor:pointer;font-weight:600;margin-bottom:6px}.ctx-draft{margin-top:10px}.ctx-draft .int-table td{text-align:left!important;vertical-align:top}.ctx-draft .int-table td:last-child{font-size:12px}
+.gate-flag{color:#9a3412;font-weight:600}
+.survey-box{margin:4px 0 10px;padding:8px 10px;border:1px solid #dbe3ec;border-radius:8px;background:#f7fafc}.survey-box .checkbox{margin:4px 0}.survey-box small{color:#5b6b7b}
+.workflow-next{margin:6px 0 8px;padding:8px 10px;border-radius:8px;background:#fff8e6;border:1px solid #f1d58a;font-size:13px;line-height:1.35}.workflow-next .wn-where{display:block;font-weight:600;color:#7a5a00}.workflow-next .wn-todo{display:block;color:#3d3d3d}
+.session-log-link{margin:2px 0 8px;font-size:13px}.session-log-link small{color:#5b6b7b}
+/* Drop-down lists of searchable selects: solid, above the controls below them (narrow sidebar overlap fix). */
+.selectize-control{position:relative}
+.selectize-dropdown{z-index:3000 !important;background:#fff !important;border:1px solid #cdd9dd;border-radius:6px;box-shadow:0 8px 22px rgba(20,57,64,.18);margin-top:2px}
+.selectize-dropdown-content{background:#fff;max-height:260px}
+.selectize-dropdown .option,.selectize-dropdown .optgroup-header{font-size:12px;line-height:1.35;padding:6px 9px;white-space:normal;overflow-wrap:anywhere;background:#fff}
+.selectize-dropdown .optgroup-header{font-weight:700;color:#5d727b;font-size:11px}
+.selectize-dropdown .active{background:#e7f2f4 !important;color:#163540}
+.sidebar .selectize-input{font-size:12px;min-height:34px}
+.sidebar .selectize-input .item{font-size:12px}

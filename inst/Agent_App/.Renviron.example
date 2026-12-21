@@ -12,3 +12,6 @@ BERLIN_API_KEY=
 # Optional per-request agent limits (defaults 30 rounds / 60 tool calls; capped at 100 / 200):
 # BERLIN_MAX_ROUNDS=30
 # BERLIN_MAX_CALLS=60
+# Evaluation passes after a survey/Autopilot (default 15, max 100) and per-phase step checks (default 5, max 50)
+# BERLIN_EVAL_ROUNDS=15
+# BERLIN_STEP_EVAL_ROUNDS=5

@@ -32,3 +32,5 @@ register_tool("run_berlin_signature_gate","Use one original BERLIN positive-only
  list(signature_id=str_param("Exact original signature ID",100),pos_thr=num("Positive threshold",.2,.01,1),neg_thr=num("Negative threshold",.2,.01,1)),function(s,a)do.call(be_legacy_gate,c(list(s),a)))
 register_tool("preview_berlin_regression","Compare baseline and temporary-copy PCA covariate association after one measured covariate is regressed. Never adopt the regression, never optimize UMAP, and no biological preservation claims.","embedded",
  list(covariate=str_param("nCount_RNA, nFeature_RNA, percent.mt, S.Score, G2M.Score or cycle_difference",40),dims=num("PCs",20,3,50,TRUE)),function(s,a)do.call(be_regression_preview,c(list(s),a)))
+register_tool("run_marker_dotplot","Draw a dot heatmap of the top upregulated markers of every cluster (adjusted p < 0.05, ranked by log2 fold change; dot size = % detected, colour = z-scored expression), with clusters labelled by identity. Needs find_markers.","clustered",
+ list(top_n=num("Markers per cluster",3,1,10,TRUE)),function(s,a) be_marker_dotplot(s,a$top_n))

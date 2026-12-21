@@ -74,7 +74,7 @@ test_that("APP-11 | the UI includes the live feed container, its script and the 
 test_that("APP-12 | the demo arrives with confirmed annotation context (no design question needed)", {
   app<-shiny::shinyAppDir(BERLIN_APP_DIR)
   shiny::testServer(app,{session$setInputs(demo=1); ctx<-s()$cell_annotation$context
-    expect_true(isTRUE(ctx$confirmed)); expect_equal(ctx$organism,"synthetic"); expect_setequal(ctx$expected,c("T","NK","B","Myeloid"))})
+    expect_true(isTRUE(ctx$confirmed)); expect_equal(ctx$organism,"human"); expect_setequal(ctx$expected,c("T","NK","B","Myeloid"))})
 })
 test_that("APP-13 | QC approval card: one click applies exactly the staged plan; then no card is pending", {
   app<-shiny::shinyAppDir(BERLIN_APP_DIR)
@@ -127,4 +127,25 @@ test_that("APP-18 | when the agent pauses at its limit, a Continue card appears 
     session$setInputs(gate_resume=1)
     expect_false(isTRUE(s()$agent$paused)); expect_equal(tail(chat(),1)[[1]]$content,"finished")
   })
+})
+test_that("APP-19 | Reference tab offers SingleR for the human demo, and still renders when nothing matches", {
+  app<-shiny::shinyAppDir(BERLIN_APP_DIR)
+  shiny::testServer(app,{
+    session$setInputs(demo=1)
+    expect_match(output$ref_single_choice$html,'value="hpca"',fixed=TRUE)       # human demo: SingleR references offered
+    s(ann_configure(s(),"other","blood","unselected","no matching references")); session$flushReact()
+    for(o in c("ref_single_choice","ref_seurat_choice","ref_az_choice")) expect_no_error(output[[o]])
+    expect_match(output$ref_single_choice$html,"No species-matched reference",fixed=TRUE)
+  })
+})
+test_that("APP-20 | live feed hides long structured payloads and shortens long arguments", {
+  a<-agent_live_args(json(list(check_id="seq_saturation",decision_json=json(list(hypotheses=1:50)))))
+  expect_equal(a,"check_id=seq_saturation")
+  b<-agent_live_args(json(list(genes=paste(rep("CD3D",30),collapse=","))))
+  expect_lt(nchar(b),60); expect_match(b,"^genes=")
+})
+test_that("APP-21 | agent instructions limit per-check playbook review to explicit requests", {
+  expect_match(system_prompt,"only when the user asks to review the playbook",fixed=TRUE)
+  expect_match(system_prompt,"at most 5 checks per request",fixed=TRUE)
+  expect_false(grepl("PLAYBOOK FIRST",system_prompt,fixed=TRUE))
 })
