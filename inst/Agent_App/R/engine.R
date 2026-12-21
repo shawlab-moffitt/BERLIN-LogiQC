@@ -12,8 +12,10 @@ get_counts <- function(s) SeuratObject::LayerData(s$object, assay="RNA", layer="
 # Named choices for a menu; empty when there are none (setNames on an empty vector with a pasted prefix fails).
 labelled <- function(x,labels) if(!length(x)) character() else setNames(x,labels)
 # Columns written by the functional-program step; stale once clusters change.
-prog_cols_pattern <- "^prog_|^functional_program|^final_cell_type|^final_identity_program|^tam_"
-strip_program_cols <- function(obj) {for(k in grep(prog_cols_pattern,names(obj[[]]),value=TRUE)) obj[[k]] <- NULL; obj}
+prog_cols_pattern <- "^prog_|^functional_program|^final_cell_type|^final_identity_program|^tam_|^harmonized_"
+# all_levels=FALSE keeps the per-resolution annotation columns (..._res_0.5), which stay valid when only the active level changes.
+strip_program_cols <- function(obj,all_levels=TRUE) {k <- grep(prog_cols_pattern,names(obj[[]]),value=TRUE)
+  if(!all_levels) k <- k[!grepl("_res_[0-9.]+$",k)]; for(x in k) obj[[x]] <- NULL; obj}
 # Expression values for markers, dot heatmaps, violins and per-cluster FindMarkers: the RNA assay (log-normalized, default)
 # or the SCT assay (VST-corrected; prepared with PrepSCTFindMarkers when SCTransform ran per batch). Pseudobulk always uses raw RNA counts.
 expr_assay <- function(s) if(identical(s$expr_values,"SCT") && !is.null(s$object) && "SCT" %in% SeuratObject::Assays(s$object)) "SCT" else "RNA"
@@ -94,13 +96,8 @@ clear_downstream <- function(s,keep_cycle=FALSE,keep_df=FALSE,keep_tsne=FALSE) {
   s
 }
 # Cell-cycle scores (S, G2M, phase, S - G2M) on log-normalized RNA, for regression at normalization.
-norm_score_cell_cycle <- function(s,obj) {
-  e<-new.env(parent=baseenv());utils::data("cc.genes.updated.2019",package="Seurat",envir=e); db<-e$cc.genes.updated.2019; u<-rownames(obj)
-  sf<-be_match(db$s.genes,u);gf<-be_match(db$g2m.genes,u)
-  if(min(length(sf),length(gf))<5) stop("Cannot score the cell cycle: fewer than 5 S or G2M marker genes are measured.")
-  obj<-Seurat::CellCycleScoring(obj,s.features=sf,g2m.features=gf,set.ident=FALSE,seed=seed,ctrl=min(10L,length(sf),length(gf)))
-  obj$CC.Difference<-obj$S.Score-obj$G2M.Score; obj
-}
+# Re-scored on the filtered, log-normalized cells before SCTransform (same method as the QC estimate in R/cell_cycle.R).
+norm_score_cell_cycle <- function(s,obj) {o <- cc_score_object(obj,seed); attr(o,"cc_genes") <- NULL; o}
 validate_counts <- function(x) {
   if (!is.matrix(x) && !inherits(x,"Matrix")) stop("Supply a numeric genes-by-cells matrix.")
   if (nrow(x)<20 || ncol(x)<30) stop("At least 20 genes and 30 cells are needed.")
@@ -120,7 +117,7 @@ make_object <- function(counts, meta=NULL) {
     if (!all(colnames(obj) %in% rownames(meta))) stop("Metadata rows must match count matrix cell names.")
     meta <- meta[colnames(obj),,drop=FALSE]
     if ("orig.ident" %in% names(meta) && !"input_orig_ident" %in% names(meta)) meta$input_orig_ident <- meta$orig.ident
-    drop <- c("nCount_RNA","nFeature_RNA","percent.mt","seurat_clusters","orig.ident","S.Score","G2M.Score","Phase",grep(prog_cols_pattern,names(meta),value=TRUE),grep("^BERLIN_",names(meta),value=TRUE),"cluster_label","annotation_state","annotation_status",
+    drop <- c("nCount_RNA","nFeature_RNA","percent.mt","seurat_clusters","orig.ident","S.Score","G2M.Score","Phase","Proliferation.Score","CC.Difference",grep(prog_cols_pattern,names(meta),value=TRUE),grep("^BERLIN_",names(meta),value=TRUE),"cluster_label","annotation_state","annotation_status",
               grep("^(RNA|SCT|integrated)_snn_res\\.",names(meta),value=TRUE))
     meta <- meta[,setdiff(names(meta),drop),drop=FALSE]
     if(ncol(meta)) obj <- Seurat::AddMetaData(obj, metadata=meta)
@@ -229,7 +226,8 @@ normalize_cells <- function(s,nfeatures,scale_factor,method="sct",batch_field="n
   obj <- Seurat::NormalizeData(obj,normalization.method="LogNormalize",scale.factor=scale_factor,verbose=FALSE)
   obj <- Seurat::FindVariableFeatures(obj,selection.method="vst",nfeatures=min(nfeatures,nrow(obj)-1),verbose=FALSE)
   if(length(Seurat::VariableFeatures(obj))<10) stop("Too few variable genes.")
-  if(any(norm_cc_terms %in% regress)) obj <- norm_score_cell_cycle(s,obj)
+  # Cell-cycle scores are always recomputed on the filtered cells (kept as metadata); they are required only when regressed.
+  obj <- if(any(norm_cc_terms %in% regress)) norm_score_cell_cycle(s,obj) else tryCatch(norm_score_cell_cycle(s,obj),error=function(e) obj)
   obj <- Seurat::ScaleData(obj,features=Seurat::VariableFeatures(obj),vars.to.regress=if(length(regress)) regress else NULL,verbose=FALSE)
   if(method=="sct") {
     # SCTransform per batch when integrating (one model per batch), else one model; PCA and integration use it.
@@ -323,16 +321,16 @@ feature_gene <- function(s, gene) {
   genes <- unique(trimws(strsplit(paste(gene,collapse=","),",",fixed=TRUE)[[1]])); genes <- genes[nzchar(genes)]
   if(!length(genes)) stop("Gene not present. Use exact gene symbol.")
   if(length(genes)>9) stop("Choose at most 9 genes at a time.")
-  u <- expr_genes(s); miss <- setdiff(genes,u)
-  if(length(miss)) {hint <- u[match(tolower(miss),tolower(u))]
-    stop(paste0("Gene not present. Use exact gene symbol: ",paste(miss,collapse=", "),
-      if(any(!is.na(hint))) paste0(" (did you mean ",paste(hint[!is.na(hint)],collapse=", "),"?)") else ""))}
+  u <- expr_genes(s); m <- gene_map(genes,u)
+  # Same symbol in another case, or the human/mouse ortholog, is used automatically (e.g. CD8A -> Cd8a, HLA-DRA -> H2-Ea).
+  if(any(is.na(m$gene))) stop(paste0("Gene not present. Use exact gene symbol: ",paste(m$query[is.na(m$gene)],collapse=", ")))
+  conv <- m[m$how!="exact",,drop=FALSE]; genes <- unique(m$gene)
   x <- SeuratObject::LayerData(s$object,assay=expr_assay(s),layer="data")[genes,,drop=FALSE]
   groups <- if(at_least(s,"clustered")) as.character(s$object$seurat_clusters) else rep("all",ncol(x))
   tab <- do.call(rbind,lapply(genes,function(g) {v<-as.numeric(x[g,]); do.call(rbind,lapply(split(v,groups),function(a)
     data.frame(mean=round(mean(a),3),pct_detected=round(mean(a>0)*100,1))))|> (\(d) data.frame(gene=g,cluster=rownames(d),d,row.names=NULL))()}))
   z <- lapply(setNames(genes,genes),function(g) {d<-tab[tab$gene==g,]; setNames(lapply(seq_len(nrow(d)),function(i) list(mean=d$mean[i],pct_detected=d$pct_detected[i])),d$cluster)})
-  s$feature <- list(gene=genes[1],genes=genes,table=tab,assay=expr_assay(s),
+  s$feature <- list(gene=genes[1],genes=genes,table=tab,assay=expr_assay(s),note=if(nrow(conv)) gene_map_note(conv) else NULL,
     summary=if(length(genes)==1) list(gene=genes,by_cluster=z[[1]]) else list(genes=genes,by_cluster=z)); s$narrative <- NULL; s
 }
 annotate_cluster <- function(s,cluster,label) {

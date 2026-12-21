@@ -8,9 +8,9 @@ screen_lr <- function(s,min_pct,top_n) {
   need(s,"clustered")
   obj <- s$object
   pairs <- lr_pairs
-  # Support present human or mouse capitalization without assuming orthology for other IDs.
   genes <- rownames(obj)
-  ix <- match(toupper(pairs$ligand),toupper(genes)); jx <- match(toupper(pairs$receptor),toupper(genes))
+  ml <- gene_map(pairs$ligand,genes); mr <- gene_map(pairs$receptor,genes)   # case or human<->mouse ortholog
+  ix <- match(ml$gene[match(pairs$ligand,ml$query)],genes); jx <- match(mr$gene[match(pairs$receptor,mr$query)],genes)
   valid <- !is.na(ix)&!is.na(jx)
   pairs <- pairs[valid,,drop=FALSE]
   pairs$ligand <- genes[ix[valid]]; pairs$receptor <- genes[jx[valid]]

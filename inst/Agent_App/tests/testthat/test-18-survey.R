@@ -63,3 +63,11 @@ test_that("SURV-09 | step evaluations see one phase, get read-only tools, and th
   calls<-character(); r<-run_survey(fx_loaded(),after_phase=function(st,ph,tb) {calls<<-c(calls,ph); list(state=st,stop=FALSE,note="ok")})
   expect_equal(calls,"qc"); expect_equal(r$survey$evaluations[[1]]$verdict,"CONTINUE")
 })
+test_that("SURV-CL | Autopilot and the survey cluster with the sidebar's resolution, PCs, neighbours and levels", {
+  p<-survey_plan(); step<-function(t) Filter(function(x) x$tool==t,p)[[1]]
+  s<-fx_clustered(); s$pending_cluster_settings<-list(dims=12,resolution=1,k=15,levels="0.3,1"); s$pending_pca_settings<-list(npcs=25)
+  expect_equal(step("cluster_umap")$args(s),list(dims=12,resolution=1,k=15,levels="0.3,1"))
+  expect_equal(step("pca")$args(s),list(npcs=25))
+  e<-fx_run(fx_run(fx_run(fx_filtered(),"normalize",nfeatures=200,method="lognorm"),"pca",npcs=15),"cluster_umap",dims=12,resolution=1,k=15,levels="0.3,1")
+  expect_equal(e$clustering$active,1); expect_setequal(e$clustering$levels,c(0.3,1))
+})

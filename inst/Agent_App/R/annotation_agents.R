@@ -89,6 +89,7 @@ ann_debate_packet <- function(s,n_genes=12) {
     list(cluster=k,cells=tabs[[k]]$cells,top_markers=paste0(tabs[[k]]$upregulated$gene," (",tabs[[k]]$upregulated$log2FC,"; ",tabs[[k]]$upregulated$pct_in,"%)",collapse=", "),
       method_calls=if(is.null(cr)) "" else cr$calls,consensus_lineage=if(is.null(cr)) "" else cr$consensus_lineage,
       method_agreement=if(is.null(cr)) "" else cr$agreement,flags=if(is.null(cr)) "" else cr$flags,
+      harmonized_label=tryCatch({h<-harm_current(s); if(is.null(h)) "" else paste0(h$harmonized_label[h$cluster==k]," (",h$confidence[h$cluster==k],"; ",h$identity_basis[h$cluster==k],")")},error=function(e) ""),
       functional_program=if(!is.null(s$programs)) paste(s$programs$table[s$programs$table$cluster==k,c("prioritized_program","second_program")],collapse=", then ") else "")})
 }
 
@@ -113,8 +114,10 @@ ann_debate <- function(s,config=agent_config(),send=getOption("berlin.send",post
     r2[[p]] <- ann_agent_rows(j$clusters,ks,c("label","lineage","confidence","argument"))}
   on_progress("Debate: chair consolidates")
   chair <- tryCatch({
-    j <- llm_json(s,paste("You chair a panel of three single-cell annotators and write the final annotation. A label is final only when at least two panelists",
-      "support the same cell type (wording may differ); otherwise the final label is 'Unassigned'. Keep the most specific state that two panelists support. JSON only."),
+    j <- llm_json(s,paste("You chair a panel of three single-cell annotators and write the final annotation. Identity: the lineage that at least two panelists",
+      "support (wording may differ); if they agree on lineage but not on the finer type, give the lineage name (e.g. 'CD8 T cell'), not 'Unassigned'.",
+      "'Unassigned' only when panelists disagree on lineage. Add the state (functional program) that at least two panelists support, as",
+      "'<identity> \u00b7 <state>'; the harmonized_label in the evidence is a good default. JSON only."),
       paste0(base,"\n\nFINAL-ROUND LABELS\n",view(r2,character()),
         "\n\nReturn {\"clusters\":[{\"cluster\":\"0\",\"final_label\":\"...\",\"lineage\":\"...\",\"agreement\":\"3/3|2/3|split\",\"key_markers\":[\"genes\"],",
         "\"justification\":\"at most 40 words, including any dissent\"}]} for EVERY cluster."),config,send,"debate chair")
@@ -139,8 +142,7 @@ ann_stage_debate <- function(s) {
   d <- s$cell_annotation$debate; if(is.null(d)) stop("Run the debate first.")
   tabs <- tryCatch(ann_marker_tables(s,30),error=function(e) list()); staged <- 0L; failed <- character()
   for(i in seq_len(nrow(d$final))) {k <- d$final$cluster[i]; lab <- d$final$final_label[i]
-    up <- tabs[[k]]$upregulated$gene %||% character()
-    g <- intersect(trimws(strsplit(d$final$key_markers[i],",")[[1]]),up); if(length(g)<2) g <- unique(c(g,head(up,3)))
+    g <- ann_support_genes(s,k,strsplit(as.character(d$final$key_markers[i]),",")[[1]])
     why <- substr(paste0("Three-agent debate (",d$final$agreement[i],"): ",d$final$justification[i]," Panel: ",d$final$panel_labels[i]),1,1500)
     unas <- tolower(lab) %in% c("unassigned","unresolved","") || identical(d$final$agreement[i],"split")
     z <- tryCatch(if(unas) ann_propose(s,k,"unassigned",rationale=why) else ann_propose(s,k,"custom",label=substr(lab,1,100),support_genes=paste(head(g,8),collapse=","),rationale=why),

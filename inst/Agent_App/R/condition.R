@@ -302,6 +302,8 @@ cmp_volcano <- function(s,group,n_label=12) {
   p
 }
 
+cmp_xlsx_sheet <- function(x) {x <- gsub("\u00b7","-",x); x <- iconv(x,"UTF-8","ASCII//TRANSLIT",sub=""); x[is.na(x)] <- "group"
+  x <- gsub("[][*?/\\:']","_",x); x <- trimws(gsub("\\s+"," ",x)); x[!nzchar(x)] <- "group"; substr(x,1,28)}
 write_condition_xlsx <- function(s,file) {
   if(!requireNamespace("openxlsx",quietly=TRUE)) stop("The Excel export needs the openxlsx package: install.packages('openxlsx')")
   x <- s$condition$diffexp; if(is.null(x)) stop("Run the differential comparison first.")
@@ -313,7 +315,10 @@ write_condition_xlsx <- function(s,file) {
   put("Summary",x$summary)
   if(length(x$tables)) put("All groups",do.call(rbind,x$tables))
   used <- c("Design","Summary","All groups")
-  for(k in names(x$tables)) {nm <- substr(gsub("[\\[\\]\\*\\?/\\\\:]","_",cmp_sheet_name(x,k)),1,28); while(nm %in% used) nm <- paste0(substr(nm,1,26),"_",length(used)); used <- c(used,nm); put(nm,x$tables[[k]])}
+  # Sheet names: ASCII only, no []*?/\: or apostrophes, <= 31 characters, unique ignoring case (as Excel requires).
+  for(k in names(x$tables)) {nm <- cmp_xlsx_sheet(cmp_sheet_name(x,k)); i <- 1L
+    while(tolower(nm) %in% tolower(used)) {i <- i+1L; nm <- paste0(substr(cmp_xlsx_sheet(cmp_sheet_name(x,k)),1,26),"_",i)}
+    used <- c(used,nm); put(nm,x$tables[[k]])}
   if(!is.null(s$condition$composition)) {z<-s$condition$composition; put("Composition",z$table); if(!is.null(z$stats)) put("Composition test",z$stats)}
   openxlsx::saveWorkbook(wb,file,overwrite=TRUE)
 }

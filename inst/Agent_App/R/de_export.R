@@ -14,6 +14,9 @@ de_cluster_identity <- function(s,k) {
   }
   p <- a$proposals[[k]]
   if(!is.null(p) && identical(p$status,"pending_context_review")) return(pick(p$cell_type,"Proposed (awaiting review)",p$candidate_id))
+  h <- tryCatch(harm_current(s),error=function(e) NULL)
+  if(!is.null(h) && k %in% h$cluster) {l <- h$harmonized_label[h$cluster==k][1]
+    if(!is.na(l) && nzchar(l)) return(pick(l,paste0("Harmonized, ",s$cell_annotation$harmonized$source," (not reviewed)"),NULL))}
   g <- sfg_cluster_call(s,k)
   if(!is.null(g)) return(pick(g,"scFlowGate (not reviewed)",NULL))
   x <- Filter(function(z) identical(as.character(z$cluster),k),a$ranking$clusters)
@@ -65,7 +68,7 @@ de_all_genes <- function(s) {
 }
 
 de_sheet_name <- function(k,cell_type,used) {
-  nm <- gsub("[]\\[:*?/\\\\]"," ",perl=TRUE,paste0("Cluster ",k,if(nzchar(cell_type) && cell_type!="Unassigned") paste0(" ",cell_type) else ""))
+  nm <- cmp_xlsx_sheet(paste0("Cluster ",k,if(nzchar(cell_type) && cell_type!="Unassigned") paste0(" ",cell_type) else ""))
   nm <- substr(trimws(nm),1,31); base <- nm; i <- 2L
   while(tolower(nm) %in% tolower(used)) {nm <- paste0(substr(base,1,28),"_",i); i <- i+1L}
   nm

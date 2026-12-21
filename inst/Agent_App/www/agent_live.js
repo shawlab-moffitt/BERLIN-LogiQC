@@ -1,3 +1,9 @@
+// "reference" is a section of the Annotation tab.
+function berlinGoTab(tab){
+  var inner = tab==='reference' ? 'methods' : (tab==='harmonized' ? 'harmonized' : null);
+  var a=document.querySelector('#analysis_tab a[data-value="'+(inner ? 'annotation' : tab)+'"]'); if(a) a.click();
+  if(inner){ var b=document.querySelector('#ann_section a[data-value="'+inner+'"]'); if(b) b.click(); }
+}
 // Live agent activity feed and tab switching (messages sent by R/agent_live.R via app.R).
 (function(){
   function feed(){ return document.getElementById('agent-live'); }
@@ -22,11 +28,11 @@
     if(m.img){ var im=el('img','live-img'); im.src=m.img; im.alt=m.title; im.title='Click to enlarge';
       im.onclick=function(){ im.classList.toggle('big'); }; it.appendChild(im); }
     if(m.tab){ var go=el('a','live-go','Open '+m.tab+' tab →'); go.href='#';
-      go.onclick=function(e){ e.preventDefault(); var a=document.querySelector('#analysis_tab a[data-value="'+m.tab+'"]'); if(a) a.click(); };
+      go.onclick=function(e){ e.preventDefault(); berlinGoTab(m.tab); };
       it.appendChild(go); }
     list.appendChild(it); it.scrollIntoView({block:'nearest',behavior:'smooth'});
   });
   Shiny.addCustomMessageHandler('agent_switch_tab',function(m){
-    var a=document.querySelector('#analysis_tab a[data-value="'+m.tab+'"]'); if(a) a.click();
+    berlinGoTab(m.tab);
   });
 })();

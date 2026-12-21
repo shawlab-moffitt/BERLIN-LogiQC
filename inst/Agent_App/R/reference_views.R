@@ -1,4 +1,5 @@
-reference_ui <- function() tabPanel("Reference mapping",value="reference",
+# Reference-mapping panels, shown inside the Annotation tab (section "Context & reference mapping").
+reference_panels <- function() tagList(
   panel("1 · Reference selection and permissions",
     tags$p("Confirm study and annotation context first. Choose the same-species, most tissue- and disease-relevant reference. All query data are analyzed locally. Optional public model/atlas downloads may require internet, gigabytes of memory and additional packages."),
     checkboxInput("ref_allow_download","Authorize downloads of public references and scGate models (not upload of query data)",FALSE),

@@ -10,7 +10,8 @@ test_that("GENE-02 | a split by metadata draws one facet per group, and wrong sy
   s<-fx_clustered(); s$object$grp<-rep(c("A","B"),length.out=ncol(s$object))
   s<-fx_run(s,"inspect_gene",gene="NKG7"); p<-feature_plot(s,"grp")
   expect_s3_class(p[[1]]$facet,"FacetWrap")
-  r<-dispatch(fx_clustered(),"inspect_gene",list(gene="nkg7"),"agent")$result
-  expect_false(r$ok); expect_match(r$error,"did you mean NKG7")
+  z<-fx_run(fx_clustered(),"inspect_gene",gene="nkg7"); expect_equal(z$feature$genes,"NKG7"); expect_match(z$feature$note,"nkg7")
+  r<-dispatch(fx_clustered(),"inspect_gene",list(gene="NOTAGENE1"),"agent")$result
+  expect_false(r$ok); expect_match(r$error,"NOTAGENE1")
   expect_false(dispatch(fx_clustered(),"inspect_gene",list(gene=paste(paste0("G",1:10),collapse=",")),"agent")$result$ok)
 })

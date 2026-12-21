@@ -9,6 +9,8 @@ lineage_kb <- lineage_table()
 
 # Species for gene symbols: the confirmed context, else inferred from symbol case.
 lineage_species <- function(s) {
+  # The data's gene names win when they clearly show the species (e.g. mouse genes with a context left at human).
+  dn <- tryCatch(gene_species_from_names(expr_genes(s)),error=function(e) "unknown"); if(dn %in% c("human","mouse")) return(dn)
   sp <- tryCatch(ann_species(s),error=function(e) "auto")
   if(sp %in% c("human","mouse")) return(sp)
   sp <- autopilot_infer_species(s); if(sp %in% c("human","mouse")) sp else "human"
@@ -26,7 +28,8 @@ lineage_genes <- function(s,groups) {
   rows <- lapply(groups,function(g) {r<-lineage_kb[lineage_kb$group==g,][1,];genes<-strsplit(r[[sp]],";",fixed=TRUE)[[1]]
     data.frame(group=g,gene=trimws(genes),stringsAsFactors=FALSE)})
   d <- do.call(rbind,rows); d <- d[!duplicated(d$gene),,drop=FALSE]
-  d$found <- d$gene %in% expr_genes(s)
+  m <- gene_map(d$gene,expr_genes(s)); g <- m$gene[match(d$gene,m$query)]
+  d$gene <- ifelse(is.na(g),d$gene,g); d$found <- !is.na(g); d <- d[!duplicated(d$gene),,drop=FALSE]
   d
 }
 
@@ -107,6 +110,6 @@ expression_ui <- function() tabPanel("Expression plots",value="expression",
   panel("Genes on UMAP",
     selectizeInput("feature_genes","Genes (up to 9)",choices=NULL,multiple=TRUE,options=list(maxItems=9,plugins=list("remove_button"),placeholder="Type gene symbols, e.g. Tcf7")),
     div(class="inline-inputs",uiOutput("feature_split_ui"),action("inspect","Show on UMAP")),
-    uiOutput("gene_plot_ui"),
+    uiOutput("gene_plot_ui"),uiOutput("gene_note"),
     tags$h4("Expression per cluster"),DTOutput("gene_table"),
     subtitle="One square panel per gene, cells expressing it drawn on top. Split by a condition to compare it side by side (same colour scale within a gene)."))

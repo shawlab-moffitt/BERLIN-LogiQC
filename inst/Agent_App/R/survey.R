@@ -17,8 +17,8 @@ survey_plan <- function() list(
   list(phase = "qc", tool = "compare_qc_candidates", args = function(s) list(), when = function(s) if (s$stage != "loaded") "QC already applied" else ""),
   list(phase = "qc", tool = "preview_qc_adaptive", args = function(s) list(), when = function(s) if (s$stage != "loaded") "QC already applied" else ""),
   list(phase = "clustering", tool = "normalize", args = function(s) s$pending_norm_settings %||% list(), when = function(s) if (s$stage == "loaded") "waiting for your QC approval" else if (s$stage != "filtered") "already done" else ""),
-  list(phase = "clustering", tool = "pca", args = function(s) list(), when = function(s) if (stage_rank(s$stage) < stage_rank("normalized")) "needs normalization" else if (s$stage != "normalized") "already done" else ""),
-  list(phase = "clustering", tool = "cluster_umap", args = function(s) list(), when = function(s) if (stage_rank(s$stage) < stage_rank("embedded")) "needs PCA" else if (s$stage != "embedded") "already done" else ""),
+  list(phase = "clustering", tool = "pca", args = function(s) s$pending_pca_settings %||% list(), when = function(s) if (stage_rank(s$stage) < stage_rank("normalized")) "needs normalization" else if (s$stage != "normalized") "already done" else ""),
+  list(phase = "clustering", tool = "cluster_umap", args = function(s) s$pending_cluster_settings %||% list(), when = function(s) if (stage_rank(s$stage) < stage_rank("embedded")) "needs PCA" else if (s$stage != "embedded") "already done" else ""),
   list(phase = "clustering", tool = "run_cluster_level_markers", args = function(s) list(resolution = "all", top_n = 5),
        when = function(s) if (!at_least(s, "clustered")) "needs clustering" else if (is.null(s$clustering)) "no clustering levels (recluster)" else if (length(s$clustering$markers) >= length(s$clustering$levels)) "already run" else ""),
   list(phase = "clustering", tool = "find_markers", args = function(s) list(), when = function(s) if (!at_least(s, "clustered")) "needs clustering" else if (!is.null(s$markers)) "already run" else ""),
@@ -44,6 +44,8 @@ survey_plan <- function() list(
        when = function(s) if (!at_least(s, "clustered")) "needs clustering" else if (!is.null(s$tam)) "already run" else
          {z <- tryCatch(tam_auto_clusters(s), error = function(e) list(clusters = character(), reason = "check failed")); if (length(z$clusters)) "" else paste0("no macrophage-like clusters (", z$reason, ")")}),
   list(phase = "annotation", tool = "compare_annotation_methods", args = function(s) list(cluster = "all"), when = function(s) if (!at_least(s, "clustered")) "needs clustering" else if (!length(s$reference$runs)) "no annotation methods ran" else ""),
+  list(phase = "annotation", tool = "harmonize_annotation", args = function(s) list(stage = "yes"),
+       when = function(s) if (!at_least(s, "clustered")) "needs clustering" else if (is.null(s$cell_annotation$ranking) && !length(s$reference$runs)) "no annotation methods ran" else ""),
   list(phase = "annotation", tool = "run_composition", args = function(s) list(group_by = "cluster", bars_by = "replicate"),
        when = function(s) if (!at_least(s, "clustered")) "needs clustering" else if (is.null(s$condition$design)) "no comparison design confirmed (Condition comparison tab)" else ""),
   list(phase = "annotation", tool = "run_condition_de", args = function(s) list(group_by = "cluster", method = if (isTRUE(cmp_design_check(s)$pseudobulk_possible)) "pseudobulk" else "wilcox"),
@@ -133,8 +135,8 @@ survey_eval_prompt <- function(s, consolidation = "single") {
     ". Their results are in the aggregate context; the survey record says what was skipped and why. Evaluate everything together in one answer:\n",
     "1) QC: if QC is not yet applied, compare the candidate plans and previews and recommend one with reasons (approval stays with me).\n",
     "2) Clustering: call compare_cluster_levels once and say which kept resolution best fits the biology (over-split or under-split clusters, using the markers per level), and why. Changing the active level stays with me.\n",
-    if (identical(consolidation, "debate")) "3) Identity: a three-agent debate has already proposed an identity for every cluster. Call get_annotation_debate once and get_annotation_consensus once; comment on split or low-agreement clusters and on any disagreement with the method consensus. Do not propose identities again.\n" else
-    "3) Identity: call get_annotation_consensus once, then propose an identity for EVERY cluster with propose_cell_identity (several calls per round). Use the marker-panel candidate_id that matches the consensus lineage and put the finer state (e.g. exhausted, effector-like, proliferating) in state_id or the rationale; use candidate_id unassigned when fewer than two methods agree or a REVIEW/outside-sort flag is unexplained. Name the methods that agree and any that disagree in the rationale.\n",
+    if (identical(consolidation, "debate")) "3) Identity: a three-agent debate has already proposed an identity for every cluster. Call get_annotation_debate once and get_harmonized_annotation once; comment on split or low-agreement clusters and on any disagreement with the method consensus. Do not propose identities again.\n" else
+    "3) Identity: a harmonized annotation (identity from the consensus of methods and the declared sort, state from the enriched functional program, reviewed by a model when available) is already staged for every cluster. Call get_harmonized_annotation once; comment on low-confidence or flagged clusters and on any label the markers do not support. Do not propose identities again.\n",
     "End with a final annotation table: cluster, proposed identity, agreement, key markers, caveats. The labels stay proposals until I approve them.\n",
     "4) What is still missing or worth checking next.\n",
     "Do not re-run analysis methods. Start from compare_annotation_methods with cluster all; inspect individual clusters only where methods disagree, and request several inspections in the same round rather than one per round.",

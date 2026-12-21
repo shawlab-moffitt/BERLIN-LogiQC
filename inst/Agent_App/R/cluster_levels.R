@@ -50,9 +50,10 @@ set_cluster_level <- function(s,resolution) {
   r <- round(as.numeric(resolution),3); if(!r %in% s$clustering$levels) stop(paste0("Choose one of the kept resolutions: ",paste(s$clustering$levels,collapse=", "),"."))
   obj <- s$object; obj$seurat_clusters <- obj[[cl_col(r)]][,1]; Seurat::Idents(obj) <- "seurat_clusters"
   for(nm in intersect(c("cluster_label","annotation_state","annotation_status"),names(obj[[]]))) obj[[nm]] <- NULL
-  obj <- strip_program_cols(obj)
-  keep <- s$clustering; integ <- s$integration
+  obj <- strip_program_cols(obj,all_levels=FALSE)
+  keep <- s$clustering; integ <- s$integration; lv <- s$cell_annotation$harmonized_levels
   s <- clear_downstream(s,keep_cycle=TRUE,keep_df=TRUE,keep_tsne=TRUE); s$object <- obj; s$stage <- "clustered"
+  s$cell_annotation$harmonized_levels <- lv
   keep$active <- r; s$clustering <- keep
   if(!is.null(integ)) {integ$after_cluster <- as.character(obj$seurat_clusters)
     integ$comparison$clusters_after <- length(unique(integ$after_cluster)); integ$comparison$mixing_after <- integration_mixing(integ$after_cluster,integ$batch)

@@ -49,7 +49,7 @@ qc_identity_screen <- function(mat,group) {
   panel<-list(XIST=c("XIST"),Y=c("DDX3Y","EIF2S3Y","KDM5D","UTY","USP9Y","UBA1Y","RPS4Y1","ZFY"),
     T=c("CD3D","CD3E","TRAC","CD2"),B=c("MS4A1","CD79A","CD79B","CD19"),
     Myeloid=c("LYZ","LST1","FCER1G","TYROBP"),Epithelial=c("EPCAM","KRT8","KRT18","KRT19"))
-  ix<-lapply(panel,function(v) which(g %in% v))
+  ix<-lapply(panel,function(v) which(rownames(mat) %in% gene_resolve(v,rownames(mat))))
   positive<-lapply(names(ix),function(n) {
     min_detected<-if(n=="XIST") 1L else 2L
     if(length(ix[[n]])<min_detected) rep(NA,length(group)) else as.numeric(Matrix::colSums(mat[ix[[n]],,drop=FALSE]>0))>=min_detected
@@ -241,6 +241,12 @@ qc_diagnose <- function(s,mad_k=3) {
         if(!nrow(tt)) return(0L)
         sum(q$cells$umis>0 & q$cells$group %in% tt$group & is.finite(q$cells[[tt$metric[1]]]))
       },integer(1)))))
+  # Cell-cycle estimation (S, G2M, phase, proliferation, CC.Difference) on log-normalized counts; scores go into the data's metadata.
+  cc <- tryCatch(qc_cell_cycle(s),error=function(e) list(error=conditionMessage(e)))
+  if(is.null(cc$error)) {s$qc_diagnostics$cell_cycle <- cc[setdiff(names(cc),"cells")]; s$qc_diagnostics$cell_cycle$cells <- cc$cells[,c("S.Score","G2M.Score","Phase","Proliferation.Score","CC.Difference","group")]
+    for(k in c("S.Score","G2M.Score","Phase","Proliferation.Score","CC.Difference")) s$raw[[k]] <- cc$cells[[k]]
+    s$qc_diagnostics$findings <- rbind(s$qc_diagnostics$findings,cc_findings(cc))}
+  else s$qc_diagnostics$findings <- rbind(s$qc_diagnostics$findings,data.frame(level="INFO",issue="Cell cycle not scored",evidence=cc$error,action="Cell-cycle scores can still be computed at normalization if measured genes allow.",stringsAsFactors=FALSE))
   s$qc_preview <- NULL
   s$narrative <- s$qc_narrative <- NULL
   s

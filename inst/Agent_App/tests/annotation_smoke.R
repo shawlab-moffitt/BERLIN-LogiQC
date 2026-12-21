@@ -1,6 +1,6 @@
 # Run from project root. Controlled synthetic labels only in test fixture, not ranked using truth.
 library(Seurat);library(Matrix);library(ggplot2)
-source("R/engine.R");source("R/qc.R");source("R/playbook.R");source("R/annotation.R");source("R/reference.R");source("R/berlin_extensions.R");source("R/registry.R");source("R/agent.R");source("R/views.R");source("R/qc_views.R");source("R/berlin_views.R");source("R/report.R")
+source("R/engine.R");source("R/gene_symbols.R");source("R/cell_cycle.R");source("R/qc.R");source("R/playbook.R");source("R/annotation.R");source("R/reference.R");source("R/berlin_extensions.R");source("R/registry.R");source("R/agent.R");source("R/views.R");source("R/qc_views.R");source("R/berlin_views.R");source("R/report.R")
 source("plugins/qc_tools.R");source("plugins/playbook_tools.R");source("plugins/annotation_tools.R");source("plugins/reference_tools.R");source("plugins/berlin_tools.R")
 s<-new_state();d<-demo_data();s<-load_counts(s,d$counts,"synthetic annotation fixture",d$meta)
 s<-qc_configure(s,"sample_id","scRNA","called_cells")

@@ -12,6 +12,8 @@ ann_invalidate <- function(s,reason="Analysis changed",reconfirm=FALSE) {
   if(!is.null(a$ranking)||length(a$proposals)||length(a$active)) a$invalidations[[length(a$invalidations)+1L]]<-
     list(revision=s$revision+1L,reason=reason,active_labels=length(a$active))
   a$ranking<-NULL;a$proposals<-list();a$active<-list()
+  # Cluster-level results from model or rule steps describe the old clusters, so they go too.
+  a$harmonized<-NULL;a$debate<-NULL;a$agent_markers<-NULL;a$harmonized_levels<-NULL
   if(reconfirm) a$context$confirmed<-FALSE
   s$cell_annotation<-a;s$annotation<-NULL
   s<-ref_invalidate(s,reason)
@@ -85,7 +87,8 @@ ann_evidence <- function(s,cluster,genes,markers=NULL) {
   genes<-unique(toupper(trimws(genes)));genes<-genes[nzchar(genes)]
   if(!length(genes)) return(data.frame())
   mat<-get_counts(s); ids<-rownames(mat); upper<-toupper(ids)
-  ix<-match(genes,upper);ambiguous<-genes %in% upper[duplicated(upper)];present<-!is.na(ix)&!ambiguous
+  # Exact, then other letter case, then human<->mouse ortholog (gene_map); ambiguous case-only matches stay unavailable.
+  gm<-gene_map(genes,ids);ix<-match(gm$gene[match(genes,gm$query)],ids);ambiguous<-is.na(ix)&genes %in% upper[duplicated(upper)];present<-!is.na(ix)
   actual<-ifelse(present,ids[ix],genes)
   grp<-as.character(s$object$seurat_clusters)==cluster
   # Counts and normalized data are kept local; only per-gene aggregates returned.
@@ -303,7 +306,7 @@ ann_get_cluster <- function(s,cluster,candidate_id="none") {
 }
 ann_token_genes <- function(x) {
   if(!nzchar(trimws(x))||tolower(trimws(x))=="none") return(character())
-  g<-unique(toupper(trimws(unlist(strsplit(x,"[,; \\t\\n]+")))))
+  g<-unique(toupper(trimws(unlist(strsplit(x,"[,;[:space:]]+")))))
   g<-g[nzchar(g)];if(length(g)>20) stop("At most 20 gene references per list.")
   g
 }

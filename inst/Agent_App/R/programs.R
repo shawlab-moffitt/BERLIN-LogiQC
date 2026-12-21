@@ -14,8 +14,8 @@ prog_col <- function(g) paste0("prog_",gsub("_+","_",gsub("[^A-Za-z0-9]+","_",g)
 
 prog_gene_sets <- function(s,groups=prog_default_groups(),custom=NULL) {
   sp <- lineage_species(s); u <- expr_genes(s)
-  sets <- lapply(setNames(groups,groups),function(g) {r<-lineage_kb[lineage_kb$group==g,][1,]; intersect(trimws(strsplit(r[[sp]],";",fixed=TRUE)[[1]]),u)})
-  if(length(custom)) for(n in names(custom)) sets[[n]] <- intersect(custom[[n]],u)
+  sets <- lapply(setNames(groups,groups),function(g) {r<-lineage_kb[lineage_kb$group==g,][1,]; gene_resolve(trimws(strsplit(r[[sp]],";",fixed=TRUE)[[1]]),u)})
+  if(length(custom)) for(n in names(custom)) sets[[n]] <- gene_resolve(custom[[n]],u)
   sets[lengths(sets)>=3]
 }
 
@@ -76,7 +76,7 @@ prog_write_final <- function(s) {
   s$object$final_cell_type <- unname(ct[cl]); s$object$final_cell_type_status <- unname(st[cl])
   if("functional_program" %in% names(s$object[[]])) s$object$final_identity_program <- ifelse(s$object$functional_program=="No dominant program",
     s$object$final_cell_type,paste0(s$object$final_cell_type," \u00b7 ",s$object$functional_program))
-  s
+  level_tag_columns(s)
 }
 
 prog_summary <- function(s) {z<-s$programs; if(is.null(z)) return(NULL)
@@ -86,7 +86,7 @@ prog_summary <- function(s) {z<-s$programs; if(is.null(z)) return(NULL)
 prog_heatmap <- function(s) {
   z <- s$programs; if(is.null(z)) return(NULL)
   d <- as.data.frame(as.table(z$z),stringsAsFactors=FALSE); names(d) <- c("cluster","col","z"); d$program <- unname(z$labels[d$col])
-  ids <- z$table$identity[match(d$cluster,z$table$cluster)]; d$row <- ifelse(ids=="not annotated",paste("Cluster",d$cluster),paste0(d$cluster," \u00b7 ",ids))
+  ids <- vapply(d$cluster,function(k) tryCatch(cl_identity(s,k),error=function(e) z$table$identity[match(k,z$table$cluster)]),""); d$row <- ifelse(ids=="not annotated",paste("Cluster",d$cluster),paste0(d$cluster," \u00b7 ",ids))
   lev <- unique(d$row[order(suppressWarnings(as.numeric(d$cluster)))]); d$row <- factor(d$row,levels=rev(lev))
   top <- z$table$prioritized_program[match(d$cluster,z$table$cluster)]; d$mark <- ifelse(d$program==top,"\u2605","")
   d$program <- factor(d$program,levels=unique(unname(z$labels)))
@@ -131,7 +131,7 @@ tam_auto_clusters <- function(s) {
   cons <- tryCatch(annotation_consensus(s),error=function(e) NULL)
   if(!is.null(cons)) hit <- union(hit,cons$cluster[grepl(tam_label_rx,cons$consensus_lineage,ignore.case=TRUE)])
   if(length(hit)) return(list(clusters=sort(hit),reason="annotated as macrophage, monocyte or myeloid"))
-  core <- intersect(tam_core[[lineage_species(s)]],expr_genes(s)); if(length(core)<4) return(list(clusters=character(),reason="too few macrophage core genes measured"))
+  core <- gene_resolve(tam_core[[lineage_species(s)]],expr_genes(s)); if(length(core)<4) return(list(clusters=character(),reason="too few macrophage core genes measured"))
   sc <- tam_ucell(s,colnames(s$object),list(core=core))[,1]; mu <- tapply(sc,cl,mean); z <- (mu-mean(mu))/stats::sd(mu)
   hit <- names(mu)[z>=1.5 & mu>=0.15]
   list(clusters=sort(hit),reason=if(length(hit)) "high macrophage core score (CD68, CSF1R, C1Q, MRC1, ...)" else "no cluster with a high macrophage core score",core_score=round(mu,3))
@@ -144,7 +144,7 @@ tam_score <- function(s,clusters="auto") {
   if(!length(pick$clusters)) stop(paste0("No macrophage-like clusters found (",pick$reason,"). Choose the clusters yourself."))
   cells <- colnames(s$object)[cl %in% pick$clusters]; if(length(cells)<20) stop("The chosen clusters have fewer than 20 cells.")
   sp <- lineage_species(s); u <- expr_genes(s)
-  sets <- lapply(setNames(tam_groups(),tam_groups()),function(g) intersect(strsplit(lineage_kb[[sp]][lineage_kb$group==g],";",fixed=TRUE)[[1]],u))
+  sets <- lapply(setNames(tam_groups(),tam_groups()),function(g) gene_resolve(strsplit(lineage_kb[[sp]][lineage_kb$group==g],";",fixed=TRUE)[[1]],u))
   found <- lengths(sets); sets <- sets[found>=3]; if(!length(sets)) stop("Too few TAM signature genes are measured.")
   cols <- paste0("tam_",gsub("[^A-Za-z]","",sub("-TAMs.*$","",names(sets)))); lab <- setNames(tam_short(names(sets)),cols); names(sets) <- cols
   m <- tam_ucell(s,cells,sets)

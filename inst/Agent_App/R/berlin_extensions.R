@@ -7,10 +7,8 @@ be_invalidate <- function(s) {
   s
 }
 be_match <- function(genes,universe) {
-  # Only unambiguous symbol matches. Case matching is not ortholog conversion.
-  u<-toupper(universe);valid<-!duplicated(u)&!duplicated(u,fromLast=TRUE)
-  z<-universe[match(toupper(genes),u)]
-  unique(z[!is.na(z)&z %in% universe[valid]])
+  # Unambiguous matches: exact, other letter case, then human<->mouse ortholog (R/gene_symbols.R).
+  gene_resolve(genes,universe)
 }
 be_rda <- function(name) {
   e<-new.env(parent=baseenv());n<-load(file.path("knowledge","berlin_markers",paste0(name,".rda")),envir=e)
@@ -148,8 +146,8 @@ be_dot_compute <- function(s,found) {
 be_dotplot <- function(s,genes) {
   need(s,"clustered");g<-unique(trimws(strsplit(genes,",",fixed=TRUE)[[1]]))
   g<-g[nzchar(g)];if(!length(g)||length(g)>30) stop("Choose 1–30 exact gene symbols.")
-  found<-intersect(g,expr_genes(s));if(!length(found)) stop("No supplied genes observed.")
-  s$berlin$dotplot<-list(assay=expr_assay(s),table=be_dot_compute(s,found),missing=setdiff(g,found),genes=found,source="Your gene list");s
+  m<-gene_map(g,expr_genes(s));found<-unique(m$gene[!is.na(m$gene)]);if(!length(found)) stop("No supplied genes observed.")
+  s$berlin$dotplot<-list(assay=expr_assay(s),table=be_dot_compute(s,found),missing=m$query[is.na(m$gene)],genes=found,source="Your gene list",note=gene_map_note(m));s
 }
 # Top upregulated markers of each cluster (rank_markers: adjusted p < 0.05, detected in >= 25%, ranked by log2FC x detection difference, unnamed genes left out), each gene once.
 be_top_markers <- function(s,top_n=3) {

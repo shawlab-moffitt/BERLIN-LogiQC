@@ -3,6 +3,8 @@ annotation_ui <- function() {
   selection<-list("Broad lineages"=setNames(lineage_ids,paste(lineage_ids,"lineage")),
     "Specific identities"=setNames(names(ann_panels),vapply(ann_panels,function(p)p$label,character(1))))
   tabPanel("Annotation",value="annotation",
+    tabsetPanel(id="ann_section",type="tabs",
+    tabPanel("1 \u00b7 Context & reference mapping",value="methods",
     panel("1 · Confirm experimental context",
       tags$p("Rank identities from positive cluster markers, then explicitly verify that each candidate could occur in your experimental design. Enter non-identifying research context only; if you enable API sharing, these fields and aggregate evidence may be shared."),
       uiOutput("ann_study_context"),
@@ -16,8 +18,29 @@ annotation_ui <- function() {
       textAreaInput("ann_notes","Additional context",placeholder="Sampling site, treatment, enrichment, lineage restrictions or caveats",rows=2),
       action("ann_save","Confirm annotation context"),uiOutput("ann_context_status")),
     panel("2 · Reference mapping, then rank marker-supported identities",uiOutput("ann_ref_status"),
-      div(class="inline-inputs",action("ann_run_sfg","Run scFlowGate"),actionButton("ann_open_ref2","Other reference methods (SingleR, scGate, Azimuth)",class="btn-default"),action("ann_rank","Rank all clusters")),
+      div(class="inline-inputs",action("ann_run_sfg","Run scFlowGate"),action("ann_rank","Rank all clusters")),
+      tags$p(class="muted","SingleR, scGate, Azimuth, Seurat transfer, functional programs and TAM subtypes are in the panels below."),
       subtitle="Starting labels come from scFlowGate (flow-style gating) and stay provisional until you review each cluster. Run reference mapping first so the ranking and agent see that evidence."),
+    reference_panels()),
+    tabPanel("2 \u00b7 Harmonized annotation",value="harmonized",
+    panel("Harmonized final annotation",
+      div(class="inline-inputs",action("ann_harm_rules","Harmonize (rules only, no model)"),action("ann_harm_ai","Harmonize + AI review, stage for approval")),
+      uiOutput("ann_harm_note"),DTOutput("ann_harm_table"),div(class="download-row",downloadButton("ann_harm_csv","Harmonized table CSV")),
+      subtitle=paste("Identity = the lineage most methods agree on (finer label only if it separates clusters; a declared sort refines a generic T call);",
+        "state = the functional program enriched in the cluster relative to the others. Labels are proposals until you approve them.")),
+    panel("Harmonized annotation at every resolution",
+      div(class="inline-inputs",checkboxInput("harm_levels_ai","AI review at each level (uses the model)",FALSE),action("harm_levels_run","Annotate all resolutions")),
+      uiOutput("harm_levels_note"),uiOutput("harm_levels_plot_ui"),DTOutput("harm_levels_table"),div(class="download-row",downloadButton("harm_levels_csv","Per-resolution labels CSV")),
+      subtitle=paste("Optional. Each kept resolution (e.g. 0.2, 0.5, 1.0, 2.0) is annotated on its own clusters with the same rules: markers, ranking, reference calls and program enrichment are recomputed per level.",
+        "Results go into resolution-named columns (harmonized_label_res_1.0, ...). The active resolution keeps the annotation you reviewed; other levels are unreviewed proposals for comparison.")),
+    panel("Genes supporting each cluster's label",
+      div(class="inline-inputs",numericInput("harm_dot_n","Genes per program",3,1,6,step=1),uiOutput("harm_dot_split_ui"),action("harm_dot_run","Draw gene evidence dot heatmap")),
+      uiOutput("harm_dot_plot_ui"),uiOutput("harm_dot_split_plot_ui"),tags$h4("Support per cluster"),DTOutput("harm_dot_summary"),
+      div(class="download-row",downloadButton("harm_dot_csv","Gene evidence table CSV")),
+      subtitle=paste("Identity genes come from the lineage gene set of each cluster's identity; state genes are the genes of each enriched program that are most raised in the clusters carrying it;",
+        "key markers come from the AI review. Black ring: the gene is expected for that cluster's label and supported; orange ring: expected but not supported.")),
+    ),
+    tabPanel("3 \u00b7 Review by cluster",value="review",
     div(class="ann-review-head",uiOutput("ann_review_head")),
     tabsetPanel(id="ann_subtab",type="pills",
     tabPanel("Candidates",value="cand",panel("Ranked candidates for this cluster",
@@ -35,7 +58,7 @@ annotation_ui <- function() {
       subtitle="Every candidate requires a context question and an explicit researcher decision. The agent cannot approve or apply a cell label.")),
     tabPanel("5 · Decisions",value="decisions",panel("5 · Annotation decisions and visualization",DTOutput("ann_ledger"),fig_output("ann_umap",height=400),
       fig_output("ann_state_umap",height=350),div(class="download-row",downloadButton("ann_download","Annotation ledger CSV"),downloadButton("ann_download_evidence","Annotation evidence + review history JSON")),
-      subtitle="Original graph cluster IDs are retained. Human-reviewed identities remain provisional; hold/reject does not silently replace a previously approved label."))))
+      subtitle="Original graph cluster IDs are retained. Human-reviewed identities remain provisional; hold/reject does not silently replace a previously approved label."))))))
 }
 annotation_bind <- function(input,output,session,s,busy,manual,run_agent,notify_error,dt) {
   current <- reactive({a<-s()$cell_annotation$ranking;g<-input$ann_cluster
@@ -95,8 +118,39 @@ annotation_bind <- function(input,output,session,s,busy,manual,run_agent,notify_
     m<-vapply(r,function(x) x$method,"");sfg<-any(m=="scFlowGate")
     tags$p(class=if(sfg) "muted" else "warn-note",if(sfg) paste0("Reference mapping on file: ",paste(unique(m),collapse=", "),". Clusters without a review start from the scFlowGate call.")
       else "scFlowGate has not run yet: run it first so each cluster starts from a gating-based label.")})
+  observe({req(at_least(s(),"loaded"));sp<-gene_species_from_names(rownames(s()$object))
+    updateTextInput(session,"ann_query",placeholder=if(sp=="mouse") "Cd3e, Cd8a, Tcf7, Havcr2 (human symbols are converted)" else "CD3D, CD8A, NKG7 (mouse symbols are converted)")})
+  observeEvent(input$ann_harm_rules,manual("harmonize_annotation",list(stage="no"),"annotation"))
+  observeEvent(input$ann_harm_ai,{f<-session$userData$harmonize_step; if(is.function(f)) f() else manual("harmonize_annotation",list(stage="yes"),"annotation")})
+  output$ann_harm_note<-renderUI({h<-s()$cell_annotation$harmonized;if(is.null(h)) return(empty_note("Not run yet. Run reference mapping, functional programs and ranking first for the best result."))
+    tags$p(class="muted",paste0("Source: ",h$source,if(!is.null(h$staged)) paste0(" · ",h$staged," staged for approval") else " · not staged",
+      if(!"functional_program" %in% names(s()$object[[]])) " · functional programs not scored, so no states" else ""))})
+  output$ann_harm_table<-renderDT({h<-harm_current(s());req(h);dt(h[,intersect(c("cluster","n_cells","harmonized_label","confidence","identity","state","identity_basis","state_basis","flags","ai_reason"),names(h))],12)})
+  output$ann_harm_csv<-downloadHandler(function() "BERLIN_harmonized_annotation.csv",function(file) write.csv(harm_current(s()),file,row.names=FALSE))
+  observeEvent(input$harm_levels_run,{if(isTRUE(input$harm_levels_ai)) {f<-session$userData$levels_ai_step; if(is.function(f)) f()} else manual("harmonize_all_levels",list(levels="all"),"harmonized")})
+  output$harm_levels_note<-renderUI({L<-s()$cell_annotation$harmonized_levels;if(!length(L)) return(empty_note("Not run yet."))
+    tags$p(class="muted",paste0("Annotated: ",paste(vapply(L,function(x) paste0(cl_fmt(x$resolution)," (",x$n_clusters," clusters, ",x$source,if(isTRUE(x$active)) ", active" else "",")"),""),collapse="; "),"."))})
+  output$harm_levels_plot_ui<-renderUI({req(length(s()$cell_annotation$harmonized_levels));n<-length(s()$cell_annotation$harmonized_levels);fig_output("harm_levels_plot",height=paste0(470*ceiling(n/2),"px"))})
+  output$harm_levels_plot<-fig_render("harm_levels_plot",{req(length(s()$cell_annotation$harmonized_levels));level_umap_grid(s())},bg="white",
+    size=function() c(width=16,height=6*ceiling(length(s()$cell_annotation$harmonized_levels)/2)))
+  output$harm_levels_table<-renderDT({x<-level_summary(s());req(x);dt(x,15)})
+  output$harm_levels_csv<-downloadHandler(function() "BERLIN_harmonized_labels_per_resolution.csv",function(file) write.csv(level_summary(s()),file,row.names=FALSE))
+  observeEvent(input$harm_dot_run,manual("run_annotation_gene_evidence",list(n_per_program=input$harm_dot_n %||% 3,split=input$harm_dot_split %||% "none"),"harmonized"))
+  output$harm_dot_split_ui<-renderUI({req(at_least(s(),"clustered"));f<-harm_split_choices(s());d<-s()$condition$design$condition_field
+    selectInput("harm_dot_split","Also split by (genotype / treatment)",choices=c("No split"="none",f),selected={cur<-isolate(input$harm_dot_split); if(!is.null(cur) && cur %in% c("none",f)) cur else if(length(d) && d %in% f) d else "none"})})
+  output$harm_dot_split_plot_ui<-renderUI({z<-s()$cell_annotation$harmonized$gene_evidence;req(z,!identical(z$split,"none"))
+    tagList(tags$h4(paste("Split by",z$split)),fig_output("harm_dot_split_plot",height=paste0(round(96*harm_gene_dot_size(s(),TRUE)[["height"]]),"px")))})
+  output$harm_dot_split_plot<-fig_render("harm_dot_split_plot",{z<-s()$cell_annotation$harmonized$gene_evidence;req(z,!identical(z$split,"none"));harm_gene_dotplot_split(s())},
+    bg="white",size=function() harm_gene_dot_size(s(),TRUE))
+  output$harm_dot_plot_ui<-renderUI({z<-s()$cell_annotation$harmonized$gene_evidence;if(is.null(z)) return(empty_note("Harmonize the annotation, then draw the gene evidence."))
+    fig_output("harm_dot_plot",height=paste0(round(96*harm_gene_dot_size(s())[["height"]]),"px"))})
+  output$harm_dot_plot<-fig_render("harm_dot_plot",{req(s()$cell_annotation$harmonized$gene_evidence);harm_gene_dotplot(s())},bg="white",size=function() harm_gene_dot_size(s()))
+  output$harm_dot_summary<-renderDT({z<-s()$cell_annotation$harmonized$gene_evidence;req(z);dt(z$summary,12)})
+  output$harm_dot_csv<-downloadHandler(function() "BERLIN_annotation_gene_evidence.csv",function(file) {z<-s()$cell_annotation$harmonized$gene_evidence; d<-z$table; d$group<-"all (pooled)"; d$n_cells<-NA
+    if(!identical(z$split,"none")) {sp<-z$split_table; cols<-intersect(names(d),names(sp)); d<-rbind(d[,cols],sp[,cols])}
+    write.csv(d,file,row.names=FALSE)})
   observeEvent(input$ann_run_sfg,manual("run_scflowgate",list(context="auto",restrict_to_sort="no",k=10),"annotation"))
-  observeEvent(input$ann_open_ref2,updateTabsetPanel(session,"analysis_tab",selected="reference"))
+
   output$ann_candidates<-renderDT({x<-current();req(x);dt(x$ranking,8)})
   output$ann_markers<-renderDT({
     req(input$ann_cluster,at_least(s(),"clustered"),!is.null(s()$markers))
@@ -125,7 +179,7 @@ annotation_bind <- function(input,output,session,s,busy,manual,run_agent,notify_
   })
   output$ann_panel_evidence<-renderDT({d<-detail();req(d);dt(d$evidence,10)})
   output$ann_conflicts<-renderDT({d<-detail();req(d);dt(d$conflicts,8)})
-  observeEvent(input$ann_open_ref,updateTabsetPanel(session,"analysis_tab",selected="reference"))
+  observeEvent(input$ann_open_ref,updateTabsetPanel(session,"ann_section",selected="methods"))
   output$ann_ref_comparison<-renderDT({req(input$ann_cluster,at_least(s(),"clustered"));dt(ref_compare(s(),input$ann_cluster),8)})
   observeEvent(input$ann_inspect,{
     req(!busy(),input$ann_cluster)

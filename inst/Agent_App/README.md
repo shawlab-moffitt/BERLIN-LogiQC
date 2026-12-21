@@ -15,6 +15,8 @@ Install the optional SingleR/scGate dependencies separately: `Rscript install_re
 
 ## Evidence-based cell identity annotation
 
+The **Annotation** tab now also holds the reference-mapping methods, in three sections: **1 · Context & reference mapping** (context, scFlowGate, ranking, SingleR, scGate, Azimuth, Seurat transfer, functional programs, TAM subtypes, evidence comparison), **2 · Harmonized annotation** (harmonized labels and the gene evidence dot heatmap) and **3 · Review by cluster**. Wherever this README says "Reference mapping → …", look in section 1.
+
 - **Order of work:** run reference mapping first (step 2 of the Annotation tab: **Run scFlowGate**, then SingleR/scGate/Azimuth if wanted), then **Rank all clusters**. Survey and Autopilot follow the same order. Until a cluster has been reviewed or has a staged proposal, its label everywhere in the app (dot heatmap, tables, condition comparison) is the scFlowGate cluster call, marked "scFlowGate (not reviewed)"; the marker-ranking top label is used only when scFlowGate has not run or no gate passed. A run restricted to the sorted population is preferred over an unrestricted one.
 - **Cluster under review:** a header that stays at the top of the Annotation tab shows the selected cluster (picker with ← / → to step through), a UMAP with that cluster highlighted, its cell count, current label and scFlowGate call. Candidates, evidence (3), staging (4) and decisions (5) are sub-tabs under it, so you always know which cluster you are judging.
 - 52 curated identity panels and 8 independent functional state panels, with human and mouse marker variants and explicit limitations.
@@ -173,6 +175,8 @@ The agent sets this with the `normalize` tool (`method`, `batch_field`, `integra
 
 Step 5 clusters at every resolution in **Resolutions to keep** (default 0.2, 0.5, 1.0, 2.0) and keeps them all; **Active resolution** (default 0.5) is the level that markers, annotation, expression plots and the condition comparison use. **Embedding → Clustering levels** shows for each level the number of clusters, the smallest cluster, the mean silhouette width (separation in the clustering space, on up to 2,000 cells), how cleanly its clusters split from the level below, and agreement (ARI) with the level below. It draws a cluster tree (how clusters split from level to level) or the UMAP at each level, and **Top markers at this level** lists each cluster's top upregulated genes, so you can tell a real split (distinct markers) from over-splitting (the parent's markers again). **Make this level active** switches levels without reclustering; markers, proposals and comparison results are cleared as after reclustering. Every level is also a grouping in the Condition comparison tab, e.g. composition at 0.2 and per-cluster DE at 1.0.
 
+**Autopilot and the survey use these settings too:** when you press **Survey all methods**, the values in the sidebar's steps 4–5 (PCA components, PCs for clustering, resolutions to keep, active resolution, neighbors) are taken with the run, the same way the normalization settings in step 3 are. Set them before you start. If the active resolution is not in the list it is added. After the run you can make another level active in **Embedding → Clustering levels**, without reclustering; markers, annotation proposals and comparison results are then cleared and need to be run again for the new level.
+
 Marker lists used for this and for the agent marker reading are ranked by log2FC × (% in cluster − % elsewhere), keep genes detected in at least 25% of the cluster, and leave out unnamed predicted genes (Gm…, …Rik, ENSMUSG…, LOC…). The survey computes markers at all levels, and its evaluation pass recommends a level (`compare_cluster_levels`); changing it stays with you. Agent tools: `compare_cluster_levels`, `run_cluster_level_markers`, `set_active_cluster_level`.
 
 ### Agent reading of the marker genes
@@ -211,6 +215,36 @@ Choose **Final annotation consolidation** in the agent panel:
 - **3 agents debate**: a *marker biologist* (marker genes and known biology), a *reference-mapping analyst* (agreement among the methods) and a *skeptical reviewer* (doublets, low quality, contamination, labels outside the sort, over-splitting) each label every cluster independently from the same evidence; each then sees the other two and revises, answering the strongest opposing point; a chair writes the final table. A label is final only when at least two panelists support it; otherwise the cluster is proposed as Unassigned. If the chair fails, a majority vote by lineage decides. That is 7 model requests per run.
 
 Both run the agent marker reading first if it has not run. **Consolidate a final identity for every cluster** (Reference mapping → 7) starts it, and survey or Autopilot evaluation runs it at the end. The debate's final table (with each panelist's label and how many changed their mind) is shown under the button and in the chat, and its identities are staged as proposals: you approve them on the approval card or in Annotation. Agent tool for reading the result: `get_annotation_debate`.
+
+### Harmonized final annotation (methods + functional programs)
+
+One label per cluster, built as **identity · state**, e.g. `CD8 T cell · Stemness / self-renewal + Naive / central memory`. It is the default way to finish annotation ("Final annotation consolidation" → Harmonized) and runs in the survey and Autopilot.
+
+- **Identity: what the cells are.** Every method's call (scFlowGate, scGate, SingleR, Azimuth, agent marker reading, marker-panel ranking) is mapped to a coarse lineage. The identity is the lineage most methods agree with; a generic T call agrees with CD8, CD4 and γδ T.
+  - A finer label (e.g. a SingleR fine type) is kept only when it separates clusters. A label that the same method gives to more than half of the clusters cannot tell them apart, so the lineage name is used instead (on the CD8 TIL data, scFlowGate's "effector-like exhausted" call for nearly every cluster is dropped this way).
+  - A declared sort (e.g. CD8 T-cell sorted) turns a generic T call into the sorted lineage, and fills clusters no method resolved, at low confidence. A consensus outside the sort is kept and flagged as possible contamination.
+  - **Unassigned** only when methods disagree on lineage with no majority.
+- **State: what the cells are doing.** The functional program most enriched in the cluster relative to the other clusters (z ≥ 0.5), plus the second one if it also passes; TAM subtype for myeloid clusters. Relative enrichment is what separates clusters of one lineage.
+- **Confidence:** high = 3 or more methods, or 2 that are at least 2/3 of the methods that resolved the cluster; medium = 2 methods, or 1 that matches the sort; low otherwise. One step lower with a scFlowGate REVIEW (mixed lineage / possible doublets) or outside-sort flag. Each row lists the evidence used for identity and state.
+- **AI review:** one model request sees the rule-based table, the context and each cluster's top markers (aggregates only) and may sharpen a name or state, with the markers it used and a reason. It cannot turn a cluster that two methods or the sort resolved into Unassigned.
+- The labels are then **staged as proposals** (approval card / Annotation tab), citing marker genes that pass the positive-DE test. A cluster with fewer than two such genes is shown but not staged; review it in the Annotation tab. Nothing is approved for you.
+- Written to the object: `harmonized_label`, `harmonized_identity`, `harmonized_state`, `harmonized_confidence`; `final_cell_type` uses your approved label, else the pending proposal, else the harmonized label.
+- Annotation tab → **2 · Harmonized annotation**: *Harmonize (rules only, no model)* or *Harmonize + AI review, stage for approval*; table and CSV. Agent tools: `harmonize_annotation` (stage=yes|no), `get_harmonized_annotation`. The three-agent debate also sees the harmonized label, and its chair now gives the lineage name rather than Unassigned when panelists agree on lineage but not on the finer type.
+
+### Annotation per clustering resolution
+
+Every cluster-level annotation column is written twice: once without suffix, always describing the **active** resolution (`harmonized_label`, `final_cell_type`, `functional_program`, ...), and once named after the resolution it describes, e.g. `harmonized_label_res_0.5`, `final_cell_type_res_0.5`, `functional_program_res_0.5` (resolutions as 0.2, 0.5, 1.0, 2.0). Switching the active level keeps the `_res_` columns of every level; reclustering removes them, because the clusters change.
+
+**Harmonized annotation at every resolution** (Annotation → 2 · Harmonized annotation → *Annotate all resolutions*; optional) annotates each kept resolution on its own clusters with the same rules: markers, marker-panel ranking, cell-level reference calls (re-summarized for that level's clusters), program enrichment and the harmonization rules are recomputed per level. Tick *AI review at each level* to add the model review per level. Results go into `harmonized_label_res_<r>`, `harmonized_identity_res_<r>`, `harmonized_state_res_<r>`, `harmonized_confidence_res_<r>`, `functional_program_res_<r>` and `final_cell_type_res_<r>`, with a UMAP per resolution and a table (CSV). The active resolution keeps the annotation you reviewed; the other levels are unreviewed proposals for comparison (nothing is staged or approved). Cluster-level runs (agent marker reading, SingleR in cluster mode) belong to the active level and are not carried over. Agent tools: `harmonize_all_levels`, `get_harmonized_levels`. On the mouse CD8 data, resolution 2.0 splits off a 177-cell cluster called *Myeloid cell · Antigen presentation* and an 18-cell *CD4 T cell* cluster (both flagged outside the CD8 sort, single-method support): small contaminating populations that the coarser levels absorb.
+
+### Genes supporting each label (dot heatmap)
+
+Annotation → **2 · Harmonized annotation** → *Draw gene evidence dot heatmap*. For every cluster it lists the genes that should support its harmonized label and tests each one:
+- **Identity genes:** the lineage gene set(s) of the cluster's identity (e.g. CD8 T cells + T cells (pan); mouse or human symbols by the data). They agree when detected in at least 25% of the cluster's cells.
+- **State genes:** for each program in the cluster's state, the genes of that program's set that are most raised in the clusters carrying it (default 3 per program). They agree when z ≥ 0.5 across clusters (relative enrichment) and detected in at least 10% of cells.
+- **Key markers:** up to 2 per cluster from the AI review, tested like state genes.
+
+The dot heatmap shows clusters (with their harmonized labels) against genes grouped by block; colour = mean expression z-scored across clusters, size = % detected. A **black ring** marks a gene that is expected for that cluster's label and supported; an **orange ring** marks one that is expected but not supported. The table gives, per cluster, identity and state genes supported (e.g. 7/8, 3/4), a support score (fraction of expected genes supported) and the genes behind it. **Split by genotype or treatment:** choose a column in *Also split by* (it defaults to the condition of the confirmed comparison design, e.g. KO vs WT) and the same genes are drawn per cluster × group: each cluster gets one row per group, z-scored across all cluster × group rows, with the same rings applied per row. The support table gains one score per group (e.g. `support_KO`, `support_WT`), so a label supported in one genotype but not the other stands out. Groups with fewer than 10 cells in a cluster are left out; the CSV has the pooled and per-group rows. Agent tool: `run_annotation_gene_evidence` (n_per_program, split).
 
 ### Final annotation: consensus across methods
 
@@ -370,6 +404,38 @@ Within a session the agent keeps the full record of its work. Every request's to
 When the app starts it checks the API connection with your key (it lists the provider's models; no analysis data is sent). The status line at the top of the agent panel then shows **Connected** in green, or a red message naming the problem: no key, key rejected, model not available to this key (for example a retired model, with suggested alternatives), quota/billing, or provider unreachable. The data-sharing box is ticked automatically only when the check passes; use **Re-check** after fixing settings. Servers without a model list (some vLLM setups) are treated as reachable but unverified.
 
 Each request may use up to 30 model rounds and 60 tool calls by default (set `BERLIN_MAX_ROUNDS` / `BERLIN_MAX_CALLS`; capped at 100 / 200) as a cost and runaway guard. If the agent reaches a limit it pauses rather than stopping: its work is kept and a **Continue** card appears in the agent panel. Calls beyond the limit are recorded as not executed. Requests are synchronous; some analyses will take time, and Shiny progress indications are provided. The analysis state survives failed API requests within the active session. The agent may make mistakes; check the audit log and figures.
+
+## Cell cycle: estimated at QC, optional correction at normalization
+
+**QC (every run of QC diagnostics):** counts are log-normalized (`NormalizeData`) and scored with Seurat `CellCycleScoring` using `cc.genes.updated.2019` (mouse symbols matched automatically). Each cell gets `S.Score`, `G2M.Score`, `Phase`, `Proliferation.Score = (S.Score + G2M.Score) / 2` and `CC.Difference = S.Score - G2M.Score`, written into the metadata. The QC tab's **Cell cycle** panel shows the phase per capture and the S/G2M scores per cell, with a table; the QC findings flag many cycling cells (≥ 30%) or a cycling fraction that differs by ≥ 20 points between captures.
+
+**Normalization (sidebar step 3, Cell-cycle correction):**
+- *None* (default).
+- *Regress CC.Difference (S - G2M)*: removes differences between S and G2M phases but keeps cycling and resting cells apart, which suits immune cells whose proliferation is biology.
+- *Regress S and G2M scores*: removes all cell-cycle signal.
+
+The scores are recomputed on the filtered cells before normalization; with SCTransform they are passed as `vars.to.regress` with `vst.flavor = "v2"`, equivalent to:
+
+```r
+obj <- NormalizeData(obj)
+obj <- CellCycleScoring(obj, s.features = cc.genes.updated.2019$s.genes, g2m.features = cc.genes.updated.2019$g2m.genes, set.ident = FALSE)
+obj$Proliferation.Score <- (obj$S.Score + obj$G2M.Score) / 2
+obj$CC.Difference <- obj$S.Score - obj$G2M.Score
+obj <- SCTransform(obj, assay = "RNA", vst.flavor = "v2", vars.to.regress = "CC.Difference")
+```
+
+Other covariates (e.g. percent.mt) can be added in *Regress out*. Survey and Autopilot use the same setting. The QC report and Methods describe both steps.
+
+## Reports and Methods for a manuscript
+
+The **Report** tab gives three downloads:
+1. **QC report (HTML):** summary, dataset, depth / complexity / mitochondrial plots, captures, thresholds and findings, filtering sensitivity, the applied plan, doublet scores and post-clustering QC.
+2. **Analysis report (HTML):** summary, UMAPs (cluster, harmonized label, split by condition), cluster tree and per-resolution UMAPs, integration before/after, top-marker dot heatmap, harmonized annotation with the gene-evidence dot heatmaps (pooled and split), functional programs, macrophage subtypes, composition, and volcano plots for the most changed groups, followed by the Methods.
+3. **Methods (Markdown, or HTML that opens in Word):** a Methods section for a manuscript, written from the parameters used in this session (audit log and settings), with references cited in the text as (Author, year; PMID) and a reference list with PMIDs and DOIs. Only steps that ran are described.
+
+4. **Quarto document + source code (ZIP):** an executable record of the session. The ZIP holds `BERLIN_analysis.qmd`, the exact BERLIN-LogiQC code used (`berlin/`: R/, plugins/, knowledge/), `recorded_decisions.rds` and a README with the package versions. Rendering it (`quarto render BERLIN_analysis.qmd -P input:/path/to/your_data.rds`) loads your data file, re-runs every analysis step in the order of the audit log with its recorded arguments (one code chunk per step), re-applies the settings you entered (QC configuration, annotation context, comparison design, expression values, saved subsets), redraws the figures and tables, prints the Methods, and ends with a **reproducibility check**: adjusted Rand index of replayed vs. recorded clusters and a label-by-label comparison. Model steps (agent marker reading, the three-agent debate, the AI review of the harmonized annotation, report summaries) are not re-run, because a model does not give the same answer twice: their recorded outputs are restored and marked as such, and the deterministic steps around them are re-run. Your data file is not in the ZIP. Tested on the mouse CD8 dataset: the replay reproduced all clusters (adjusted Rand index 1) and every harmonized label.
+
+Each figure is drawn by the same code as the app at its own size (the older report drew every plot at 1000 × 620 px, which squeezed wide figures). Each report opens with **Key numbers** computed from the results. **Write summary paragraphs with AI** adds 2–3 paragraphs per report written by the model from aggregate statistics only (no matrix, barcodes or sample names); they are labelled as AI-written and should be checked against the figures. The Methods text and references are never written by the model: they come from `knowledge/methods_references.csv`, whose PMIDs and DOIs were checked against PubMed. scFlowGate is described as Shaw Lab software without a citation until it is published; add your own citations for the data and any custom references.
 
 ## Data protection: what the model provider can see
 

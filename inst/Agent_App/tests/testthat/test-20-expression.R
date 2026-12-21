@@ -15,8 +15,10 @@ test_that("EXP-03 | unknown lineage set names are rejected with a message the ag
   expect_true(dispatch(fx_annotated(),"list_lineage_gene_sets",list(),"agent")$result$ok)
 })
 test_that("EXP-04 | mouse symbols are used for a mouse dataset", {
-  s<-fx_annotated(); s$cell_annotation$context$organism<-"mouse"; expect_equal(lineage_species(s),"mouse")
+  s<-fx_mouse_annotated(); expect_equal(lineage_species(s),"mouse")
   expect_true("Cd3e" %in% lineage_genes(s,"T cells (pan)")$gene)
+  # A context left at the other species does not override the data's own gene names.
+  h<-fx_annotated(); h$cell_annotation$context$organism<-"mouse"; expect_equal(lineage_species(h),"human")
 })
 test_that("EXP-05 | violin plots draw by cluster and split by a condition, with and without SCpubr", {
   s<-fx_annotated()
