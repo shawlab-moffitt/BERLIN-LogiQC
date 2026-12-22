@@ -20,7 +20,8 @@ register_tool("run_annotation_gene_evidence",paste("For the harmonized labels, l
 register_tool("harmonize_all_levels",paste("Annotate every kept clustering resolution (e.g. 0.2, 0.5, 1.0, 2.0) with the harmonized rules, each on its own clusters",
   "(markers, ranking, reference calls and program enrichment recomputed per level). Writes harmonized_label_res_<r>, harmonized_state_res_<r>, ...",
   "columns; the active level keeps its reviewed annotation. Rules only (no model); nothing is staged or approved."),"clustered",
-  list(levels=list(type="string",description="all, or comma-separated kept resolutions such as 0.5,1.0",maxLength=60,default="all")),
-  function(s,a) harmonize_all_levels(s,if(identical(a$levels,"all")) "all" else as.numeric(trimws(strsplit(a$levels,",")[[1]]))))
+  list(levels=list(type="string",description="all, others (every kept level except the active one), or comma-separated kept resolutions such as 0.5,1.0",maxLength=60,default="all"),
+       mode=list(type="string",description="full (markers and marker-panel ranking per level) or fast (cell-level reference calls and programs only, about 1 s per level)",maxLength=4,default="full")),
+  function(s,a) harmonize_all_levels(s,if(a$levels %in% c("all","others")) a$levels else as.numeric(trimws(strsplit(a$levels,",")[[1]])),mode=a$mode))
 register_tool("get_harmonized_levels","Read the harmonized label of every cluster at every annotated resolution.","clustered",list(),
   function(s,a) level_summary(s) %||% list(note="Not computed yet: call harmonize_all_levels."),mutates=FALSE)

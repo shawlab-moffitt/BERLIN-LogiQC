@@ -56,10 +56,18 @@ level_write <- function(s,res) {
   s
 }
 
-harmonize_all_levels <- function(s,levels=NULL,ai=FALSE,config=NULL,send=NULL,progress=function(m) NULL,marker_args=NULL) {
+# mode "full": markers + marker-panel ranking + reference calls + programs per level (~30 s per level for 3,000 cells).
+# mode "fast": no markers or ranking; identity from the cell-level reference calls (scFlowGate, SingleR cell mode, scGate,
+#   Azimuth) re-summarized per cluster, state from program enrichment re-aggregated from the cell scores (about 1 s per level),
+#   with the stricter finer-label rule (see harmonize_annotation).
+# levels: "all", "others" (every kept level except the active one) or numeric resolutions.
+harmonize_all_levels <- function(s,levels=NULL,ai=FALSE,config=NULL,send=NULL,progress=function(m) NULL,marker_args=NULL,mode="full") {
+  if(!mode %in% c("full","fast")) stop("mode must be full or fast.")
   need(s,"clustered"); if(!cl_levels_available(s)) stop("Cluster the data first (step 5) to build the resolution levels.")
   if(!isTRUE(s$cell_annotation$context$confirmed)) stop("Confirm the annotation context (species, specimen, sorted population) first.")
-  lv <- if(is.null(levels) || identical(levels,"all")) s$clustering$levels else as.numeric(levels)
+  lv <- if(is.null(levels) || identical(levels,"all")) s$clustering$levels else if(identical(levels,"others")) setdiff(s$clustering$levels,s$clustering$active) else as.numeric(levels)
+  if(identical(mode,"fast") && !length(Filter(function(x) !identical(x$scope,"cluster"),s$reference$runs %||% list())) && is.null(s$programs))
+    stop("Fast mode needs cell-level reference calls (e.g. scFlowGate or SingleR) or functional programs; use mode full.")
   bad <- setdiff(lv,s$clustering$levels); if(length(bad)) stop(paste0("Choose kept resolutions: ",paste(s$clustering$levels,collapse=", "),"."))
   ma <- marker_args %||% {a <- Filter(function(e) identical(e$tool,"find_markers") && identical(e$status,"OK"),s$audit %||% list()); if(length(a)) a[[length(a)]]$args else list(min_pct=0.1,logfc=0.25,max_cells=500)}
   ma <- ma[intersect(names(ma),c("min_pct","logfc","max_cells"))]; if(is.null(ma$max_cells)) ma$max_cells <- 500
@@ -68,13 +76,15 @@ harmonize_all_levels <- function(s,levels=NULL,ai=FALSE,config=NULL,send=NULL,pr
     if(identical(r,s$clustering$active) && !is.null(s$cell_annotation$harmonized)) {h <- harm_current(s); src <- s$cell_annotation$harmonized$source; pr <- s$programs$table
     } else {
       t <- level_view(s,r)
-      d <- dispatch(t,"find_markers",ma,"manual"); if(!isTRUE(d$result$ok)) stop(paste0("Markers at resolution ",cl_fmt(r)," failed: ",d$result$error)); t <- d$state
-      d <- dispatch(t,"rank_cell_identities",list(),"manual"); if(isTRUE(d$result$ok)) t <- d$state
-      t <- harmonize_annotation(t)
+      if(identical(mode,"full")) {
+        d <- dispatch(t,"find_markers",ma,"manual"); if(!isTRUE(d$result$ok)) stop(paste0("Markers at resolution ",cl_fmt(r)," failed: ",d$result$error)); t <- d$state
+        d <- dispatch(t,"rank_cell_identities",list(),"manual"); if(isTRUE(d$result$ok)) t <- d$state}
+      t <- harmonize_annotation(t,strict=identical(mode,"fast"))
       if(isTRUE(ai)) {progress(paste0("Resolution ",cl_fmt(r),": AI review")); t <- ann_ai_harmonize(t,config=config,send=send)}
       h <- harm_current(t); src <- t$cell_annotation$harmonized$source; pr <- t$programs$table
     }
-    out[[res]] <- list(resolution=r,n_clusters=length(unique(h$cluster)),table=h,programs=pr,source=src,active=identical(r,s$clustering$active),
+    if(!identical(r,s$clustering$active) || is.null(s$cell_annotation$harmonized)) src <- paste0(src,", ",mode," mode")
+    out[[res]] <- list(resolution=r,n_clusters=length(unique(h$cluster)),table=h,programs=pr,source=src,active=identical(r,s$clustering$active),mode=mode,
       time=format(Sys.time(),tz="UTC",usetz=TRUE))
     s$cell_annotation$harmonized_levels <- out; s <- level_write(s,res)
   }

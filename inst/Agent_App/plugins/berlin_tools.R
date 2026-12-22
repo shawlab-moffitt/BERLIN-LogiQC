@@ -11,8 +11,8 @@ register_tool("run_berlin_marker_overlap","Compute intersection, coverage and Ja
  function(s,a)do.call(be_overlap,c(list(s),a)))
 register_tool("inspect_berlin_marker_overlap","Read up to 40 rows of measured marker overlap for one graph cluster or all.","clustered",
  list(cluster=ann_str_default("Cluster ID or all",40,"all")),function(s,a){x<-s$berlin$overlap;if(is.null(x))stop("Run overlap");z<-x$table;if(a$cluster!="all")z<-z[z$cluster==a$cluster,,drop=FALSE];list(table=be_bounded_overlap(z,40),total=nrow(z),caveat=x$caveat)},FALSE)
-register_tool("run_berlin_dotplot","Measure mean normalized log expression and raw-count detection by graph cluster for 1–30 exact gene symbols. Missing genes are listed, not zero.","clustered",
- list(genes=str_param("Comma-separated exact gene symbols",600)),function(s,a)be_dotplot(s,a$genes))
+register_tool("run_berlin_dotplot","Measure mean normalized log expression and raw-count detection by graph cluster for 1–80 gene symbols, optionally grouped (one group per line, 'Group: A, B'). Missing genes are listed, not zero.","clustered",
+ list(genes=str_param("Comma-separated gene symbols, or one group per line as 'Group: A, B'",3000)),function(s,a)be_dotplot(s,a$genes))
 register_tool("score_berlin_cell_cycle","Run Seurat S/G2M scoring and phase assignment without regressing or deleting cells. Requires confirmed organism and marker coverage.","normalized",
  list(),function(s,a)be_cycle(s))
 register_tool("run_berlin_tsne","Run tSNE from PCA as an additional visualization; do not use its geometry to optimize cluster labels.","embedded",

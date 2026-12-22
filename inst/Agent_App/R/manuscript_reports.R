@@ -120,8 +120,33 @@ methods_text <- function(s) {
       " (arcsine square-root transformed proportions, t-test, Benjamini-Hochberg correction). ")
     P$`Comparison between conditions` <- t
   }
+  g <- s$gsea
+  if(!is.null(g$de)) {
+    t <- paste0("For gene set enrichment analysis, cells of each cell type ('",g$de$group_by,"') were compared between ",g$de$test," and ",g$de$reference,
+      " ('",g$de$condition_field,"') with the Wilcoxon rank-sum test in Seurat FindMarkers",c_("seurat5")," on log-normalized RNA expression of all ",format(g$de$n_genes,big.mark=","),
+      " genes (no minimum detection or fold-change threshold; cell types with fewer than ",g$de$min_cells," cells in either condition were skipped); ",
+      "counts per million per condition and Benjamini\u2013Hochberg FDR over all genes were also computed.")
+    r <- g$results
+    if(!is.null(r)) t <- paste0(t," Genes were ranked by \u2212log10(p-value) \u00d7 sign of the ",if(identical(r$fc,"CPM_log2FC")) "CPM-based" else "average"," log2 fold change, ",
+      "and pre-ranked GSEA",c_("gsea")," was run with fgsea v",r$version," (multilevel, set size ",r$min_size,"\u2013",r$max_size,", seed ",r$seed,
+      ") on ",format(length(r$sets),big.mark=",")," ",if(identical(r$org,"MM")) "mouse" else "human"," gene sets",
+      if(any(grepl("MSigDB|Hallmark",c(r$collections,r$categories$GeneSet_Category),ignore.case=TRUE)) || any(grepl("^HALLMARK",r$sets))) paste0(" from MSigDB",c_("msigdb_hallmark")) else "",
+      if(length(r$collections)) paste0(" (",paste(r$collections,collapse="; "),")") else "","; FDR was computed with Benjamini\u2013Hochberg within each cell type.")
+    P$`Gene set enrichment analysis` <- t
+  }
+  cc <- s$cellchat
+  if(!is.null(cc)) {
+    P$`Cell–cell communication` <- paste0("Cell–cell communication between annotated cell types ('",cc$group_by,"'; ",length(cc$levels),
+      " cell types with at least ",cc$min_cells," cells) was inferred with CellChat v",cc$version,c_("cellchat","cellchat2")," using the ",cc$species,
+      " CellChatDB (",paste(cc$categories,collapse=", "),") on log-normalized RNA expression. Over-expressed ligands and receptors were identified per cell type, ",
+      "communication probabilities were computed with the ",if(identical(cc$method,"truncatedMean")) "10% truncated mean" else "trimean"," of expression (",cc$nboot,
+      " permutations; population size not weighted), interactions with p < 0.05 were kept, links supported by fewer than ",cc$min_cells,
+      " cells were removed, and probabilities were summarized per signaling pathway and as sender, receiver, mediator and influencer network centralities.",
+      if(!is.null(cc$by)) paste0(" CellChat was run separately for each '",cc$split_by,"' group (",paste(names(cc$by),collapse=", "),") with the same cell-type groups, ",
+        "the objects were merged, and the number and strength of interactions and the information flow of each pathway were compared (paired Wilcoxon test).") else "")
+  }
   P$`Software and reproducibility` <- paste0("Analyses were run in the BERLIN-LogiQC Shiny application (Shaw Lab, Moffitt Cancer Center; https://github.com/shawlab-moffitt/BERLIN-LogiQC) with a fixed random seed (42). ",
-    "Package versions: ",paste(na.omit(vapply(c("Seurat","SeuratObject","sctransform","harmony","SingleR","scGate","UCell","edgeR","scDblFinder"),function(p) if(is.na(rep_pkg(p))) NA_character_ else rep_v(p),"")),collapse=", "),". ",
+    "Package versions: ",paste(na.omit(vapply(c("Seurat","SeuratObject","sctransform","harmony","SingleR","scGate","UCell","edgeR","scDblFinder","CellChat","fgsea"),function(p) if(is.na(rep_pkg(p))) NA_character_ else rep_v(p),"")),collapse=", "),". ",
     "An AI agent (",agent_config()$model %||% "language model",") proposed QC plans and cell identities from aggregate statistics only; no expression matrix, cell barcode or sample identifier was sent to the model, ",
     "and every QC plan and identity was approved by the investigators. Plots were drawn with ggplot2",if(!is.na(rep_pkg("SCpubr"))) " and SCpubr" else "",".")
   list(sections=P,refs=rep_ref_list(used$keys),keys=used$keys)
@@ -172,6 +197,8 @@ analysis_summary_paragraphs <- function(s) {
   if(!is.null(z) && !is.null(z$stats) && nrow(z$stats)) {sg <- z$stats[!is.na(z$stats$fdr) & z$stats$fdr<0.1,,drop=FALSE]
     out <- c(out,paste0("Across replicates, ",if(nrow(sg)) paste0(nrow(sg)," group(s) changed in proportion (FDR < 0.1): ",paste(sg[[1]],collapse=", ")) else "no cluster changed in proportion at FDR < 0.1",
       " (",nrow(z$stats)," tested)."))}
+  if(!is.null(s$gsea$results)) out <- c(out,utils::head(tryCatch(gsea_summary_text(s),error=function(e) character()),2))
+  if(!is.null(s$cellchat)) out <- c(out,utils::head(tryCatch(cc_summary_text(s),error=function(e) character()),2))
   out
 }
 
@@ -180,7 +207,9 @@ report_ai_summaries <- function(s,config=agent_config(),send=getOption("berlin.s
   ev <- list(qc_facts=qc_summary_paragraphs(s),analysis_facts=analysis_summary_paragraphs(s),
     context=tryCatch(ann_context_text(s),error=function(e) ""),qc_findings=s$qc_diagnostics$findings,
     harmonized=tryCatch(harm_summary(s),error=function(e) NULL),condition=tryCatch(cmp_agent_summary(s),error=function(e) NULL),
-    programs=tryCatch(prog_summary(s),error=function(e) NULL))
+    programs=tryCatch(prog_summary(s),error=function(e) NULL),
+    gsea=if(!is.null(s$gsea$results)) tryCatch(gsea_summary_text(s),error=function(e) NULL) else NULL,
+    cell_communication=if(!is.null(s$cellchat)) tryCatch(cc_summary_text(s),error=function(e) NULL) else NULL)
   sys <- paste("You write the summary paragraphs of a single-cell RNA-seq QC report and analysis report for a biology lab.",
     "Use only facts and numbers in the evidence; do not invent values, genes or statistics. Be specific and plain; give the main findings first, then",
     "caveats (pseudoreplication, low-confidence labels, missing replicates). No headings or bullet points. JSON only.")
@@ -208,6 +237,11 @@ rep_sections <- function() {e <- new.env(); e$n <- 0L; e$html <- character()
   e$fig <- function(expr,caption,w=8,h=5) {p <- tryCatch(expr,error=function(err) NULL); if(is.null(p)) return("")
     img <- tryCatch(fig_png64(p,w,h),error=function(err) ""); if(!nzchar(img)) return(""); e$n <- e$n+1L
     paste0("<figure>",img,"<figcaption><b>Figure ",e$n,".</b> ",esc(caption),"</figcaption></figure>")}
+  # For figures drawn by side effect (base graphics, ComplexHeatmap): the expression is evaluated inside the PNG device.
+  e$figd <- function(expr,caption,w=8,h=5) {q <- substitute(expr); env <- parent.frame(); f <- tempfile(fileext=".png"); on.exit(unlink(f))
+    ok <- tryCatch({fig_write(list(q=q,env=env),f,"png",w,h,150); TRUE},error=function(err) FALSE); if(!ok) return(""); e$n <- e$n+1L
+    paste0("<figure>",'<img alt="figure" style="width:100%;max-width:',round(w*96),'px" src="data:image/png;base64,',base64enc::base64encode(f),'"/>',
+      "<figcaption><b>Figure ",e$n,".</b> ",esc(caption),"</figcaption></figure>")}
   e}
 rep_summary_html <- function(computed,ai,label) paste0('<div class="summary">',
   if(length(ai)) paste0(paste0("<p>",rep_esc(ai),"</p>",collapse=""),'<p class="note">Written by ',esc(label),' from aggregate statistics; check it against the figures and tables below.</p>') else "",
@@ -265,6 +299,30 @@ write_analysis_report_v2 <- function(s,path) {
     R$sec("Differential expression between conditions",paste0("<p>",esc(x$caveat %||% ""),"</p>",rep_tab(sm),
       paste(vapply(top,function(g) R$fig(cmp_volcano(s,g),paste0("Volcano plot, ",cmp_group_title(x,g),"."),7,5.5),""),collapse="")))}
   if(!is.null(s$feature)) R$sec("Genes on UMAP",R$fig(feature_plot(s),paste("Expression of",paste(s$feature$genes %||% s$feature$gene,collapse=", "),"."),3.6*min(3,length(s$feature$genes %||% 1))+.4,3.4*ceiling(length(s$feature$genes %||% 1)/3)+.2))
+  if(!is.null(s$gsea$results) && nrow(gsea_all(s))) {de <- s$gsea$de
+    R$sec(paste0("Gene set enrichment (",de$test," vs ",de$reference,")"),paste0(paste0("<p>",esc(tryCatch(gsea_summary_text(s),error=function(e) "")),"</p>",collapse=""),
+      rep_tab(de$summary),R$fig(gsea_fig_dot(s,top=25),"GSEA per cell type: colour = NES (positive = higher in the test condition), size = \u2212log10 FDR, black ring = FDR < 0.05.",
+        gsea_dot_size(s,NULL,25)[["width"]],gsea_dot_size(s,NULL,25)[["height"]]),rep_tab(gsea_summary_table(s)),
+      rep_tab(utils::head({x <- gsea_all(s); x <- x[order(x$FDR,-abs(x$NES)),c("cell_type","pathway","set_size","NES","pval","FDR","leading_edge_n")]; x},40))))}
+  cc <- s$cellchat
+  if(!is.null(cc)) {
+    pw <- cc_pathway_table(cc$all); top <- utils::head(pw$pathway,1)
+    R$sec("Cell\u2013cell communication (CellChat)",paste0(
+      paste0("<p>",esc(tryCatch(cc_summary_text(s),error=function(e) "")),"</p>",collapse=""),
+      R$fig(cc_fig_lr_dot(s,"all",25,NULL,!is.null(cc$by)),"Ligands (top) and receptor subunits (bottom) of the 25 strongest L\u2013R pairs per cell type; size = % detected, colour = z-scored mean expression, black ring = used in a significant link.",
+        cc_lr_dot_size(s,"all",25,NULL,!is.null(cc$by))[["width"]],cc_lr_dot_size(s,"all",25,NULL,!is.null(cc$by))[["height"]]),
+      rep_tab(utils::head(cc_lr_expr_table(s,"all",25),40)),
+      R$figd(cc_fig_circle(s),"Number (left) and summed strength (right) of significant interactions between cell types; node size = cells.",11,5.5),
+      R$figd(cc_fig_heatmap(s),"Interaction strength from sender (rows) to receiver (columns).",cc_fig_size(s,"heatmap")[["width"]],cc_fig_size(s,"heatmap")[["height"]]),
+      R$fig(cc_fig_role_scatter(s),"Outgoing and incoming interaction strength of each cell type.",7,6),
+      R$figd(cc_fig_role_heatmap(s),"Relative outgoing and incoming strength of each pathway per cell type.",12,cc_fig_size(s,"role")[["height"]]),
+      if(length(top)) R$figd(cc_fig_pathway(s,top,"circle"),paste("Strongest pathway,",top,"."),9,6.5) else "",
+      rep_tab(utils::head(pw,25)),rep_tab(utils::head(cc_lr_table(cc$all)[,c("source","target","interaction","prob","pval","pathway")],30)),
+      if(!is.null(cc$merged)) paste0("<h3>",esc(paste("Comparison:",paste(names(cc$by),collapse=" vs "))),"</h3>",rep_tab(cc_compare_table(cc)),
+        R$figd(cc_fig_diff_circle(s),paste0("Change in number and strength of interactions, ",names(cc$by)[2]," vs ",names(cc$by)[1],"."),11,5.5),
+        R$fig(cc_fig_flow(s),"Information flow per pathway in each condition (paired Wilcoxon test; coloured pathway names differ significantly).",12,cc_fig_size(s,"flow")[["height"]]),
+        rep_tab(cc_flow_table(cc) %||% data.frame(),40)) else ""))
+  }
   m <- methods_text(s); R$sec("Methods",paste0(paste0("<p><b>",esc(names(m$sections)),".</b> ",esc(unlist(m$sections)),"</p>",collapse=""),"<h3>References</h3><ol>",paste0("<li>",esc(m$refs),"</li>",collapse=""),"</ol>"))
   writeLines(rep_doc("BERLIN-LogiQC analysis report",paste(s$source,"\u00b7",format(Sys.time(),tz="UTC",usetz=TRUE)),paste(R$html,collapse="")),path,useBytes=TRUE)
 }

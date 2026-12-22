@@ -29,7 +29,8 @@ annotation_ui <- function() {
       subtitle=paste("Identity = the lineage most methods agree on (finer label only if it separates clusters; a declared sort refines a generic T call);",
         "state = the functional program enriched in the cluster relative to the others. Labels are proposals until you approve them.")),
     panel("Harmonized annotation at every resolution",
-      div(class="inline-inputs",checkboxInput("harm_levels_ai","AI review at each level (uses the model)",FALSE),action("harm_levels_run","Annotate all resolutions")),
+      div(class="inline-inputs",radioButtons("harm_levels_mode","Mode",c("Full: markers + ranking per level (~30 s per level per 3,000 cells)"="full","Fast: reference calls + programs only (~1 s per level)"="fast"),selected="full"),
+        checkboxInput("harm_levels_ai","AI review at each level (uses the model)",FALSE),action("harm_levels_run","Annotate all resolutions")),
       uiOutput("harm_levels_note"),uiOutput("harm_levels_plot_ui"),DTOutput("harm_levels_table"),div(class="download-row",downloadButton("harm_levels_csv","Per-resolution labels CSV")),
       subtitle=paste("Optional. Each kept resolution (e.g. 0.2, 0.5, 1.0, 2.0) is annotated on its own clusters with the same rules: markers, ranking, reference calls and program enrichment are recomputed per level.",
         "Results go into resolution-named columns (harmonized_label_res_1.0, ...). The active resolution keeps the annotation you reviewed; other levels are unreviewed proposals for comparison.")),
@@ -40,7 +41,7 @@ annotation_ui <- function() {
       subtitle=paste("Identity genes come from the lineage gene set of each cluster's identity; state genes are the genes of each enriched program that are most raised in the clusters carrying it;",
         "key markers come from the AI review. Black ring: the gene is expected for that cluster's label and supported; orange ring: expected but not supported.")),
     ),
-    tabPanel("3 \u00b7 Review by cluster",value="review",
+    tabPanel("3 \u00b7 Cluster checks & approval",value="review",
     div(class="ann-review-head",uiOutput("ann_review_head")),
     tabsetPanel(id="ann_subtab",type="pills",
     tabPanel("Candidates",value="cand",panel("Ranked candidates for this cluster",
@@ -104,6 +105,10 @@ annotation_bind <- function(input,output,session,s,busy,manual,run_agent,notify_
     n<-sum(as.character(s()$object$seurat_clusters)==k);id<-de_cluster_identity(s(),k);g<-sfg_cluster_call(s(),k)
     tags$ul(class="ann-head-facts",tags$li(tags$b("Cells: "),format(n,big.mark=","),sprintf(" (%.1f%%)",100*n/ncol(s()$object))),
       tags$li(tags$b("Current label: "),if(nzchar(id$cell_type)) id$cell_type else "none",tags$span(class="muted",paste0(" \u2014 ",id$status))),
+      {h<-tryCatch(harm_current(s()),error=function(e) NULL); hl<-if(!is.null(h) && k %in% h$cluster) h[h$cluster==k,][1,] else NULL
+       tags$li(tags$b("Harmonized (section 2): "),if(is.null(hl)) tags$span(class="muted","not run") else paste0(hl$harmonized_label," (",hl$confidence,")"),
+         if(!is.null(hl) && !identical(id$cell_type,hl$harmonized_label) && !grepl("^Human-reviewed|^Reviewed",id$status))
+           tags$span(class="warn-note",style="display:inline-block;margin-left:6px","Differs from the current label: an earlier proposal is pending. Approve, edit or reject it in 5 \u00b7 Decisions, or re-run Harmonize in section 2."))},
       tags$li(tags$b("scFlowGate: "),g %||% tags$span(class="muted","not run, or no gate passed")))})
   ann_step<-function(d){ids<-ann_cluster_ids(s());req(length(ids));i<-match(input$ann_cluster,ids);if(is.na(i)) i<-1
     updateSelectInput(session,"ann_cluster",selected=ids[(i-1+d)%%length(ids)+1])}
@@ -123,11 +128,13 @@ annotation_bind <- function(input,output,session,s,busy,manual,run_agent,notify_
   observeEvent(input$ann_harm_rules,manual("harmonize_annotation",list(stage="no"),"annotation"))
   observeEvent(input$ann_harm_ai,{f<-session$userData$harmonize_step; if(is.function(f)) f() else manual("harmonize_annotation",list(stage="yes"),"annotation")})
   output$ann_harm_note<-renderUI({h<-s()$cell_annotation$harmonized;if(is.null(h)) return(empty_note("Not run yet. Run reference mapping, functional programs and ranking first for the best result."))
-    tags$p(class="muted",paste0("Source: ",h$source,if(!is.null(h$staged)) paste0(" · ",h$staged," staged for approval") else " · not staged",
+    tags$p(class="muted",paste0("Source: ",h$source,if(!is.null(h$staged)) paste0(" \u00b7 ",h$staged," staged for approval in section 3") else " \u00b7 not staged",
+      if(length(h$stage_errors)) paste0(" \u00b7 not staged: cluster ",paste(sub(":.*","",h$stage_errors),collapse=", ")," (too few qualifying marker genes; section 3 shows the harmonized label until you review it)") else "",
+      if(length(h$withdrawn)) paste0(" \u00b7 earlier pending proposals withdrawn: ",paste(h$withdrawn,collapse=", ")) else "",
       if(!"functional_program" %in% names(s()$object[[]])) " · functional programs not scored, so no states" else ""))})
   output$ann_harm_table<-renderDT({h<-harm_current(s());req(h);dt(h[,intersect(c("cluster","n_cells","harmonized_label","confidence","identity","state","identity_basis","state_basis","flags","ai_reason"),names(h))],12)})
   output$ann_harm_csv<-downloadHandler(function() "BERLIN_harmonized_annotation.csv",function(file) write.csv(harm_current(s()),file,row.names=FALSE))
-  observeEvent(input$harm_levels_run,{if(isTRUE(input$harm_levels_ai)) {f<-session$userData$levels_ai_step; if(is.function(f)) f()} else manual("harmonize_all_levels",list(levels="all"),"harmonized")})
+  observeEvent(input$harm_levels_run,{if(isTRUE(input$harm_levels_ai)) {f<-session$userData$levels_ai_step; if(is.function(f)) f()} else manual("harmonize_all_levels",list(levels="all",mode=input$harm_levels_mode %||% "full"),"harmonized")})
   output$harm_levels_note<-renderUI({L<-s()$cell_annotation$harmonized_levels;if(!length(L)) return(empty_note("Not run yet."))
     tags$p(class="muted",paste0("Annotated: ",paste(vapply(L,function(x) paste0(cl_fmt(x$resolution)," (",x$n_clusters," clusters, ",x$source,if(isTRUE(x$active)) ", active" else "",")"),""),collapse="; "),"."))})
   output$harm_levels_plot_ui<-renderUI({req(length(s()$cell_annotation$harmonized_levels));n<-length(s()$cell_annotation$harmonized_levels);fig_output("harm_levels_plot",height=paste0(470*ceiling(n/2),"px"))})

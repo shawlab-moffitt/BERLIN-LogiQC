@@ -46,6 +46,9 @@ survey_plan <- function() list(
   list(phase = "annotation", tool = "compare_annotation_methods", args = function(s) list(cluster = "all"), when = function(s) if (!at_least(s, "clustered")) "needs clustering" else if (!length(s$reference$runs)) "no annotation methods ran" else ""),
   list(phase = "annotation", tool = "harmonize_annotation", args = function(s) list(stage = "yes"),
        when = function(s) if (!at_least(s, "clustered")) "needs clustering" else if (is.null(s$cell_annotation$ranking) && !length(s$reference$runs)) "no annotation methods ran" else ""),
+  list(phase = "annotation", tool = "harmonize_all_levels", args = function(s) list(levels = "others", mode = "full"),
+       when = function(s) if (!at_least(s, "clustered")) "needs clustering" else if (!cl_levels_available(s) || length(s$clustering$levels) < 2) "only one resolution kept"
+         else if (!isTRUE(s$cell_annotation$context$confirmed)) "annotation context not confirmed" else if (length(s$cell_annotation$harmonized_levels) >= length(s$clustering$levels)) "already run" else ""),
   list(phase = "annotation", tool = "run_composition", args = function(s) list(group_by = "cluster", bars_by = "replicate"),
        when = function(s) if (!at_least(s, "clustered")) "needs clustering" else if (is.null(s$condition$design)) "no comparison design confirmed (Condition comparison tab)" else ""),
   list(phase = "annotation", tool = "run_condition_de", args = function(s) list(group_by = "cluster", method = if (isTRUE(cmp_design_check(s)$pseudobulk_possible)) "pseudobulk" else "wilcox"),

@@ -118,7 +118,7 @@ make_object <- function(counts, meta=NULL) {
     meta <- meta[colnames(obj),,drop=FALSE]
     if ("orig.ident" %in% names(meta) && !"input_orig_ident" %in% names(meta)) meta$input_orig_ident <- meta$orig.ident
     drop <- c("nCount_RNA","nFeature_RNA","percent.mt","seurat_clusters","orig.ident","S.Score","G2M.Score","Phase","Proliferation.Score","CC.Difference",grep(prog_cols_pattern,names(meta),value=TRUE),grep("^BERLIN_",names(meta),value=TRUE),"cluster_label","annotation_state","annotation_status",
-              grep("^(RNA|SCT|integrated)_snn_res\\.",names(meta),value=TRUE))
+              grep("^(RNA|SCT|integrated)_snn_res\\.|^cluster_res_",names(meta),value=TRUE))
     meta <- meta[,setdiff(names(meta),drop),drop=FALSE]
     if(ncol(meta)) obj <- Seurat::AddMetaData(obj, metadata=meta)
   }

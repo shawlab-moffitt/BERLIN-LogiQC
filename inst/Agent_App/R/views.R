@@ -82,8 +82,8 @@ connectivity_plot <- function(s) {
   z <- aggregate(score~sender+receiver,d,max)
   ggplot2::ggplot(z,ggplot2::aes(receiver,sender,fill=score))+ggplot2::geom_tile(color="white")+
     ggplot2::scale_fill_gradient(low="#E5F1EF",high="#136E75")+
-    ggplot2::labs(x="Receiver cluster",y="Sender cluster",fill="Max score")+plot_style()+
-    ggplot2::coord_equal()
+    ggplot2::labs(x="Receiver (cell type)",y="Sender (cell type)",fill="Max score")+plot_style()+
+    ggplot2::theme(axis.text.x=ggplot2::element_text(angle=45,hjust=1))+ggplot2::coord_equal()
 }
 audit_table <- function(s) {
   if(!length(s$audit)) return(data.frame())

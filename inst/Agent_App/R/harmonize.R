@@ -34,12 +34,15 @@ harm_parse_calls <- function(x) {
 }
 harm_short_program <- function(p) sub("\\s*\\(.*\\)$","",p)
 
-harmonize_annotation <- function(s) {
+# strict=TRUE (used by fast mode at other resolutions): a finer label also needs >= 2 methods agreeing on the lineage and must
+# cover no more than half of the cells, because with fewer methods one method's broad call would otherwise pass as a finer label.
+harmonize_annotation <- function(s,strict=FALSE) {
   need(s,"clustered")
   cons <- annotation_consensus(s); ks <- cons$cluster; sl <- harm_sort_lineage(s)
   calls <- lapply(setNames(cons$calls,ks),harm_parse_calls)
   # How many clusters each method gives each exact label (for the "discriminates" test).
   share <- list(); for(k in ks) for(m in names(calls[[k]])) {key <- paste(m,calls[[k]][[m]],sep="\r"); share[[key]] <- (share[[key]] %||% 0)+1}
+  ncell <- setNames(cons$n_cells,ks); cshare <- list(); for(k in ks) for(m in names(calls[[k]])) {key <- paste(m,calls[[k]][[m]],sep="\r"); cshare[[key]] <- (cshare[[key]] %||% 0)+ncell[[k]]/sum(ncell)}
   nk <- length(ks); pg <- s$programs$table; tm <- s$tam$table
   sfg <- NULL; for(r in s$reference$runs) if(identical(r$method,"scFlowGate")) sfg <- r$provenance$cluster_qc
   rows <- lapply(seq_along(ks),function(i) {
@@ -67,7 +70,8 @@ harmonize_annotation <- function(s) {
       pri <- c(grep("^Agent marker",names(cl),value=TRUE),"scFlowGate",grep("^scGate",names(cl),value=TRUE),grep("^SingleR",names(cl),value=TRUE),grep("^Azimuth",names(cl),value=TRUE))
       for(m in intersect(pri,names(cl))) {lab <- cl[[m]]; l2 <- ann_lineage_of(lab)
         if(l2==lineage || (lineage %in% c("CD8 T","CD4 T") && l2==lineage)) {
-          if((share[[paste(m,lab,sep="\r")]] %||% 1) <= max(1,floor(nk/2)) || nk<3) {identity <- lab; basis <- c(basis,paste0("finer label from ",m)); break}}}
+          ok <- if(isTRUE(strict)) nsup>=2 && ((cshare[[paste(m,lab,sep="\r")]] %||% 1) <= 0.5 || nk<3) else (share[[paste(m,lab,sep="\r")]] %||% 1) <= max(1,floor(nk/2)) || nk<3
+          if(ok) {identity <- lab; basis <- c(basis,paste0("finer label from ",m)); break}}}
       if(identity==harm_lineage_name[[lineage]] && any(vapply(names(cl),function(m) (share[[paste(m,cl[[m]],sep="\r")]] %||% 0)>max(1,floor(nk/2)) && ann_lineage_of(cl[[m]])==lineage,TRUE)))
         basis <- c(basis,"finer calls were shared by most clusters, so they cannot separate them")
     }
@@ -138,7 +142,7 @@ ann_ai_harmonize <- function(s,config=agent_config(),send=getOption("berlin.send
 # Stage the harmonized labels as proposals for human review (custom labels with measured supporting markers).
 ann_stage_harmonized <- function(s) {
   h <- harm_current(s); if(is.null(h)) stop("Run harmonize_annotation first.")
-  staged <- 0L; failed <- character()
+  staged <- 0L; failed <- character(); withdrawn <- character()
   for(i in seq_len(nrow(h))) {k <- h$cluster[i]; lab <- h$harmonized_label[i]
     km <- if("key_markers" %in% names(h)) h$key_markers[i] else ""; g <- ann_support_genes(s,k,strsplit(as.character(km),",")[[1]])
     why <- substr(paste0("Harmonized annotation (",s$cell_annotation$harmonized$source,", confidence ",h$confidence[i],"). Identity: ",h$identity_basis[i],
@@ -146,9 +150,14 @@ ann_stage_harmonized <- function(s) {
       if("ai_reason" %in% names(h) && nzchar(h$ai_reason[i])) paste0(". AI: ",h$ai_reason[i]) else ""),1,1500)
     z <- tryCatch(if(identical(lab,"Unassigned")) ann_propose(s,k,"unassigned",rationale=why) else
       ann_propose(s,k,"custom",label=substr(lab,1,100),support_genes=paste(head(g,8),collapse=","),rationale=why),
-      error=function(e) {m <- conditionMessage(e); if(grepl("at least two measured positive DE",m)) m <- "fewer than two marker genes pass the positive-DE test, so it cannot be staged as a named label; review it in the Annotation tab"
+      error=function(e) {m <- conditionMessage(e); if(grepl("at least two measured positive DE",m)) m <- "fewer than two marker genes pass the positive-DE test, so it cannot be staged as a named label; review it in section 3"
         failed <<- c(failed,paste0(k,": ",m));NULL})
-    if(!is.null(z)) {s <- z; staged <- staged+1L}}
+    if(!is.null(z)) {s <- z; staged <- staged+1L} else {
+      # A pending proposal from an earlier step would otherwise be shown instead of the harmonized label; withdraw it (approved labels are kept).
+      p <- s$cell_annotation$proposals[[k]]
+      if(!is.null(p) && identical(p$status,"pending_context_review") && !identical(p$cell_type,lab)) {s$cell_annotation$proposals[[k]] <- NULL
+        withdrawn <- c(withdrawn,paste0(k," (",p$cell_type,")"))}}}
+  s$cell_annotation$harmonized$withdrawn <- withdrawn
   s$cell_annotation$harmonized$staged <- staged; s$cell_annotation$harmonized$stage_errors <- failed
   s
 }

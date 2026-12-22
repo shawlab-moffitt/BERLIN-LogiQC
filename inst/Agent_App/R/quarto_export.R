@@ -84,6 +84,11 @@ qx_figure_chunks <- function(s) {
   if(!is.null(s$cell_annotation$harmonized)) add("fig-harm-umap","UMAP coloured by harmonized label.","Seurat::DimPlot(s$object, reduction = \"umap\", group.by = \"harmonized_label\", pt.size = .5) + plot_style() + ggplot2::theme(aspect.ratio = 1)",11,7)
   if(!is.null(ge)) {z <- harm_gene_dot_size(s); add("fig-gene-evidence","Genes supporting each cluster's harmonized label.","harm_gene_dotplot(s)",z[["width"]],z[["height"]])
     if(!identical(ge$split,"none")) {z <- harm_gene_dot_size(s,TRUE); add("fig-gene-evidence-split",paste("Same genes split by",ge$split,"."),"harm_gene_dotplot_split(s)",z[["width"]],z[["height"]])}}
+  if(!is.null(s$gsea$results)) add("fig-gsea","GSEA per cell type (NES; ring = FDR < 0.05).","gsea_fig_dot(s, top = 25)",gsea_dot_size(s,NULL,25)[["width"]],gsea_dot_size(s,NULL,25)[["height"]])
+  if(!is.null(s$cellchat)) {add("fig-cellchat-circle","CellChat: number and strength of interactions between annotated cell types.","cc_fig_circle(s)",11,5.5)
+    add("fig-cellchat-roles","CellChat: outgoing and incoming strength per cell type.","cc_fig_role_scatter(s)",7,6)
+    if(!is.null(s$cellchat$merged)) {add("fig-cellchat-diff","CellChat: change in interactions between conditions.","cc_fig_diff_circle(s)",11,5.5)
+      add("fig-cellchat-flow","CellChat: information flow per pathway in each condition.","cc_fig_flow(s)",12,cc_fig_size(s,"flow")[["height"]])}}
   if(length(s$cell_annotation$harmonized_levels)) add("fig-levels","Harmonized label per cluster at each kept resolution.","level_umap_grid(s)",16,6*ceiling(length(s$cell_annotation$harmonized_levels)/2))
   if(!is.null(s$programs)) add("fig-programs","Functional program scores (UCell), z-scored across clusters.","prog_heatmap(s)",10,2.5+0.4*length(unique(s$object$seurat_clusters)))
   if(!is.null(s$condition$composition)) add("fig-composition","Cluster proportions per replicate.","cmp_composition_plot(s, \"bars\")",9,5.5)

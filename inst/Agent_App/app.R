@@ -10,6 +10,10 @@ source("R/cell_cycle.R")
 source("R/gene_symbols.R")
 source("R/harmonize.R")
 source("R/harmonize_levels.R")
+source("R/cellchat.R")
+source("R/cellchat_views.R")
+source("R/gsea.R")
+source("R/gsea_views.R")
 source("R/manuscript_reports.R")
 source("R/quarto_export.R")
 source("R/figure_export.R")
@@ -206,16 +210,10 @@ ui <- fluidPage(
                     subtitle="Review context-aware identity suggestions in Annotation; original graph clusters are retained.")),
             expression_ui(),
             condition_ui(),
+            gsea_ui(),
             metadata_ui(),
             annotation_ui(),
-            tabPanel("Connectivity",value="connectivity",
-              panel("Ligand–receptor screen",
-                    tags$p("Identify possible directed links from a small curated gene-pair panel. Scores are descriptive and not statistically validated."),
-                    div(class="inline-inputs",numericInput("lr_pct","Min fraction detected",.1,.01,1,step=.05),
-                        numericInput("lr_max","Maximum returned links",100,1,1000),
-                        action("lr","Screen candidate links")),
-                    fig_output("network",height=380),DTOutput("lr_table"),downloadButton("download_lr","Download links CSV"),
-                    subtitle="Sender ligand × receiver receptor, using mean log-normalized expression.")),
+            cellchat_ui(),
             tabPanel("Report",value="report",
               panel("Reports and Methods for a manuscript",
                 tags$p("Three outputs, with figures drawn at their own sizes: a QC report and an analysis report, each opening with summary paragraphs, and a Methods section built from the parameters you used, with references cited by PMID."),
@@ -420,10 +418,21 @@ server <- function(input,output,session) {
     expr_violin_size(length(v$genes),ng*(if(identical(v$split,"none")) 1 else 1.6))})
   output$expr_vln_plot_ui<-renderUI({req(expr_vln());fig_output("expr_vln_fig",height=paste0(round(96*expr_vln_dims()[["height"]]),"px"))})
   output$expr_vln_fig <- fig_render("expr_vln_fig",expr_vln_fig(),bg="white",size=function() expr_vln_dims())
-  output$be_dot_plot_ui<-renderUI({req(s()$berlin$dotplot);fig_output("be_dot_fig",height=paste0(round(96*be_dot_size(s())[["height"]]),"px"))})
-  output$be_dot_fig <- fig_render("be_dot_fig",{req(s()$berlin$dotplot);be_dot_fig(s(),input$be_dot_color %||% "scaled",style=input$be_dot_style %||% "scpubr")},bg="white",size=function() be_dot_size(s()))
-  output$be_dot_csv<-downloadHandler(function() "BERLIN_dot_heatmap_table.csv",function(file) {req(s()$berlin$dotplot);write.csv(s()$berlin$dotplot$table,file,row.names=FALSE)})
-  output$be_dot_table<-renderDT({req(s()$berlin$dotplot);x<-s()$berlin$dotplot$table;ids<-unique(x$cluster)
+  output$be_dot_group_ui<-renderUI({req(at_least(s(),"clustered"));f<-expr_group_fields(s());cur<-isolate(input$be_dot_group)
+    selectInput("be_dot_group","Rows: group by",choices=c("Cluster (with identity)"="cluster",f),selected=if(!is.null(cur)&&cur %in% c("cluster",f)) cur else "cluster")})
+  output$be_dot_split_ui<-renderUI({req(at_least(s(),"clustered"));f<-expr_group_fields(s());f<-f[vapply(f,function(k) length(unique(s()$object[[k]][,1]))<=6,TRUE)]
+    d<-s()$condition$design$condition_field;cur<-isolate(input$be_dot_split)
+    selectInput("be_dot_split","Then split by (e.g. genotype / treatment)",choices=c("None"="none",f),selected=if(!is.null(cur)&&cur %in% c("none",f)) cur else if(!is.null(d)&&d %in% f) d else "none")})
+  output$be_dot_plot_ui<-renderUI({req(s()$berlin$dotplot);fig_output("be_dot_fig",height=paste0(round(96*be_dot_size(s(),input$be_dot_group,input$be_dot_split)[["height"]]),"px"))})
+  output$be_dot_fig <- fig_render("be_dot_fig",{req(s()$berlin$dotplot);be_dot_fig(s(),input$be_dot_color %||% "scaled",style=input$be_dot_style %||% "scpubr",
+    group_by=input$be_dot_group %||% "cluster",split_by=input$be_dot_split %||% "none")},bg="white",size=function() be_dot_size(s(),input$be_dot_group,input$be_dot_split))
+  be_dot_view_table<-reactive({d<-s()$berlin$dotplot;req(d);g<-input$be_dot_group %||% "cluster";sp<-input$be_dot_split %||% "none"
+    if(identical(g,"cluster") && identical(sp,"none")) return(NULL)
+    be_dot_rows_table(s(),d$genes %||% unique(d$table$gene),be_dot_rows(s(),g,sp))})
+  output$be_dot_csv<-downloadHandler(function() "BERLIN_dot_heatmap_table.csv",function(file) {req(s()$berlin$dotplot);v<-be_dot_view_table()
+    write.csv(if(is.null(v)) s()$berlin$dotplot$table else {names(v)[names(v)=="cluster"]<-"row";v},file,row.names=FALSE)})
+  output$be_dot_table<-renderDT({req(s()$berlin$dotplot);v<-be_dot_view_table();if(!is.null(v)) {names(v)[names(v)=="cluster"]<-"row";return(dt(v))}
+    x<-s()$berlin$dotplot$table;ids<-unique(x$cluster)
     idn<-setNames(vapply(ids,function(k) cl_identity(s(),k),""),ids); dt(cbind(cluster=x$cluster,identity=unname(idn[x$cluster]),x[,setdiff(names(x),"cluster"),drop=FALSE]))})
   output$be_dot_missing<-renderText({req(s()$berlin$dotplot);d<-s()$berlin$dotplot;m<-d$missing;n<-d$note %||% ""
     paste(c(if(length(m)&&!grepl("not measured",n)) paste("Not measured in this dataset:",paste(m,collapse=", ")),if(nzchar(n)) paste0("Gene symbols ",n,".")),collapse="  ")})
@@ -728,7 +737,7 @@ server <- function(input,output,session) {
   }
   session$userData$harmonize_step <- harmonize_step
   session$userData$levels_ai_step <- function() model_step("Harmonized annotation at every resolution",
-    function(st,progress) harmonize_all_levels(st,"all",ai=TRUE,config=cfg,send=getOption("berlin.send",post_api),progress=progress),"annotation_harmonize_levels")
+    function(st,progress) harmonize_all_levels(st,"all",ai=TRUE,config=cfg,send=getOption("berlin.send",post_api),progress=progress,mode=input$harm_levels_mode %||% "full"),"annotation_harmonize_levels")
   single_consolidation_prompt <- paste("Review all annotation evidence and assign identities. Call get_annotation_consensus,",
     "inspect clusters where methods disagree (several in one round), then propose an identity for EVERY cluster with propose_cell_identity",
     "(marker-panel candidate_id for the consensus lineage, finer state in state_id or rationale; unassigned when fewer than two methods agree or a flag is unexplained).",
@@ -830,7 +839,7 @@ server <- function(input,output,session) {
     w<-w[order(suppressWarnings(as.numeric(w$cluster))),];names(w)<-sub(": pct_detected$",": % detected",names(w));dt(w,15)})
 
   observeEvent(input$open_annotation_markers,updateTabsetPanel(session,"analysis_tab",selected="annotation"))
-  observeEvent(input$lr,manual("screen_connectivity",list(min_pct=input$lr_pct,top_n=input$lr_max),"connectivity"))
+  observeEvent(input$lr,manual("screen_connectivity",list(min_pct=input$lr_pct,top_n=input$lr_max,group_by=input$cc_group %||% "auto",short_labels=if(isFALSE(input$cc_short)) "no" else "yes"),"connectivity"))
   output$stage_badge <- renderUI(span(class="stage-pill",icon("circle"),toupper(s()$stage)))
   output$source_text <- renderText(if(is.null(s()$source)) "No dataset loaded." else paste("Active:",s()$source))
   output$metrics <- renderUI({
@@ -936,8 +945,14 @@ server <- function(input,output,session) {
   output$umap <- fig_render("umap",{available("clustered");umap_plot(s())})
   dt <- function(x,n=8) {
     if(!ncol(x)) x <- data.frame(Status="No results yet.")
-    DT::datatable(x,rownames=FALSE,escape=TRUE,options=list(pageLength=n,scrollX=TRUE,autoWidth=TRUE))
+    d <- DT::datatable(x,rownames=FALSE,escape=TRUE,options=list(pageLength=n,scrollX=TRUE,autoWidth=FALSE))
+    # Show long decimals at 3 significant digits on screen (downloads keep full precision).
+    num <- names(x)[vapply(x,function(v) is.double(v) && any(is.finite(v) & v!=round(v)),TRUE)]
+    if(length(num)) d <- DT::formatSignif(d,num,digits=3)
+    d
   }
+  cellchat_server(input,output,session,s,manual,dt)
+  gsea_server(input,output,session,s,manual,dt)
   output$clusters <- renderDT({available("clustered");dt(cluster_table(s()))})
   output$labels <- renderDT({available("clustered");dt(cluster_table(s()))})
   output$group_picker <- renderUI({

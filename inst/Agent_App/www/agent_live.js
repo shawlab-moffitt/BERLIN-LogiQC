@@ -36,3 +36,12 @@ function berlinGoTab(tab){
     berlinGoTab(m.tab);
   });
 })();
+
+// Tables drawn while their tab was hidden measure column widths as zero, so headers drift from the cells.
+// Re-measure visible tables whenever a tab, collapsible panel or the window changes.
+(function(){
+  function adjust(){ if(window.jQuery && $.fn.dataTable){ try { $.fn.dataTable.tables({visible:true,api:true}).columns.adjust(); } catch(e){} } }
+  $(document).on('shown.bs.tab shown.bs.collapse', function(){ setTimeout(adjust,30); });
+  $(window).on('resize', function(){ setTimeout(adjust,100); });
+  $(document).on('shiny:value', function(){ setTimeout(adjust,150); });
+})();

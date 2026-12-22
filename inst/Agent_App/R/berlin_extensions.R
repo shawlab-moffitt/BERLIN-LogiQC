@@ -143,11 +143,49 @@ be_dot_compute <- function(s,found) {
       detected_pct=100*as.numeric(Matrix::rowMeans(c[found,j,drop=FALSE]>0)),stringsAsFactors=FALSE)
   }))
 }
+# Default grouped gene list (mouse symbols; converted to the dataset's species by gene_map).
+be_default_gene_groups <- paste(c(
+  "Pan_Immune: Ptprc",
+  "B_Cells: Cd19, Ms4a1, Cd79a, Cd79b, Pax5",
+  "T_Cells: Cd3d, Cd3e, Cd3g, Trac",
+  "CD4_T: Cd4, Il7r",
+  "CD8_T: Cd8a, Cd8b1, Nkg7",
+  "NK_Cells: Ncr1, Klrb1c, Gzmb",
+  "Myeloid: Lyz2, Itgam, Csf1r, Tyrobp",
+  "Monocytes: Ly6c2, Ccr2, S100a8",
+  "Macrophages: Adgre1, Cd68, C1qa, Apoe",
+  "Dendritic: Itgax, Flt3, H2-Ab1",
+  "cDC1: Xcr1, Clec9a, Batf3, Irf8",
+  "cDC2: Sirpa, Cd209a, Irf4, Clec10a",
+  "pDC: Siglech, Bst2, Tcf4, Spib, Ly6d",
+  "Neutrophil: Mpo, Ly6g, S100a9, Elane, Csf3r, Retnlg"),collapse="\n")
+# Parse a gene list into gene -> group. Accepts plain "A, B, C"; one group per line ("Group: A, B" or "Group = A, B");
+# or R list syntax (Group = c("A","B"), ...), curly quotes included. Returns a data frame gene/group (group NA if ungrouped).
+be_parse_gene_groups <- function(txt) {
+  txt <- paste(txt,collapse="\n"); txt <- gsub("[\u201c\u201d\u2018\u2019\"'`]","",txt)
+  txt <- sub("^\\s*[A-Za-z_.][A-Za-z0-9_.]*\\s*(<-|=)\\s*list\\s*\\(","",txt); txt <- sub("\\)\\s*$","",txt)
+  split_genes <- function(x) {x<-trimws(strsplit(x,"[,;[:space:]]+")[[1]]); x[nzchar(x)]}
+  rx <- "([A-Za-z0-9_.+/ -]+?)\\s*=\\s*c\\(([^)]*)\\)"
+  if(grepl(rx,txt,perl=TRUE)) {
+    m <- regmatches(txt,gregexpr(rx,txt,perl=TRUE))[[1]]
+    out <- lapply(m,function(x) {p<-regmatches(x,regexec(rx,x,perl=TRUE))[[1]]; g<-split_genes(p[3]); if(length(g)) data.frame(gene=g,group=trimws(p[2]),stringsAsFactors=FALSE)})
+  } else {
+    out <- lapply(strsplit(txt,"\n",fixed=TRUE)[[1]],function(l) {l<-trimws(l); if(!nzchar(l)) return(NULL)
+      if(grepl("^[^,:=]+[:=]",l)) {grp<-trimws(sub("[:=].*$","",l)); g<-split_genes(sub("^[^:=]+[:=]","",l))} else {grp<-NA_character_; g<-split_genes(l)}
+      if(length(g)) data.frame(gene=g,group=grp,stringsAsFactors=FALSE)})
+  }
+  d <- do.call(rbind,out); if(is.null(d)) d <- data.frame(gene=character(),group=character())
+  d[!duplicated(d$gene),,drop=FALSE]
+}
 be_dotplot <- function(s,genes) {
-  need(s,"clustered");g<-unique(trimws(strsplit(genes,",",fixed=TRUE)[[1]]))
-  g<-g[nzchar(g)];if(!length(g)||length(g)>30) stop("Choose 1–30 exact gene symbols.")
-  m<-gene_map(g,expr_genes(s));found<-unique(m$gene[!is.na(m$gene)]);if(!length(found)) stop("No supplied genes observed.")
-  s$berlin$dotplot<-list(assay=expr_assay(s),table=be_dot_compute(s,found),missing=m$query[is.na(m$gene)],genes=found,source="Your gene list",note=gene_map_note(m));s
+  need(s,"clustered"); q <- be_parse_gene_groups(genes)
+  if(!nrow(q)||nrow(q)>80) stop("Choose 1–80 gene symbols (optionally in groups, one group per line).")
+  m<-gene_map(q$gene,expr_genes(s)); q$found<-m$gene[match(q$gene,m$query)]
+  f<-q[!is.na(q$found)&!duplicated(q$found),,drop=FALSE]; if(!nrow(f)) stop("No supplied genes observed.")
+  grouped <- any(!is.na(f$group)); if(grouped) f$group[is.na(f$group)] <- "Other"; f$group <- gsub("_"," ",f$group)
+  s$berlin$dotplot<-list(assay=expr_assay(s),table=be_dot_compute(s,f$found),missing=q$gene[is.na(q$found)],genes=f$found,
+    group_of=if(grouped) setNames(f$group,f$found) else NULL,
+    source=if(grouped) paste0("Your gene list (",length(unique(f$group))," groups)") else "Your gene list",note=gene_map_note(m));s
 }
 # Top upregulated markers of each cluster (rank_markers: adjusted p < 0.05, detected in >= 25%, ranked by log2FC x detection difference, unnamed genes left out), each gene once.
 be_top_markers <- function(s,top_n=3) {

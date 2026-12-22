@@ -8,7 +8,7 @@ setwd(BERLIN_APP_DIR)
 use_app_dir <- function(env=parent.frame()) withr::local_dir(BERLIN_APP_DIR,.local_envir=env)
 if(!exists("BERLIN_APP_LOADED",envir=globalenv())) {
   for(f in c("engine","qc","playbook","annotation","reference","berlin_extensions","registry","agent","agent_live","agent_gate","views",
-             "qc_views","berlin_views","report","de_export","integration","context_extract","scflowgate","survey","autopilot","consensus","live_log","session_log","expression_plots","condition","cluster_levels","annotation_agents","metadata_explorer","programs","figure_export","gene_symbols","harmonize","harmonize_levels","cell_cycle","manuscript_reports","quarto_export")) source(file.path("R",paste0(f,".R")),local=globalenv())
+             "qc_views","berlin_views","report","de_export","integration","context_extract","scflowgate","survey","autopilot","consensus","live_log","session_log","expression_plots","condition","cluster_levels","annotation_agents","metadata_explorer","programs","figure_export","gene_symbols","harmonize","harmonize_levels","cellchat","cellchat_views","gsea","gsea_views","cell_cycle","manuscript_reports","quarto_export")) source(file.path("R",paste0(f,".R")),local=globalenv())
   for(f in sort(list.files("plugins",pattern="\\.R$",full.names=TRUE))) source(f,local=globalenv())
   assign("BERLIN_APP_LOADED",TRUE,envir=globalenv())
 }

@@ -13,3 +13,5 @@ TestData/
 log/
 # downloaded reference models (local only)
 references/
+# GSEA gene-set library (large; licensed gene sets) - copy locally
+knowledge/gsea/

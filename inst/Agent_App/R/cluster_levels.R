@@ -24,6 +24,9 @@ rank_markers <- function(x,fc=intersect(c("avg_log2FC","avg_logFC"),names(x))[1]
 cl_build_levels <- function(obj,levels,active,red,dims) {
   for(r in levels) if(!cl_col(r) %in% names(obj[[]])) obj <- Seurat::FindClusters(obj,graph.name="RNA_snn",resolution=r,random.seed=seed,verbose=FALSE)
   obj$seurat_clusters <- obj[[cl_col(active)]][,1]; Seurat::Idents(obj) <- "seurat_clusters"
+  # Same clusters under a name that matches the annotation columns: cluster_res_0.2, cluster_res_0.5, cluster_res_1.0, ...
+  for(k in grep("^cluster_res_",names(obj[[]]),value=TRUE)) obj[[k]] <- NULL
+  for(r in levels) obj[[paste0("cluster_",level_suffix(r))]] <- obj[[cl_col(r)]][,1]
   list(obj=obj,info=list(levels=levels,active=active,reduction=red,dims=dims,summary=cl_summary(obj,levels,red,dims),markers=list()))
 }
 
