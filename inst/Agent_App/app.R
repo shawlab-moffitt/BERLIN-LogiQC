@@ -14,6 +14,7 @@ source("R/cellchat.R")
 source("R/cellchat_views.R")
 source("R/gsea.R")
 source("R/gsea_views.R")
+source("R/figure_explain.R")
 source("R/manuscript_reports.R")
 source("R/quarto_export.R")
 source("R/figure_export.R")
@@ -50,7 +51,7 @@ source("R/programs.R")
 for(f in sort(list.files("plugins",pattern="\\.R$",full.names=TRUE))) source(f)
 
 ui <- fluidPage(
-  tags$head(tags$title("BERLIN-LogiQC"),tags$link(rel="stylesheet",type="text/css",href="styles.css"),tags$script(src="agent_live.js"),tags$meta(name="viewport",content="width=device-width, initial-scale=1")),
+  tags$head(tags$title("BERLIN-LogiQC"),tags$link(rel="stylesheet",type="text/css",href=www_versioned("styles.css")),tags$script(src=www_versioned("agent_live.js")),tags$meta(name="viewport",content="width=device-width, initial-scale=1")),
   div(class="topbar",div(class="brand",div(class="brand-mark",icon("project-diagram")),div(tags$strong("BERLIN-LogiQC"),tags$small("Agent-assisted single-cell analysis"))),
       div(class="header-right",uiOutput("stage_badge"),span(class="research-tag","Research use only"))),
   div(class="workspace",
@@ -58,6 +59,7 @@ ui <- fluidPage(
         tags$h5("WORKFLOW"),
         step("1","Load data",
           fileInput("upload",NULL,accept=c(".rds",".csv",".tsv",".txt",".gz",".h5"),buttonLabel="Choose file",placeholder="Counts / Seurat RDS / 10x H5"),
+          tags$small(class="muted","A Seurat .rds or 10x .h5 loads automatically when the upload finishes."),
           action("load","Load uploaded data"),actionButton("demo","Load simulated demo",class="btn-default wide"),
           actionButton("qc_demo","Load QC challenge demo",class="btn-default wide"),
           tags$details(tags$summary("Attach optional metadata"),fileInput("metadata",NULL,accept=".csv",placeholder="CSV with cell column"),action("attach","Attach metadata")),
@@ -320,13 +322,26 @@ server <- function(input,output,session) {
     updateTabsetPanel(session,"analysis_tab",selected="playbook")
     showNotification("Dataset loaded. Confirm study context and QC settings.",type="message")
   }
-  observeEvent(input$load,{
+  load_upload <- function() {
     req(!busy(),input$upload)
-    tryCatch({withProgress(message="Loading counts",value=.3,{
+    tryCatch({withProgress(message=paste("Loading",input$upload$name),value=.3,{
        z <- read_input(input$upload); commit_load(z$counts,"uploaded count data",z$meta)
        st <- s(); st$upload_name <- input$upload$name; s(st)
     })},error=notify_error)
-  })
+  }
+  observeEvent(input$load,load_upload())
+  # A Seurat .rds or 10x .h5 loads as soon as its upload finishes (text tables still use the button, since a CSV may be
+  # metadata chosen by mistake). If an analysis is already loaded, ask first instead of replacing it.
+  observeEvent(input$upload,{
+    if(!grepl("\\.(rds|h5)$",tolower(input$upload$name %||% ""))) {
+      showNotification(paste0(input$upload$name," uploaded. Press 'Load uploaded data' to load it."),type="message",duration=6); return()}
+    if(at_least(s(),"loaded")) showModal(modalDialog(title="Replace the current dataset?",
+      paste0("Loading ",input$upload$name," replaces the current dataset and its analysis in this session",
+        if(!is.null(s()$upload_name)) paste0(" (",s()$upload_name,")") else "",". Save or download anything you need first."),
+      footer=tagList(modalButton("Keep current"),actionButton("load_replace","Load new file",class="btn-primary")),easyClose=TRUE))
+    else load_upload()
+  },ignoreInit=TRUE)
+  observeEvent(input$load_replace,{removeModal(); load_upload()})
   observeEvent(input$demo,{
     req(!busy()); tryCatch({d <- demo_data(); commit_load(d$counts,"simulated demo",d$meta)},error=notify_error)
   })
@@ -953,6 +968,7 @@ server <- function(input,output,session) {
   }
   cellchat_server(input,output,session,s,manual,dt)
   gsea_server(input,output,session,s,manual,dt)
+  fig_explain_server(input,output,session,s,cfg,reactive(isTRUE(input$consent)))
   output$clusters <- renderDT({available("clustered");dt(cluster_table(s()))})
   output$labels <- renderDT({available("clustered");dt(cluster_table(s()))})
   output$group_picker <- renderUI({

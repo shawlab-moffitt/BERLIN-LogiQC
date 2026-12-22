@@ -18,7 +18,8 @@ gsea_ui <- function() tabPanel("GSEA",value="gsea",
     div(class="inline-inputs",uiOutput("gsea_coll_ui"),radioButtons("gsea_fc","Sign of log2FC from",c("Seurat avg_log2FC"="avg_log2FC","CPM log2FC"="CPM_log2FC"),inline=TRUE)),
     selectizeInput("gsea_paths","Specific pathways (type to search the library)",choices=NULL,multiple=TRUE,width="100%",
       options=list(plugins=list("remove_button"),placeholder="e.g. HALLMARK.E2F.TARGETS, GOBP.T.CELL.ACTIVATION, REACTOME...",maxOptions=200)),
-    div(class="inline-inputs",uiOutput("gsea_ct_ui"),numericInput("gsea_min_size","Min set size",10,1,500,step=1),
+    uiOutput("gsea_ct_ui"),
+    div(class="inline-inputs",numericInput("gsea_min_size","Min set size",10,1,500,step=1),
       numericInput("gsea_max_size","Max set size",500,10,10000,step=50),numericInput("gsea_seed","Seed",101,1,1e6,step=1)),
     action("gsea_run","Run GSEA"),uiOutput("gsea_status"),
     subtitle="fgsea (multilevel; the engine behind clusterProfiler::GSEA); BH FDR within each cell type. Positive NES = the set is higher in the test condition."),
@@ -68,11 +69,14 @@ gsea_server <- function(input,output,session,s,manual,dt) {
       options=list(plugins=list("remove_button"),placeholder="none"))})
   observe({req(gsea_available(),at_least(s(),"clustered")); L <- tryCatch(gsea_library(gsea_org(s())),error=function(e) NULL); req(L)
     updateSelectizeInput(session,"gsea_paths",choices=names(L$sets),selected=isolate(input$gsea_paths),server=TRUE)})
-  output$gsea_ct_ui <- renderUI({req(s()$gsea$de); ct <- names(s()$gsea$de$tables)
-    selectizeInput("gsea_ct","Cell types",ct,selected=isolate(input$gsea_ct) %||% ct,multiple=TRUE,options=list(plugins=list("remove_button")))})
+  output$gsea_ct_ui <- renderUI({req(s()$gsea$de); sm <- s()$gsea$de$summary; sm <- sm[sm$status=="Completed",,drop=FALSE]; ct <- sm$cell_type
+    cur <- isolate(input$gsea_ct); sel <- if(length(cur)) intersect(cur,ct) else ct
+    tagList(tags$label(class="control-label",paste0("Cell types (cells: ",s()$gsea$de$test," vs ",s()$gsea$de$reference,")")),
+      ct_picker("gsea_ct","Cell types",ct,sel,info=sprintf("(%s vs %s)",format(sm$nCells1,big.mark=","),format(sm$nCells2,big.mark=",")),n_min=pmin(sm$nCells1,sm$nCells2)))})
   observeEvent(input$gsea_run,{
     if(is.null(s()$gsea$de)) {showNotification("Run DE for every cell type first (step 1).",type="warning"); return()}
     if(!length(input$gsea_coll) && !length(input$gsea_paths)) {showNotification("Choose a collection or at least one pathway.",type="warning"); return()}
+    if(!length(input$gsea_ct)) {showNotification("Choose at least one cell type.",type="warning"); return()}
     j <- function(x) if(length(x)) paste(x,collapse=";;") else "none"
     manual("run_gsea",list(collections=j(input$gsea_coll),pathways=j(input$gsea_paths),cell_types=j(input$gsea_ct),fc=input$gsea_fc %||% "avg_log2FC",min_size=input$gsea_min_size %||% 10,
       max_size=input$gsea_max_size %||% 500,seed=input$gsea_seed %||% 101),"gsea")})

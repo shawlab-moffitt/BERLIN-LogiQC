@@ -42,3 +42,11 @@ test_that("GSEA-02 pre-ranked GSEA finds the planted sets with the right sign (c
     expect_match(paste(unlist(methods_text(s)$sections),collapse=" "),"pre-ranked GSEA")
   })
 })
+test_that("GSEA-03 long-list picker: sorted by lineage, groups, counts, minimum-cells data", {
+  suppressPackageStartupMessages(library(shiny))
+  v <- c("NK cell \u00b7 Memory","CD8 T cell \u00b7 Naive","CD8 T cell \u00b7 Exhausted","B cell","NK cell \u00b7 Cytotoxic")
+  h <- as.character(ct_picker("x","Cell types",v,v[1:2],info=paste0("(",1:5," cells)"),n_min=c(50,10,200,5,80)))
+  expect_match(h,"2 of 5 selected"); expect_match(h,"ctp-chip"); expect_match(h,"CD8 T cell\\s*<span class=\"ctp-n\">2</span>")
+  pos <- vapply(c("B cell","CD8 T cell \u00b7 Exhausted","CD8 T cell \u00b7 Naive","NK cell \u00b7 Cytotoxic"),function(k) regexpr(k,h,fixed=TRUE)[1],1)
+  expect_true(all(diff(pos[pos>0])>0)); expect_match(h,"&quot;CD8 T cell \u00b7 Exhausted&quot;:200",fixed=TRUE)
+})

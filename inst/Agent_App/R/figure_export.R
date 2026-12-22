@@ -2,12 +2,20 @@
 # (format PNG / PDF / SVG / TIFF, width, height, units, resolution). The figure is redrawn
 # from the same code as the on-screen plot, so the file matches what is shown.
 
+# Static files are linked with a content stamp (styles.css?v=<md5>) so browsers fetch the new copy after an update
+# instead of a cached old one.
+www_versioned <- function(f) {p <- file.path(Sys.getenv("BERLIN_APP_DIR",getwd()),"www",f)
+  v <- tryCatch(substr(unname(tools::md5sum(p)),1,10),error=function(e) NA_character_); if(is.na(v)) f else paste0(f,"?v=",v)}
+
 fig_formats <- c("PNG"="png","PDF (vector)"="pdf","SVG (vector, editable)"="svg","TIFF (LZW)"="tiff")
 
 # UI: the plot plus a small download button under it.
 fig_output <- function(id,height="400px",...) {
   tagList(plotOutput(id,height=height,...),
-    tags$div(class="fig-dl-row",tags$button(type="button",class="btn btn-default btn-xs fig-dl-btn",
+    tags$div(class="fig-dl-row",
+      tags$button(type="button",class="btn btn-default btn-xs fig-explain-btn",title="Open this figure in a resizable window with the agent's interpretation",
+        onclick=sprintf("if(window.berlinFigExplain){berlinFigExplain('%s',this)}else{alert('The Explain feature is not loaded in this page yet. Reload the page (Mac: Cmd+Shift+R, Windows: Ctrl+F5).')}",id),icon("magnifying-glass-chart")," Explain"),
+      tags$button(type="button",class="btn btn-default btn-xs fig-dl-btn",
       onclick=sprintf("Shiny.setInputValue('fig_dl_open','%s',{priority:'event'})",id),icon("download")," Download figure")))
 }
 
