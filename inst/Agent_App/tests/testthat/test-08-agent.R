@@ -59,7 +59,7 @@ test_that("AGT-10 | aggregate context sent to the model contains no raw cell bar
   ctx<-json(aggregate_context(fx_clustered())); expect_false(grepl("demo_1[0-9]{2}",ctx))
 })
 test_that("AGT-11 | an API without a key is refused before any network call", {
-  expect_error(post_api(list(style="responses",model="m",base="https://example.invalid/v1",key=""),list()),"Configure")
+  expect_error(post_api(list(style="responses",model="m",base="https://example.invalid/v1",key=""),list()),"No API key")
 })
 test_that("AGT-12 | non-HTTP API base URLs are refused", {
   expect_error(post_api(list(style="chat",model="m",base="file:///etc",key="k"),list()),"HTTP")

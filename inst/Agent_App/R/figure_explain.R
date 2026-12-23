@@ -172,6 +172,7 @@ fig_docx <- function(file,title,fig,size_px,raw,meta=list()) {
 
 # Server: pop-out windows, one per figure. State per window: answers so far, a busy flag, the digest shown underneath.
 fig_explain_server <- function(input,output,session,s,cfg,consent) {
+  getcfg <- if(is.function(cfg)) cfg else function() cfg   # the model connection can change during the session
   st <- reactiveValues(); sizes <- reactiveValues()
   safe <- function(id) gsub("[^A-Za-z0-9_]","_",id)
   # Replace fields one by one (modifyList would merge the answers list recursively and drop its unnamed entries).
@@ -182,7 +183,7 @@ fig_explain_server <- function(input,output,session,s,cfg,consent) {
     d <- tryCatch(fig_digest(f,s(),id),error=function(e) e)
     if(inherits(d,"error")) return(upd(k,busy=FALSE,msg=paste("The figure could not be summarised:",conditionMessage(d))))
     if(!isTRUE(consent())) return(upd(k,busy=FALSE,digest=d,msg="Sharing summaries with the model is off (sidebar), so no interpretation was requested. The digest below is what the agent would receive."))
-    cur <- isolate(st[[k]]); r <- tryCatch(fig_explain(s(),d,question,cur$hist,config=cfg),error=function(e) e)
+    cur <- isolate(st[[k]]); r <- tryCatch(fig_explain(s(),d,question,cur$hist,config=getcfg()),error=function(e) e)
     if(exists("live_log",mode="function")) live_log("figure_explain",figure=id,follow_up=!is.null(question),ok=!inherits(r,"error"))
     if(inherits(r,"error")) return(upd(k,busy=FALSE,digest=d,msg=conditionMessage(r)))
     upd(k,busy=FALSE,digest=d,msg=NULL,answers=c(cur$answers,list(fig_explain_html(r,question))),raw=c(cur$raw,list(list(q=question,r=r,time=format(Sys.time(),"%Y-%m-%d %H:%M")))),
@@ -202,7 +203,7 @@ fig_explain_server <- function(input,output,session,s,cfg,consent) {
         filename=function() dl_name("figure_discussion",substr(dl_safe(ttl),1,40),ext="docx"),
         content=function(file) {z <- isolate(st[[k]]); sz <- isolate(sizes[[k]]) %||% c(760,460)
           tryCatch(fig_docx(file,ttl,get(id,envir=session$userData$figs),sz,z$raw,
-            meta=list(model=if(isTRUE(isolate(consent()))) cfg$model else NULL,dataset=isolate(s()$upload_name),sharing=isTRUE(isolate(consent())))),
+            meta=list(model=if(isTRUE(isolate(consent()))) getcfg()$model else NULL,dataset=isolate(s()$upload_name),sharing=isTRUE(isolate(consent())))),
             error=function(e) {showNotification(paste("Word export failed:",conditionMessage(e)),type="error",duration=12); stop(e)})})
       output[[paste0("figpop_txt_",k)]] <- renderUI({z <- st[[k]]; req(z)
         shiny::tagList(z$answers,if(isTRUE(z$busy)) shiny::tags$p(class="muted",shiny::icon("spinner",class="fa-spin")," The agent is reading the figure\u2026"),

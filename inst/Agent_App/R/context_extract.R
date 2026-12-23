@@ -105,14 +105,11 @@ ctx_parse_json <- function(x) {
 ctx_extract_model <- function(text,s=NULL,config=agent_config(),send=post_api) {
   sys<-"You extract study design facts from scientific methods text. Report only what the text states."
   user<-ctx_prompt(text,s)
-  body<-if(config$style=="responses") list(model=config$model,instructions=sys,input=list(list(role="user",content=user)))
-        else list(model=config$model,messages=list(list(role="system",content=sys),list(role="user",content=user)))
+  body<-llm_body(config,sys,user)
   bad<-model_guard_check(body,s)
   if(length(bad)) stop("Withheld: the request contained data that must not leave this computer (",paste(bad,collapse="; "),").")
   r<-send(config,body)
-  out<-if(config$style=="responses") unlist(lapply(Filter(function(o) identical(o$type,"message"),r$output),function(o)
-          lapply(Filter(function(y) identical(y$type,"output_text"),o$content),function(y) y$text)),use.names=FALSE)
-       else r$choices[[1]]$message$content
+  out<-llm_text(r,config$style)
   ctx_validate(ctx_parse_json(out),s)
 }
 

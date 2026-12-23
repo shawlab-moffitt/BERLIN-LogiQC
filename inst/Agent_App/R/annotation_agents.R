@@ -10,13 +10,9 @@
 #      at least two panelists behind it, else the cluster is proposed as Unassigned.
 #    Final labels are staged as proposals; approval stays with the researcher.
 
-llm_text <- function(r,style) if(style=="responses") paste(unlist(lapply(Filter(function(o) identical(o$type,"message"),r$output),function(o)
-  lapply(Filter(function(y) identical(y$type,"output_text"),o$content),function(y) y$text)),use.names=FALSE),collapse="\n") else r$choices[[1]]$message$content
-
 # One JSON request/answer. `send` is post_api in the app; tests pass a mock.
 llm_json <- function(s,system,user,config=agent_config(),send=getOption("berlin.send",post_api),label="model request") {
-  body <- if(config$style=="responses") list(model=config$model,instructions=system,input=list(list(role="user",content=user)))
-          else list(model=config$model,messages=list(list(role="system",content=system),list(role="user",content=user)))
+  body <- llm_body(config,system,user)
   bad <- model_guard_check(body,s)
   if(length(bad)) stop("Withheld: the ",label," contained data that must not leave this computer (",paste(bad,collapse="; "),").")
   if(exists("live_log",mode="function")) live_log("llm_json",label=label,chars=nchar(user))

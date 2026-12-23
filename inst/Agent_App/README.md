@@ -564,6 +564,23 @@ Every download is named `BERLIN_LogiQC_<content>_<dataset>_<YYYYMMDD_HHMM>.<ext>
 
 Slides contain text and pictures that can be edited in PowerPoint. Needs the `officer` package (in `install.R`); the 16:9 layout comes from `knowledge/berlin_slides_16x9.pptx`.
 
+### Connect a model in the app (OpenAI, Claude or a private vLLM server)
+
+If no API key is set on the server (or it fails), the agent panel shows **Connect a model**. The same button is under **API & data-sharing settings**. Choose:
+
+- **OpenAI**: paste a key (`sk-...`); keep the default address; type the model or press **List models**.
+- **Anthropic Claude**: paste a key (`sk-ant-...`); default model `claude-sonnet-5-5` (`claude-haiku-5-5` is cheaper and faster). Uses the Claude Messages API with tool calling, so the agent, Autopilot evaluation, figure Explain, report summaries and annotation agents all work.
+- **Private server**: the OpenAI-compatible address of a vLLM, Ollama, LM Studio or similar server, e.g. `http://hpctpa3pc0061:8193/v1` (`/v1` is added if missing). The key is optional. **List models** reads the server's models (e.g. `Qwen3.8-Flash-Next`). For the agent's tool calls, start vLLM with `--enable-auto-tool-choice --tool-call-parser <parser>` (e.g. `hermes` for Qwen models).
+
+**Test and use** checks the connection (a key-only request for the model list) and, if it works, uses it for this browser session and ticks the data-sharing box. Details:
+
+- **The key stays in this session's memory.** It is never written to disk, the session log, reports or the decision trace, and closing the tab forgets it.
+- **Unencrypted servers:** an `http://` server other than localhost gets a warning that the key travels unencrypted.
+- **Server settings:** **Use server settings** goes back to the `~/.Renviron` configuration.
+- **Permanent setup:** set `BERLIN_API_STYLE` (`responses`, `chat` or `anthropic`), `BERLIN_API_BASE`, `BERLIN_MODEL` and `BERLIN_API_KEY` in `~/.Renviron`.
+
+The outbound data guard applies to every provider: only aggregate summaries are sent, and requests that would contain cell barcodes, per-cell values or R objects are blocked before sending.
+
 ### Trajectory (slingshot)
 
 The **Trajectory** tab (between Annotation and Condition comparison) needs slingshot: `Rscript install_reference_optional.R trajectory` (or `BiocManager::install("slingshot")`).

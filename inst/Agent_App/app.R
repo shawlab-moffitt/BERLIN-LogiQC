@@ -252,7 +252,8 @@ ui <- fluidPage(
           div(id="agent-live",class="agent-live"),
           uiOutput("agent_gate"),
           tags$details(tags$summary("API & data-sharing settings"),
-            tags$p("Set BERLIN_API_STYLE, BERLIN_API_BASE, BERLIN_MODEL and BERLIN_API_KEY on the server. OpenAI Responses and compatible Chat Completions are supported."),
+            uiOutput("api_conn_ui"),
+            tags$p(class="muted","Or set BERLIN_API_STYLE (responses, chat or anthropic), BERLIN_API_BASE, BERLIN_MODEL and BERLIN_API_KEY on the server (~/.Renviron)."),
             tags$p("Prompts, aggregate QC, cluster counts, bounded marker/feature, annotation context, bounded reference-mapping and BERLIN gene-set/gate names, marker overlap, cell-cycle, embedding and clustering summaries, and connectivity summaries may be sent to that API. QC capture codes are anonymized; raw expression, cell barcodes, filenames, original capture labels and metadata tables are not intentionally transmitted."),
             checkboxInput("consent","Allow aggregate data and prompts to be sent to the configured API",FALSE)),
           tags$details(class="quick-prompts-box",tags$summary("Suggested requests"),div(class="quick-prompts",
@@ -291,7 +292,8 @@ server <- function(input,output,session) {
   chat <- reactiveVal(list())
   busy <- reactiveVal(FALSE)
   activity <- reactiveVal("")
-  cfg <- agent_config()
+  cfg <- agent_config()        # replaced for this session only by 'Connect a model' (key kept in memory, never logged)
+  server_cfg <- cfg
   approval_id <- reactiveVal(NULL)
   add_chat <- function(role,msg) chat(append(chat(),list(list(role=role,content=as.character(msg)))))
   notify_error <- function(e) showNotification(conditionMessage(e),type="error",duration=8)
@@ -731,7 +733,7 @@ server <- function(input,output,session) {
   model_step <- function(label,f,audit_name) {
     if(busy()) {showNotification("The agent is still working on a previous request; wait for it to finish.",type="warning");return(FALSE)}
     if(!isTRUE(input$consent)) {showNotification("Enable aggregate data sharing in API settings before contacting the model.",type="warning",duration=8);return(FALSE)}
-    if(!nzchar(cfg$key) && !identical(Sys.getenv("BERLIN_ALLOW_NO_KEY"),"true")) {showNotification("Configure the API on the server first.",type="warning");return(FALSE)}
+    if(!nzchar(cfg$key) && !isTRUE(cfg$no_key_ok) && !identical(Sys.getenv("BERLIN_ALLOW_NO_KEY"),"true")) {showNotification("Connect a model first (Agent panel \u2192 API settings \u2192 Connect a model).",type="warning");return(FALSE)}
     busy(TRUE); on.exit(busy(FALSE),add=TRUE)
     live_send("agent_live_reset",list(status=label)); live_log("model_step_start",step=audit_name)
     ns <- tryCatch(withProgress(message=label,value=.15,f(s(),function(m) {incProgress(.1,detail=m);live_send("agent_live_status",list(status=m))})),
@@ -1055,7 +1057,7 @@ server <- function(input,output,session) {
   cellchat_server(input,output,session,s,manual,dt)
   gsea_server(input,output,session,s,manual,dt)
   trajectory_server(input,output,session,s,manual,dt)
-  fig_explain_server(input,output,session,s,cfg,reactive(isTRUE(input$consent)))
+  fig_explain_server(input,output,session,s,function() cfg,reactive(isTRUE(input$consent)))
   output$clusters <- renderDT({available("clustered");dt(cluster_table(s()))})
   output$labels <- renderDT({available("clustered");dt(cluster_table(s()))})
   output$group_picker <- renderUI({
@@ -1089,8 +1091,54 @@ server <- function(input,output,session) {
     div(class=paste("agent-state",if(isTRUE(st$ok)) "connected" else if(is.na(st$ok)) "" else "offline"),
         icon(if(isTRUE(st$ok)) "plug" else if(is.na(st$ok)) "spinner" else "exclamation-circle"),
         span(if(isTRUE(st$ok)) st$message else if(is.na(st$ok)) st$message else paste("Agent unavailable:",st$message,"Manual tools still work.")),
-        if(!is.na(st$ok)) actionLink("api_recheck","Re-check",class="api-recheck") else NULL)
+        if(!is.na(st$ok)) actionLink("api_recheck","Re-check",class="api-recheck") else NULL,
+        if(!is.na(st$ok)) actionLink("api_setup2",if(isTRUE(st$ok)) "Change model" else "Connect a model",class="api-recheck") else NULL)
   })
+  # ---- Model connection for this session: OpenAI key, Claude key or a private (vLLM / OpenAI-compatible) server ----
+  output$api_conn_ui <- renderUI({api_state(); div(class="api-conn",
+    tags$p(tags$b("Model: "),cfg$model %||% "(none)"," \u00b7 ",api_style_label(cfg$style),
+      if(identical(cfg$source,"session")) " \u00b7 set in this session" else " \u00b7 server settings",
+      tags$br(),tags$span(class="muted",paste("Address:",cfg$base))),
+    actionButton("api_setup","Connect a model\u2026",class="btn-sm"))})
+  api_modal <- function() {p <- if(identical(cfg$source,"session")) cfg$provider else "openai"
+    modalDialog(title="Connect a model",size="m",easyClose=TRUE,
+      radioButtons("api_provider","Provider",c("OpenAI"="openai","Anthropic Claude"="anthropic","Private server (vLLM, Ollama, LM Studio, other OpenAI-compatible)"="private"),selected=p),
+      textInput("api_base","Server address",if(identical(cfg$source,"session")) cfg$base else api_presets[[p]]$base,width="100%"),
+      uiOutput("api_base_help"),
+      passwordInput("api_key","API key (kept in memory for this session only; never saved, logged or sent anywhere but this server)","",width="100%",placeholder="sk-... / sk-ant-... (leave empty for a private server without a key)"),
+      div(class="inline-inputs",selectizeInput("api_model","Model",width="360px",choices=c(if(identical(cfg$source,"session")) cfg$model,api_presets[[p]]$model),selected=if(identical(cfg$source,"session")) cfg$model else api_presets[[p]]$model,
+        options=list(create=TRUE,placeholder="Type or list the models")),actionButton("api_list_models","List models",class="btn-sm")),
+      uiOutput("api_modal_msg"),
+      footer=tagList(if(nzchar(server_cfg$key) || identical(Sys.getenv("BERLIN_ALLOW_NO_KEY"),"true")) actionButton("api_use_server","Use server settings"),
+        modalButton("Cancel"),actionButton("api_apply","Test and use",class="btn-primary")))}
+  observeEvent(input$api_setup,showModal(api_modal())); observeEvent(input$api_setup2,showModal(api_modal()))
+  api_msg <- reactiveVal(NULL)
+  output$api_modal_msg <- renderUI({m <- api_msg(); if(is.null(m)) NULL else div(class=if(isTRUE(m$ok)) "note" else "empty-note",m$text)})
+  output$api_base_help <- renderUI({tags$small(class="text-muted",switch(input$api_provider %||% "openai",
+    openai="OpenAI: keep the default address. Keys start with sk-.",
+    anthropic="Anthropic: keep the default address. Keys start with sk-ant-. Models such as claude-sonnet-5-5 or claude-haiku-5-5 (cheaper, faster).",
+    private=paste("Private server: the OpenAI-compatible address of your server, e.g. http://hpctpa3pc0061:8193/v1 (/v1 is added if missing).",
+      "For tool calling, vLLM must be started with --enable-auto-tool-choice and a --tool-call-parser for the model (e.g. hermes for Qwen).",
+      "Only aggregate summaries are sent, the same as with OpenAI.")))})
+  observeEvent(input$api_provider,{p <- input$api_provider; api_msg(NULL)
+    if(!identical(cfg$source,"session") || !identical(cfg$provider,p)) {updateTextInput(session,"api_base",value=api_presets[[p]]$base)
+      updateSelectizeInput(session,"api_model",choices=api_presets[[p]]$model,selected=api_presets[[p]]$model)}},ignoreInit=TRUE)
+  api_tmp <- function() api_session_config(server_cfg,input$api_provider %||% "openai",input$api_base,input$api_key,if(nzchar(input$api_model %||% "")) input$api_model else "pending")
+  observeEvent(input$api_list_models,{tmp <- tryCatch(api_tmp(),error=function(e) {api_msg(list(ok=FALSE,text=conditionMessage(e))); NULL}); req(tmp)
+    if(!nzchar(tmp$key) && !identical(input$api_provider,"private")) {api_msg(list(ok=FALSE,text="Paste the API key first.")); return()}
+    ids <- withProgress(message="Asking the server for its models",api_models(tmp))
+    if(!length(ids)) {api_msg(list(ok=FALSE,text="The server did not return a model list (wrong address or key, or the server does not list models). You can still type the model name.")); return()}
+    pick <- if(input$api_model %in% ids) input$api_model else ids[1]
+    updateSelectizeInput(session,"api_model",choices=ids,selected=pick); api_msg(list(ok=TRUE,text=paste0(length(ids)," model(s) available; ",pick," selected.")))})
+  observeEvent(input$api_apply,{tmp <- tryCatch(api_session_config(server_cfg,input$api_provider %||% "openai",input$api_base,input$api_key,input$api_model),
+      error=function(e) {api_msg(list(ok=FALSE,text=conditionMessage(e))); NULL}); req(tmp)
+    if(!nzchar(tmp$key) && !identical(input$api_provider,"private")) {api_msg(list(ok=FALSE,text="Paste the API key.")); return()}
+    st <- withProgress(message="Testing the connection",tryCatch(api_check(tmp),error=function(e) list(ok=FALSE,message="Connection check failed.")))
+    if(!isTRUE(st$ok)) {api_msg(list(ok=FALSE,text=st$message)); return()}
+    cfg <<- tmp; api_state(st); updateCheckboxInput(session,"consent",value=TRUE); removeModal(); api_msg(NULL)
+    if(exists("live_log",mode="function")) live_log("api_connection",provider=tmp$provider,style=tmp$style,model=tmp$model,source="session")
+    showNotification(paste0(st$message,if(api_insecure_key(tmp)) ". Note: the key travels unencrypted (http://) to this server; use it only on a trusted network." else ""),type="message",duration=10)})
+  observeEvent(input$api_use_server,{cfg <<- server_cfg; api_msg(NULL); removeModal(); st <- check_api(); showNotification(st$message,type=if(isTRUE(st$ok)) "message" else "warning",duration=6)})
   observeEvent(input$consent,{
     if(isTRUE(input$consent) && isFALSE(api_state()$ok)) showNotification(paste("The API check failed:",api_state()$message),type="warning",duration=8)
   },ignoreInit=TRUE)
@@ -1110,7 +1158,7 @@ server <- function(input,output,session) {
     live_log("agent_request_start",kind=if(!is.null(kind_override)) kind_override else if(qc_interpret) "qc_interpretation" else if(interpret) "interpretation" else "chat",busy=busy(),consent=isTRUE(input$consent),prompt=prompt)
     if(busy()) {showNotification("The agent is still working on a previous request; wait for it to finish.",type="warning");live_log("agent_request_ignored",reason="busy");return()}
     if(!isTRUE(input$consent)) {showNotification(if(isFALSE(api_state()$ok)) paste("The agent is unavailable:",api_state()$message) else "Enable aggregate data sharing in API settings before contacting the model.",type="warning",duration=8);return()}
-    if(!nzchar(cfg$key) && !identical(Sys.getenv("BERLIN_ALLOW_NO_KEY"),"true")) {showNotification("Configure the API on the server first.",type="warning");return()}
+    if(!nzchar(cfg$key) && !isTRUE(cfg$no_key_ok) && !identical(Sys.getenv("BERLIN_ALLOW_NO_KEY"),"true")) {showNotification("Connect a model first (Agent panel \u2192 API settings \u2192 Connect a model).",type="warning");return()}
     if(!nzchar(trimws(prompt))) return()
     # An explicit Send authorizes registered tools for that request. Report interpretation is read-only.
     busy(TRUE); on.exit({busy(FALSE);activity("")},add=TRUE); result_text <- NULL
