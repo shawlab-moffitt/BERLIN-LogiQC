@@ -15,6 +15,11 @@ source("R/cellchat_views.R")
 source("R/gsea.R")
 source("R/gsea_views.R")
 source("R/figure_explain.R")
+source("R/flowchart.R")
+source("R/pptx_report.R")
+source("R/bio_findings.R")
+source("R/feature_explorer.R")
+source("R/trajectory.R")
 source("R/manuscript_reports.R")
 source("R/quarto_export.R")
 source("R/figure_export.R")
@@ -211,10 +216,11 @@ ui <- fluidPage(
               panel("Cell identity review",action("open_annotation_markers","Open annotation"),DTOutput("labels"),
                     subtitle="Review context-aware identity suggestions in Annotation; original graph clusters are retained.")),
             expression_ui(),
+            annotation_ui(),
+            trajectory_ui(),
             condition_ui(),
             gsea_ui(),
             metadata_ui(),
-            annotation_ui(),
             cellchat_ui(),
             tabPanel("Report",value="report",
               panel("Reports and Methods for a manuscript",
@@ -222,9 +228,14 @@ ui <- fluidPage(
                 div(class="inline-inputs",action("rep_ai","Write summary paragraphs with AI"),uiOutput("rep_ai_status")),
                 div(class="download-row",downloadButton("rep_qc","1 \u00b7 QC report (HTML)"),downloadButton("rep_analysis","2 \u00b7 Analysis report (HTML)"),
                   downloadButton("rep_methods_md","3 \u00b7 Methods (Markdown)"),downloadButton("rep_methods_html","Methods (HTML, opens in Word)"),
-                  downloadButton("rep_quarto","4 \u00b7 Quarto document + source code (ZIP)")),
+                  downloadButton("rep_quarto","4 \u00b7 Quarto document + source code (ZIP)"),downloadButton("rep_pptx","6 \u00b7 Slide deck (PowerPoint)")),
+                tags$p(class="muted","The analysis report and slide deck lead with the biological findings between the test and reference condition when a comparison design is set. The slide deck (16:9) has an introduction (dataset, design, aims), the analytical pipeline and your inputs, the Methods with references, one results slide per analysis (figure with key points), key findings and an appendix (full flowchart, software). Write the AI summary first if you want it used for the results overview."),
                 tags$p(class="muted","The ZIP holds an executable Quarto document that re-runs this session's steps from your data file with the exact BERLIN-LogiQC code used, plus the decisions that cannot be recomputed (your settings and model outputs). Your data is not included."),
                 tags$h4("Methods preview"),uiOutput("rep_methods_preview"),
+                tags$h4("Analysis flowchart"),
+                tags$p(class="muted","Every step run in this session, in order, with the program and version, key parameters, who ran it and when, and your inputs and decisions (orange boxes). Dated, with a figure legend."),
+                div(class="download-row",action("rep_flow_draw","Draw analysis flowchart"),downloadButton("rep_flow_html","5 \u00b7 Analysis flowchart (HTML)")),
+                uiOutput("rep_flow_ui"),
                 subtitle=paste("Without the AI step, each report opens with computed key numbers only. The AI summary uses aggregate statistics only (no matrix, barcodes or sample names)",
                   "and is labelled as AI-written. Methods text and references are not written by the model; PMIDs were checked against PubMed.")),
               panel("Interpretation & export",tags$p("Generate a narrative using aggregate evidence, then download an independent HTML report with plots, methods, audit log and environment."),
@@ -273,6 +284,8 @@ ui <- fluidPage(
   )
 )
 server <- function(input,output,session) {
+  # Activity-panel messages carry the server time (date, hour, minute; seconds for ordering within a minute).
+  live_send <- function(type,msg) {msg$time <- format(Sys.time(),"%Y-%m-%d %H:%M"); msg$time_full <- format(Sys.time(),"%Y-%m-%d %H:%M:%S %Z"); session$sendCustomMessage(type,msg)}
   fig_export_server(input,output,session)
   s <- reactiveVal(new_state())
   chat <- reactiveVal(list())
@@ -283,7 +296,7 @@ server <- function(input,output,session) {
   add_chat <- function(role,msg) chat(append(chat(),list(list(role=role,content=as.character(msg)))))
   notify_error <- function(e) showNotification(conditionMessage(e),type="error",duration=8)
   commit_load <- function(counts,source,meta=NULL,origin="manual") {
-    old <- s(); ns <- load_counts(old,counts,source,meta)
+    old <- s(); ns <- load_counts(old,counts,source,meta); ns$loaded_at <- format(Sys.time(),tz="UTC",usetz=TRUE)
     if(grepl("simulated",source,fixed=TRUE)) ns<-qc_configure(ns,"sample_id","scRNA","called_cells",0)
     if(grepl("simulated",source,fixed=TRUE)) {
       pc<-ns$playbook$context;pc$species<-"synthetic";pc$tissue<-"PBMC-like simulation";pc$chemistry<-"simulated"
@@ -401,7 +414,7 @@ server <- function(input,output,session) {
   output$be_set_catalog<-renderDT(dt(be_set_catalog()))
   observeEvent(input$be_overlap_run,manual("run_berlin_marker_overlap",list(source=input$be_set_source,query=input$be_set_query,min_fc=input$be_overlap_fc,min_pct=input$be_overlap_pct,max_p=input$be_overlap_p),"markers"))
   output$be_overlap_table<-renderDT({req(s()$berlin$overlap);dt(s()$berlin$overlap$table)})
-  output$be_overlap_csv<-downloadHandler(function()"BERLIN_marker_overlap.csv",function(file){req(s()$berlin$overlap);write.csv(s()$berlin$overlap$table,file,row.names=FALSE)})
+  output$be_overlap_csv<-downloadHandler(function() dl_name("marker_overlap",ext="csv"),function(file){req(s()$berlin$overlap);write.csv(s()$berlin$overlap$table,file,row.names=FALSE)})
   observeEvent(input$be_custom_sets_save,{
     req(!busy(),input$be_custom_sets_file);tryCatch({ns<-be_custom_sets(s(),read.csv(input$be_custom_sets_file$datapath,stringsAsFactors=FALSE));ns$revision<-ns$revision+1L;ns$narrative<-NULL;s(audit_event(ns,"register_berlin_gene_sets",list(n=length(ns$berlin$custom_sets)),"OK","manual"))},error=notify_error)
   })
@@ -438,13 +451,14 @@ server <- function(input,output,session) {
   output$be_dot_split_ui<-renderUI({req(at_least(s(),"clustered"));f<-expr_group_fields(s());f<-f[vapply(f,function(k) length(unique(s()$object[[k]][,1]))<=6,TRUE)]
     d<-s()$condition$design$condition_field;cur<-isolate(input$be_dot_split)
     selectInput("be_dot_split","Then split by (e.g. genotype / treatment)",choices=c("None"="none",f),selected=if(!is.null(cur)&&cur %in% c("none",f)) cur else if(!is.null(d)&&d %in% f) d else "none")})
-  output$be_dot_plot_ui<-renderUI({req(s()$berlin$dotplot);fig_output("be_dot_fig",height=paste0(round(96*be_dot_size(s(),input$be_dot_group,input$be_dot_split)[["height"]]),"px"))})
+  output$be_dot_plot_ui<-renderUI({req(s()$berlin$dotplot);fig_output("be_dot_fig",height=paste0(round(96*be_dot_size(s(),input$be_dot_group,input$be_dot_split,identical(input$be_dot_orient,"rows"))[["height"]]),"px"))})
   output$be_dot_fig <- fig_render("be_dot_fig",{req(s()$berlin$dotplot);be_dot_fig(s(),input$be_dot_color %||% "scaled",style=input$be_dot_style %||% "scpubr",
-    group_by=input$be_dot_group %||% "cluster",split_by=input$be_dot_split %||% "none")},bg="white",size=function() be_dot_size(s(),input$be_dot_group,input$be_dot_split))
+    group_by=input$be_dot_group %||% "cluster",split_by=input$be_dot_split %||% "none",flip=identical(input$be_dot_orient,"rows"))},bg="white",
+    size=function() be_dot_size(s(),input$be_dot_group,input$be_dot_split,identical(input$be_dot_orient,"rows")))
   be_dot_view_table<-reactive({d<-s()$berlin$dotplot;req(d);g<-input$be_dot_group %||% "cluster";sp<-input$be_dot_split %||% "none"
     if(identical(g,"cluster") && identical(sp,"none")) return(NULL)
     be_dot_rows_table(s(),d$genes %||% unique(d$table$gene),be_dot_rows(s(),g,sp))})
-  output$be_dot_csv<-downloadHandler(function() "BERLIN_dot_heatmap_table.csv",function(file) {req(s()$berlin$dotplot);v<-be_dot_view_table()
+  output$be_dot_csv<-downloadHandler(function() dl_name("dot_heatmap_table",ext="csv"),function(file) {req(s()$berlin$dotplot);v<-be_dot_view_table()
     write.csv(if(is.null(v)) s()$berlin$dotplot$table else {names(v)[names(v)=="cluster"]<-"row";v},file,row.names=FALSE)})
   output$be_dot_table<-renderDT({req(s()$berlin$dotplot);v<-be_dot_view_table();if(!is.null(v)) {names(v)[names(v)=="cluster"]<-"row";return(dt(v))}
     x<-s()$berlin$dotplot$table;ids<-unique(x$cluster)
@@ -468,11 +482,11 @@ server <- function(input,output,session) {
   observeEvent(input$be_gate_run,{req(input$be_gate_selected);manual("run_berlin_custom_scgate",list(id=input$be_gate_selected,pos_thr=input$be_gate_pos,neg_thr=input$be_gate_neg),"reference")})
   observeEvent(input$be_df_run,manual("score_berlin_doubletfinder",list(expected_rate=input$be_df_rate,pK=input$be_df_pk,pcs=input$be_df_pcs),"qc"))
   output$be_df_table<-renderDT({req(s()$berlin$df);dt(s()$berlin$df$table)})
-  output$be_meta_csv<-downloadHandler(function()"BERLIN_extended_metadata.csv",function(file){need(s(),"loaded");q<-be_export(s());write.csv(data.frame(cell=colnames(q),q[[]],check.names=FALSE),file,row.names=FALSE)})
-  output$be_full_rds<-downloadHandler(function()"BERLIN_extended_seurat.rds",function(file){need(s(),"loaded");saveRDS(be_export(s()),file)})
-  output$be_h5<-downloadHandler(function()"BERLIN_extended.h5Seurat",function(file){need(s(),"loaded");ref_require("SeuratDisk");tmp<-tempfile(fileext=".h5Seurat");on.exit(unlink(tmp));SeuratDisk::SaveH5Seurat(be_export(s()),filename=tmp,overwrite=TRUE,verbose=FALSE);if(!file.copy(tmp,file,overwrite=TRUE))stop("H5Seurat export copy failed.")})
+  output$be_meta_csv<-downloadHandler(function() dl_name("extended_metadata",ext="csv"),function(file){need(s(),"loaded");q<-be_export(s());write.csv(data.frame(cell=colnames(q),q[[]],check.names=FALSE),file,row.names=FALSE)})
+  output$be_full_rds<-downloadHandler(function() dl_name("extended_seurat",ext="rds"),function(file){need(s(),"loaded");saveRDS(be_export(s()),file)})
+  output$be_h5<-downloadHandler(function() dl_name("extended",ext="h5Seurat"),function(file){need(s(),"loaded");ref_require("SeuratDisk");tmp<-tempfile(fileext=".h5Seurat");on.exit(unlink(tmp));SeuratDisk::SaveH5Seurat(be_export(s()),filename=tmp,overwrite=TRUE,verbose=FALSE);if(!file.copy(tmp,file,overwrite=TRUE))stop("H5Seurat export copy failed.")})
   output$be_subset_choice<-renderUI({req(at_least(s(),"clustered"));selectInput("be_subset","Graph cluster",choices=ann_cluster_ids(s()))})
-  output$be_subset_rds<-downloadHandler(function()"BERLIN_cluster_subset.rds",function(file){req(input$be_subset);need(s(),"clustered");q<-be_export(s());cells<-colnames(q)[as.character(q$seurat_clusters)==input$be_subset];if(!length(cells))stop("Select a cluster.");saveRDS(subset(q,cells=cells),file)})
+  output$be_subset_rds<-downloadHandler(function() dl_name("cluster_subset",ext="rds"),function(file){req(input$be_subset);need(s(),"clustered");q<-be_export(s());cells<-colnames(q)[as.character(q$seurat_clusters)==input$be_subset];if(!length(cells))stop("Select a cluster.");saveRDS(subset(q,cells=cells),file)})
   observeEvent(input$pb_save_context,{
     req(!busy(),at_least(s(),"loaded"))
     tryCatch({c<-list(species=input$pb_species,tissue=input$pb_tissue,chemistry=input$pb_chemistry,modality=input$pb_modality,question=input$pb_question,expected_cell_types=input$pb_expected,
@@ -540,7 +554,7 @@ server <- function(input,output,session) {
         tags$tbody(lapply(seq_len(nrow(z)),function(i) tags$tr(tags$td(z$field[i]),tags$td(z$value[i]),tags$td(class="muted",z$evidence[i]))))),
       if(any(!c("species","specimen","enrichment") %in% names(d$fields))) tags$p(class="int-warn",paste("Not found in the text:",paste(c(species="species",specimen="specimen",enrichment="sorting/enrichment")[setdiff(c("species","specimen","enrichment"),names(d$fields))],collapse=", "),"\u2014 fill these in yourself.")))
   })
-  output$pb_upstream_template <- downloadHandler(function() "BERLIN_upstream_metrics_template.csv",function(file) {
+  output$pb_upstream_template <- downloadHandler(function() dl_name("upstream_metrics_template",ext="csv"),function(file) {
     write.csv(as.data.frame(setNames(lapply(c("capture",pb_upstream_fields,"reference","chemistry"),function(x) NA),c("capture",pb_upstream_fields,"reference","chemistry"))),file,row.names=FALSE,na="")
   })
   output$pb_upstream_status <- renderUI({z<-s()$playbook$upstream;if(is.null(z)) empty_note("No supplied sequencing metrics.") else div(class="info-strip",paste(nrow(z),"capture rows imported; reported values are user-supplied, not independently verified."))})
@@ -595,22 +609,22 @@ server <- function(input,output,session) {
   output$pb_candidate_picker <- renderUI({x<-s()$playbook$comparison;if(is.null(x)) return(NULL);selectInput("pb_candidate","Filter candidate for manual preview",choices=setdiff(x$ranking$candidate,"flag_only"))})
   output$pb_versions <- renderDT({dt(pb_versions_table(s()))})
   output$pb_version_picker <- renderUI({if(!length(s()$playbook$versions)) return(NULL);selectInput("pb_version","Approved mask version",choices=names(s()$playbook$versions))})
-  output$pb_export_masks <- downloadHandler(function() "BERLIN_QC_approved_version_masks_local.csv",function(file) {
+  output$pb_export_masks <- downloadHandler(function() dl_name("QC_approved_version_masks_local",ext="csv"),function(file) {
     st<-s();need(st,"loaded");cells<-colnames(st$raw)
     z<-data.frame(cell=cells)
     for(n in names(st$playbook$versions)) z[[n]]<-unname(st$playbook$versions[[n]]$applied$keep[cells])
     write.csv(z,file,row.names=FALSE)
   })
-  output$pb_original_rds <- downloadHandler(function() "BERLIN_original_RNA_object.rds",function(file) {need(s(),"loaded");saveRDS(s()$raw,file)})
-  output$pb_ledger_csv <- downloadHandler(function() "BERLIN_playbook_ledger.csv",function(file) write.csv(pb_ledger(s()),file,row.names=FALSE))
-  output$pb_ledger_json <- downloadHandler(function() "BERLIN_playbook_audit.json",function(file) {
+  output$pb_original_rds <- downloadHandler(function() dl_name("original_RNA_object",ext="rds"),function(file) {need(s(),"loaded");saveRDS(s()$raw,file)})
+  output$pb_ledger_csv <- downloadHandler(function() dl_name("playbook_ledger",ext="csv"),function(file) write.csv(pb_ledger(s()),file,row.names=FALSE))
+  output$pb_ledger_json <- downloadHandler(function() dl_name("playbook_audit",ext="json"),function(file) {
     p<-s()$playbook
     # local structured audit export; excludes stored per-cell masks and original donor/capture identifiers.
     obj<-list(kb_version=pb_kb$version,current=pb_is_current(s()),run=p$run,history=p$history,decisions=p$decisions,
       versions=pb_versions_table(s()),comparison=if(is.null(p$comparison)) NULL else list(ranking=p$comparison$ranking,target=p$comparison$target,caveat=p$comparison$caveat))
     writeLines(json(obj,TRUE),file,useBytes=TRUE)
   })
-  output$pb_kb_export <- downloadHandler(function() "BERLIN_qc_playbook.json",function(file) file.copy("knowledge/qc_playbook.json",file,overwrite=TRUE))
+  output$pb_kb_export <- downloadHandler(function() dl_name("qc_playbook",ext="json"),function(file) file.copy("knowledge/qc_playbook.json",file,overwrite=TRUE))
   observeEvent(input$qc_run,{
     req(!busy(),at_least(s(),"loaded"),!is.null(input$qc_capture))
     tryCatch({
@@ -719,12 +733,12 @@ server <- function(input,output,session) {
     if(!isTRUE(input$consent)) {showNotification("Enable aggregate data sharing in API settings before contacting the model.",type="warning",duration=8);return(FALSE)}
     if(!nzchar(cfg$key) && !identical(Sys.getenv("BERLIN_ALLOW_NO_KEY"),"true")) {showNotification("Configure the API on the server first.",type="warning");return(FALSE)}
     busy(TRUE); on.exit(busy(FALSE),add=TRUE)
-    session$sendCustomMessage("agent_live_reset",list(status=label)); live_log("model_step_start",step=audit_name)
-    ns <- tryCatch(withProgress(message=label,value=.15,f(s(),function(m) {incProgress(.1,detail=m);session$sendCustomMessage("agent_live_status",list(status=m))})),
+    live_send("agent_live_reset",list(status=label)); live_log("model_step_start",step=audit_name)
+    ns <- tryCatch(withProgress(message=label,value=.15,f(s(),function(m) {incProgress(.1,detail=m);live_send("agent_live_status",list(status=m))})),
       error=function(e) {live_log("model_step_error",step=audit_name,error=conditionMessage(e));showNotification(paste(label,"failed:",conditionMessage(e)),type="error",duration=12);NULL})
-    if(is.null(ns)) {session$sendCustomMessage("agent_live_status",list(status=paste(label,"failed"),done=TRUE));return(FALSE)}
+    if(is.null(ns)) {live_send("agent_live_status",list(status=paste(label,"failed"),done=TRUE));return(FALSE)}
     ns$revision<-ns$revision+1L; ns$narrative<-NULL; s(audit_event(ns,audit_name,list(model=cfg$model),"OK","agent"))
-    session$sendCustomMessage("agent_live_status",list(status=paste(label,"finished"),done=TRUE)); live_log("model_step_done",step=audit_name); TRUE
+    live_send("agent_live_status",list(status=paste(label,"finished"),done=TRUE)); live_log("model_step_done",step=audit_name); TRUE
   }
   agent_marker_step <- function(force=TRUE) {
     if(!at_least(s(),"clustered") || is.null(s()$markers)) {showNotification("Find cluster markers first.",type="warning");return(FALSE)}
@@ -811,7 +825,7 @@ server <- function(input,output,session) {
   observeEvent(input$cmp_comp_run,manual("run_composition",list(group_by=input$cmp_comp_group %||% "cluster",bars_by=input$cmp_comp_bars %||% "replicate"),"condition"))
   cmp_comp_fig <- reactive({req(s()$condition$composition);cmp_composition_plot(s(),input$cmp_comp_layout %||% "bars")})
   output$cmp_comp_plot <- fig_render("cmp_comp_plot",cmp_comp_fig(),bg="white",size=function() c(width=max(7,2+.7*length(unique(s()$condition$composition$table$bar))),height=5.5))
-  output$cmp_comp_csv <- downloadHandler(function() "BERLIN_composition.csv",function(file) {req(s()$condition$composition);write.csv(s()$condition$composition$table,file,row.names=FALSE)})
+  output$cmp_comp_csv <- downloadHandler(function() dl_name("composition",ext="csv"),function(file) {req(s()$condition$composition);write.csv(s()$condition$composition$table,file,row.names=FALSE)})
   output$cmp_comp_stats <- renderDT({z<-s()$condition$composition;req(z);if(is.null(z$stats)) return(dt(data.frame()));x<-z$stats;x$p_value<-signif(x$p_value,3);x$fdr<-signif(x$fdr,3);dt(x,12)})
   output$cmp_comp_caveat <- renderText({req(s()$condition$composition);s()$condition$composition$caveat})
   observe({k<-cmp_design_check(s()); if(!is.null(k)) updateRadioButtons(session,"cmp_de_method",selected=if(isTRUE(k$pseudobulk_possible)) "pseudobulk" else "wilcox")}) |> bindEvent(s()$condition$design$saved,ignoreNULL=TRUE)
@@ -827,7 +841,39 @@ server <- function(input,output,session) {
   output$cmp_de_volcano <- fig_render("cmp_de_volcano",{req(s()$condition$diffexp,input$cmp_de_pick);cmp_volcano(s(),input$cmp_de_pick)},bg="white",size=function() c(width=7,height=5.5))
   output$cmp_de_table <- renderDT({x<-s()$condition$diffexp;req(x,input$cmp_de_pick);t<-x$tables[[input$cmp_de_pick]];req(t)
     t$log2FC<-round(t$log2FC,3);t$p_value<-signif(t$p_value,3);t$fdr<-signif(t$fdr,3);t$logCPM<-round(t$logCPM,2);dt(t,10)})
-  output$cmp_de_xlsx <- downloadHandler(function() paste0("BERLIN_condition_DE_",format(Sys.Date(),"%Y%m%d"),".xlsx"),function(file) tryCatch(write_condition_xlsx(s(),file),
+  # 5 · Biological findings and lead genes
+  bf_rv <- reactiveVal(NULL)
+  observeEvent(input$cmp_bf_run,{tryCatch({req(s()$condition$design); f <- withProgress(message="Summarizing findings",bio_findings(s()))
+    if(is.null(f)) stop("Set the experimental design and find differential genes first."); bf_rv(f)},error=function(e) showNotification(conditionMessage(e),type="error"))})
+  observeEvent(s()$condition$diffexp,bf_rv(NULL),ignoreInit=TRUE)
+  bf_cur <- reactive({f <- bf_rv(); validate(shiny::need(!is.null(f),"Press 'Summarize findings' after finding differential genes (step 4).")); f})
+  output$cmp_bf_text <- renderUI({f <- bf_rv(); if(is.null(f)) return(NULL)
+    tags$div(tags$p(tags$b(f$text[1])),tags$details(tags$summary(paste0("Details for each theme, targeted gene, composition, communication and caveats (",length(f$text)-1," paragraphs)")),
+      tags$div(class="note",lapply(f$text[-1],tags$p))))})
+  output$cmp_bf_evidence <- fig_render("cmp_bf_evidence",bf_fig_evidence(s(),bf_cur()),bg="white",size=function() bf_fig_size(bf_cur()))
+  output$cmp_bf_theme_ui <- renderUI({f <- bf_rv(); req(f,nrow(f$themes)); tb <- f$themes[nzchar(f$themes$lead_all),,drop=FALSE]
+    ch <- stats::setNames(tb$key,paste0(tb$theme," (",tb$strength,")")); selectizeInput("cmp_bf_themes","Themes",ch,selected=tb$key[tb$strength!="mixed"],multiple=TRUE,width="100%")})
+  output$cmp_bf_group_ui <- renderUI({req(at_least(s(),"clustered")); ch <- cmp_group_choices(s())
+    selectInput("cmp_bf_group","Columns (groups)",ch,selected=s()$condition$diffexp$group_by %||% "cluster")})
+  bf_groups_all <- reactive({req(bf_rv()); d <- s()$condition$design; keep <- as.character(s()$object[[d$condition_field]][,1]) %in% c(d$test,d$reference)
+    bf_order_levels(unique(bf_group_labels(s(),input$cmp_bf_group)[keep]))})
+  output$cmp_bf_groups_ui <- renderUI({g <- tryCatch(bf_groups_all(),error=function(e) NULL); req(g)
+    selectizeInput("cmp_bf_groups","Show groups (empty = all)",g,multiple=TRUE,width="360px",options=list(placeholder="All groups"))})
+  bf_extra <- reactive({x <- trimws(unlist(strsplit(input$cmp_bf_extra %||% "","[,;[:space:]]+"))); x[nzchar(x)]})
+  output$cmp_bf_missing <- renderUI({x <- bf_extra(); if(!length(x)) return(NULL); miss <- x[!toupper(x) %in% toupper(rownames(s()$object[[expr_assay(s())]]))]
+    if(length(miss)) tags$span(class="muted",paste("Not in the data:",paste(miss,collapse=", ")))})
+  bf_args <- reactive(list(themes=input$cmp_bf_themes,per_theme=max(1,min(15,input$cmp_bf_per %||% 4)),extra=bf_extra(),
+    group_by=input$cmp_bf_group,groups=input$cmp_bf_groups,scale=input$cmp_bf_scale %||% "z"))
+  output$cmp_bf_genes <- fig_render("cmp_bf_genes",{f <- bf_cur(); a <- bf_args(); validate(shiny::need(length(a$themes) || length(a$extra),"Choose at least one theme or add genes."))
+    bf_fig_genes(s(),f,n=60,themes=a$themes,per_theme=a$per_theme,extra=a$extra,group_by=a$group_by,groups=a$groups,scale=a$scale)},bg="white",
+    size=function() {a <- bf_args(); bf_genes_size(s(),bf_cur(),60,a$themes,a$per_theme,a$extra,if(length(a$groups)) a$groups else tryCatch(bf_groups_all(),error=function(e) NULL))})
+  output$cmp_bf_table <- renderDT({f <- bf_cur(); dt(bf_table(f),15)})
+  output$cmp_bf_csv <- downloadHandler(function() dl_name("lead_gene_dot_plot_values",s()$condition$design$test,"vs",s()$condition$design$reference,ext="csv"),function(file) {
+    f <- bf_cur(); a <- bf_args(); sets <- bf_gene_sets(f,a$themes,a$per_theme,60); if(length(a$extra)) sets[["Your genes"]] <- a$extra
+    utils::write.csv(bf_gene_data(s(),sets,a$group_by,a$groups),file,row.names=FALSE)})
+  output$cmp_bf_table_csv <- downloadHandler(function() dl_name("biological_findings_themes",s()$condition$design$test,"vs",s()$condition$design$reference,ext="csv"),
+    function(file) utils::write.csv(bf_table(bf_cur()),file,row.names=FALSE))
+  output$cmp_de_xlsx <- downloadHandler(function() dl_name("condition_DE",s()$condition$design$test,"vs",s()$condition$design$reference,ext="xlsx"),function(file) tryCatch(write_condition_xlsx(s(),file),
     error=function(e) {live_log("excel_export_error",error=conditionMessage(e));showNotification(paste("Excel export failed:",conditionMessage(e)),type="error",duration=15);stop(e)}))
   output$norm_batch_ui <- renderUI({req(at_least(s(),"loaded"));f<-norm_correction_choices(s());cur<-isolate(input$norm_batch)
     sel<-if(!is.null(cur)&&cur %in% c("none",f)) cur else integration_default_batch(s())
@@ -848,6 +894,45 @@ server <- function(input,output,session) {
   gene_fig <- reactive({req(s()$feature);feature_plot(s(),input$feature_split %||% "none")})
   output$gene_note <- renderUI({n<-s()$feature$note;if(length(n)&&nzchar(n)) tags$p(class="muted",paste0("Gene symbols ",n,"."))})
   output$gene_plot_ui <- renderUI({req(s()$feature);fig_output("gene_plot",height=paste0(round(100*gene_dims()[["height"]]),"px"))})
+  # Pathway scores (UCell) and feature explorer
+  observe({req(at_least(s(),"clustered")); ok <- tryCatch(gsea_available(),error=function(e) FALSE)
+    if(ok) {L <- tryCatch(gsea_library(gsea_org(s())),error=function(e) NULL); if(!is.null(L)) updateSelectizeInput(session,"ucell_paths",choices=names(L$sets),selected=isolate(input$ucell_paths),server=TRUE)}})
+  observeEvent(input$ucell_hallmark,{L <- tryCatch(gsea_library(gsea_org(s())),error=function(e) NULL); req(L)
+    h <- grep("^HALLMARK\\.",names(L$sets),value=TRUE); updateSelectizeInput(session,"ucell_paths",choices=names(L$sets),selected=utils::head(h,60),server=TRUE)})
+  observeEvent(input$ucell_run,{if(!length(input$ucell_paths) && !nzchar(trimws(input$ucell_custom %||% ""))) {showNotification("Choose pathways or type a gene set.",type="warning"); return()}
+    withProgress(message="Scoring pathways with UCell",value=.3,
+      manual("score_pathways_ucell",list(pathways=if(length(input$ucell_paths)) paste(input$ucell_paths,collapse=",") else "none",
+        custom=if(nzchar(trimws(input$ucell_custom %||% ""))) gsub("\n",";",input$ucell_custom) else "none"),"expression"))})
+  output$ucell_status <- renderUI({z <- s()$ucell; if(is.null(z)) return(empty_note("No pathway scores yet."))
+    tags$p(class="muted",paste0(nrow(ucell_summary(s()))," pathway score column(s) in the metadata (",z$method,", ",expr_assay_label(z$assay),"; last run ",z$time,")",
+      if(length(z$too_small)) paste0(". Skipped (< 3 measured genes): ",paste(z$too_small,collapse=", ")) else "","."))})
+  output$ucell_table <- renderDT({t <- ucell_summary(s()); req(nrow(t)); dt(t)})
+  fx_meta_cols <- reactive({req(at_least(s(),"clustered")); fx_meta_choices(s())})
+  observe({src <- input$fx_source %||% "meta"; cur <- isolate(input$fx_feature)
+    if(identical(src,"gene")) {req(at_least(s(),"clustered")); g <- rownames(s()$object[[expr_assay(s())]])
+      updateSelectizeInput(session,"fx_feature",choices=g,selected=if(length(cur) && cur %in% g) cur else character(),server=TRUE)}
+    else {ch <- fx_meta_cols(); updateSelectizeInput(session,"fx_feature",choices=ch,selected=if(length(cur) && cur %in% ch) cur else (grep("^UCell_",ch,value=TRUE)[1] %||% ch[1]))}})
+  output$fx_group_ui <- renderUI({req(at_least(s(),"clustered")); selectInput("fx_group","Group by",c("None (all cells)"="none",cmp_group_choices(s())),selected=isolate(input$fx_group) %||% "cluster")})
+  output$fx_cond_ui <- renderUI({req(at_least(s(),"clustered")); ch <- fx_condition_choices(s())
+    selectInput("fx_cond","Compare conditions",c("None"="none",stats::setNames(ch,ch)),selected=isolate(input$fx_cond) %||% (s()$condition$design$condition_field %||% "none"))})
+  output$fx_rep_ui <- renderUI({req(at_least(s(),"clustered")); m <- s()$object[[]]; f <- names(m)[vapply(m,function(x) !is.numeric(x) && length(unique(x))<=200,TRUE)]
+    selectInput("fx_rep","Replicate (sample) column",c("Auto"="auto","None"="none",stats::setNames(f,f)),selected=isolate(input$fx_rep) %||% "auto")})
+  output$fx_groups_ui <- renderUI({req(at_least(s(),"clustered"),input$fx_group); g <- fx_order(fx_groups(s(),input$fx_group))
+    selectizeInput("fx_groups","Show groups (empty = all)",g,multiple=TRUE,width="420px",options=list(placeholder="All groups",plugins=list("remove_button")))})
+  fx_args <- eventReactive(input$fx_run,{req(at_least(s(),"clustered")); if(!nzchar(input$fx_feature %||% "")) {showNotification("Choose a feature.",type="warning"); req(FALSE)}
+    list(feature=input$fx_feature,source=input$fx_source,type=input$fx_type,group_by=input$fx_group %||% "cluster",cond=if(identical(input$fx_cond,"none")) NULL else input$fx_cond,
+      rep=input$fx_rep %||% "auto",groups=input$fx_groups,show_p=isTRUE(input$fx_show_p))})
+  fx_res <- reactive({a <- fx_args(); tryCatch(withProgress(message="Testing",fx_stats(s(),a$feature,a$source,a$group_by,a$cond,rep_field=a$rep,groups=a$groups)),
+    error=function(e) {showNotification(conditionMessage(e),type="error"); NULL})})
+  output$fx_plot <- fig_render("fx_plot",{a <- fx_args(); st <- fx_res(); validate(shiny::need(!is.null(st),"Could not compute this feature."))
+    fx_plot(s(),a$feature,a$source,a$type,a$group_by,a$cond,a$groups,a$show_p,st,a$rep)},bg="white",
+    size=function() {a <- fx_args(); fx_plot_size(s(),a$type,a$group_by,a$groups,!is.null(a$cond))})
+  output$fx_notes <- renderUI({st <- fx_res(); req(st); tags$div(class="note",lapply(st$notes,tags$p))})
+  fx_round <- function(d) {if(is.null(d)) return(data.frame()); n <- vapply(d,is.numeric,TRUE); d[n] <- lapply(d[n],signif,3); d}
+  output$fx_within <- renderDT({st <- fx_res(); req(st); dt(fx_round(st$within))})
+  output$fx_across <- renderDT({st <- fx_res(); req(st); dt(fx_round(if(!is.null(st$across)) st$across else if(!is.null(st$counts)) cbind(group=rownames(st$counts),st$counts) else NULL))})
+  output$fx_csv <- downloadHandler(function() dl_name("feature_statistics",fx_args()$feature,if(!is.null(fx_args()$cond)) fx_args()$cond,ext="csv"),function(file) {st <- fx_res(); req(st)
+    utils::write.csv(fx_stats_table(st),file,row.names=FALSE)})
   output$gene_table <- renderDT({z<-s()$feature;req(z$table);t<-z$table
     w<-reshape(t,idvar="cluster",timevar="gene",direction="wide",sep="_"); names(w)<-sub("^(mean|pct_detected)_(.*)$","\\2: \\1",names(w))
     w<-cbind(cluster=w$cluster,identity=vapply(w$cluster,function(k) if(k=="all") "" else cl_identity(s(),k),""),w[,-1,drop=FALSE])
@@ -948,14 +1033,14 @@ server <- function(input,output,session) {
   output$qc_pc_plot <- fig_render("qc_pc_plot",{validate(need_ui(!is.null(s()$qc_post),"Run post-cluster review."));qc_pc_plot(s())})
   output$qc_pc_table <- renderDT({validate(need_ui(!is.null(s()$qc_post),"Run post-cluster review."));dt(s()$qc_post$correlations)})
   output$qc_umap_plot <- fig_render("qc_umap_plot",{available("clustered");qc_ready();validate(need_ui(any(is.finite(s()$qc_diagnostics$cells[[input$qc_umap_metric]])),"Metric unavailable."));qc_umap_plot(s(),input$qc_umap_metric)})
-  output$download_qc <- downloadHandler(function() "BERLIN_QC_cell_metrics_local.csv",function(file) {
+  output$download_qc <- downloadHandler(function() dl_name("QC_cell_metrics_local",ext="csv"),function(file) {
     d<-qc_require(s());z<-cbind(d$cells,as.data.frame(d$flags))
     if(!is.null(s()$qc_preview)) z$preview_retained<-unname(s()$qc_preview$keep[z$cell])
     if(!is.null(s()$qc_applied)) z$approved_retained<-unname(s()$qc_applied$keep[z$cell])
     if(!is.null(s()$qc_doublets)) {i<-match(z$cell,s()$qc_doublets$calls$cell);z$doublet_score<-s()$qc_doublets$calls$score[i];z$doublet_class<-s()$qc_doublets$calls$class[i]}
     write.csv(z,file,row.names=FALSE)
   })
-  output$download_qc_report <- downloadHandler(function() paste0("BERLIN_QC_report_",Sys.Date(),".html"),function(file) write_qc_report_v2(s(),file))
+  output$download_qc_report <- downloadHandler(function() dl_name("QC_report",ext="html"),function(file) write_qc_report_v2(s(),file))
   output$pca_plot <- fig_render("pca_plot",{available("embedded");pca_plot(s())})
   output$umap <- fig_render("umap",{available("clustered");umap_plot(s())})
   dt <- function(x,n=8) {
@@ -966,8 +1051,10 @@ server <- function(input,output,session) {
     if(length(num)) d <- DT::formatSignif(d,num,digits=3)
     d
   }
+  observe({session$userData$dl_dataset <- s()$upload_name})   # used in download file names
   cellchat_server(input,output,session,s,manual,dt)
   gsea_server(input,output,session,s,manual,dt)
+  trajectory_server(input,output,session,s,manual,dt)
   fig_explain_server(input,output,session,s,cfg,reactive(isTRUE(input$consent)))
   output$clusters <- renderDT({available("clustered");dt(cluster_table(s()))})
   output$labels <- renderDT({available("clustered");dt(cluster_table(s()))})
@@ -1032,7 +1119,7 @@ server <- function(input,output,session) {
     kind <- if(!is.null(kind_override)) kind_override else if(qc_interpret) "qc_interpretation" else if(interpret) "interpretation" else "chat"
     rcfg <- cfg; if(!is.null(max_rounds)) rcfg$max_rounds <- min(cfg$max_rounds,max_rounds)
     live_seen <- length(s()$agent$steps); live_call <- NULL; live_n <- 0L
-    session$sendCustomMessage("agent_live_reset",list(status="Starting"))
+    live_send("agent_live_reset",list(status="Starting"))
     live_push <- function(tr) {
       new <- if(length(tr$steps)>live_seen) tr$steps[(live_seen+1):length(tr$steps)] else list()
       live_seen <<- length(tr$steps)
@@ -1040,7 +1127,7 @@ server <- function(input,output,session) {
         if(identical(st$kind,"tool_call")) {live_call <<- st; next}
         it <- tryCatch(agent_live_item(st,s(),live_call),error=function(e)
           if(identical(st$kind,"tool_result")) list(kind=if(identical(st$ok,"TRUE")) "done" else "failed",title=agent_live_label(st$tool)) else NULL)
-        if(!is.null(it)) {if(identical(st$kind,"tool_result")) live_n <<- live_n+1L; session$sendCustomMessage("agent_live_step",it)}
+        if(!is.null(it)) {if(identical(st$kind,"tool_result")) live_n <<- live_n+1L; live_send("agent_live_step",it)}
       }
     }
     tryCatch({
@@ -1052,7 +1139,7 @@ server <- function(input,output,session) {
             run(name,args,origin="agent")
           },
           on_update=function(m) {activity(m);incProgress(.045,detail=m)
-            session$sendCustomMessage("agent_live_status",list(status=sub("^Contacting model, round","Waiting for the model, round",m)))},
+            live_send("agent_live_status",list(status=sub("^Contacting model, round","Waiting for the model, round",m)))},
           trace=s()$agent, request_kind=kind,
           on_trace=function(tr) {ns<-s(); ns$agent<-tr; s(ns); live_push(tr)})
       })
@@ -1061,7 +1148,7 @@ server <- function(input,output,session) {
       if(paused) answer <- sub("^\\[PAUSED\\] ","",answer)
       ns<-s(); ns$agent$paused<-paused; s(ns)
       add_chat("assistant",answer)
-      session$sendCustomMessage("agent_live_status",list(status=paste0("Finished: ",live_n," step",if(live_n==1) "" else "s"),done=TRUE))
+      live_send("agent_live_status",list(status=paste0("Finished: ",live_n," step",if(live_n==1) "" else "s"),done=TRUE))
       pending<-Filter(function(p)p$status=="pending_context_review"&&!p$proposal_id %in% before_proposals,s()$cell_annotation$proposals)
       if(length(pending)) {
         add_chat("assistant",paste0(length(pending)," cell identit",if(length(pending)==1) "y is" else "ies are"," waiting for your review. Use the approval card above, or the Annotation tab for details; no label has been applied yet."))
@@ -1079,7 +1166,7 @@ server <- function(input,output,session) {
       }
     },error=function(e){
       live_log("agent_request_error",error=conditionMessage(e))
-      session$sendCustomMessage("agent_live_status",list(status="Stopped with an error",done=TRUE,failed=TRUE))
+      live_send("agent_live_status",list(status="Stopped with an error",done=TRUE,failed=TRUE))
       if(grepl("^Request blocked before sending",conditionMessage(e))) {
         add_chat("assistant",paste("Nothing was sent to the model.",conditionMessage(e),"Cell barcodes, count matrices, per-cell values and R objects are never sent to the model provider."))
         showNotification("Blocked: the request would have sent cell-level data to the model.",type="warning")
@@ -1102,7 +1189,7 @@ server <- function(input,output,session) {
     data_sharing=isTRUE(input$consent),survey_mode_selected=input$survey_mode %||% "",follow_tabs=isTRUE(input$live_follow),
     max_rounds=cfg$max_rounds,max_calls=cfg$max_calls,predownloaded_references=paste(tryCatch(ref_predownloaded(),error=function(e) character()),collapse=", "),
     scGate_models_cached=tryCatch(ref_gate_db_cached(),error=function(e) NA))
-  session_log_file <- function() downloadHandler(function() paste0("BERLIN_session_log_",format(Sys.time(),"%Y%m%d_%H%M"),".md"),
+  session_log_file <- function() downloadHandler(function() dl_name("session_log",ext="md"),
     function(file) writeLines(session_log_text(s(),chat(),log_ui()),file,useBytes=TRUE))
   output$session_log <- session_log_file(); output$session_log_history <- session_log_file()
   output$workflow_next <- renderUI({w <- workflow_next(s()); if(!nzchar(w$todo)) return(NULL)
@@ -1117,12 +1204,12 @@ server <- function(input,output,session) {
       add_chat("assistant",paste0("Aggregate data sharing is off, so the survey runs without model evaluation",if(mode=="each") " (step-by-step evaluation needs the model)" else "","."))
       mode <- "none"}
     busy(TRUE)
-    session$sendCustomMessage("agent_live_reset",list(status="Surveying locally (no model calls)"))
+    live_send("agent_live_reset",list(status="Surveying locally (no model calls)"))
     add_chat("user",if(autopilot) "Autopilot: run everything without stopping." else switch(mode,after="Survey all methods, then evaluate the results.",each="Survey all methods, evaluating each step.",none="Survey all methods (no model evaluation)."))
     step_eval <- if(mode=="each") function(st,phase,tab) {
       s(st); busy(FALSE); on.exit(busy(TRUE),add=TRUE)
       ans <- run_agent(survey_phase_prompt(st,phase,tab),allowed=survey_phase_tools(),max_rounds=cfg$step_eval_rounds %||% 5,kind_override=paste0("survey_step_",phase))
-      session$sendCustomMessage("agent_live_status",list(status=paste("Survey: continuing after",survey_phase_names[[phase]])))
+      live_send("agent_live_status",list(status=paste("Survey: continuing after",survey_phase_names[[phase]])))
       list(state=s(),stop=!is.null(ans)&&survey_verdict_stop(ans),note=sub("^\\s*\\[(STOP|CONTINUE)\\]\\s*","",ans %||% "No evaluation returned."))
     } else NULL
     st0 <- s(); st0$pending_norm_settings <- norm_form()
@@ -1139,14 +1226,14 @@ server <- function(input,output,session) {
         }
       }
       run_fn <- if(autopilot) function(st,run_step,on_step) run_autopilot(st,run_step=run_step,on_step=on_step,
-          on_decision=function(d) {session$sendCustomMessage("agent_live_step",list(kind=if(isTRUE(d$warn)) "failed" else "done",title=paste("Decided:",d$step),detail=d$text))})
+          on_decision=function(d) {live_send("agent_live_step",list(kind=if(isTRUE(d$warn)) "failed" else "done",title=paste("Decided:",d$step),detail=d$text))})
         else function(st,run_step,on_step) run_survey(st,mode=mode,after_phase=step_eval,run_step=run_step,on_step=on_step)
       run_fn(s(),run_step=function(st,n,a) {
-          session$sendCustomMessage("agent_live_status",list(status=paste("Survey:",agent_live_label(n))));incProgress(.05,detail=agent_live_label(n))
+          live_send("agent_live_status",list(status=paste("Survey:",agent_live_label(n))));incProgress(.05,detail=agent_live_label(n))
           z<-dispatch(st,n,a,"survey"); if(isTRUE(z$result$ok)) {s(z$state)
             if(isTRUE(input$live_follow)&&!is.null(agent_tab_for(n))) session$sendCustomMessage("agent_switch_tab",list(tab=agent_tab_for(n)))}
           z},
-        on_step=function(rec,st) session$sendCustomMessage("agent_live_step",list(kind=switch(rec$status,done="done",failed="failed","note"),
+        on_step=function(rec,st) live_send("agent_live_step",list(kind=switch(rec$status,done="done",failed="failed","note"),
           title=agent_live_label(rec$tool),detail=if(rec$status=="done") paste0(rec$seconds," s") else paste(rec$status,"\u00b7",rec$note),
           tab=if(rec$status=="done") agent_tab_for(rec$tool) else NULL,img=if(rec$status=="done") tryCatch(agent_live_thumb(s(),rec$tool),error=function(e) NULL) else NULL)))
     }),error=function(e) {live_log("survey_error",error=conditionMessage(e));notify_error(e);NULL})
@@ -1155,7 +1242,7 @@ server <- function(input,output,session) {
     if(is.null(ns)) return()
     ns <- audit_event(ns,"survey",list(steps=nrow(ns$survey$steps)),"OK","survey"); s(ns)
     v<-ns$survey; n_done<-sum(v$steps$status=="done")
-    session$sendCustomMessage("agent_live_status",list(status=paste0("Survey finished: ",n_done," methods in ",v$seconds," s"),done=TRUE))
+    live_send("agent_live_status",list(status=paste0("Survey finished: ",n_done," methods in ",v$seconds," s"),done=TRUE))
     if(autopilot) add_chat("assistant",autopilot_report(ns))
     else add_chat("assistant",paste0("Survey finished locally in ",v$seconds," s: ",n_done," methods ran, ",sum(v$steps$status=="skipped")," skipped, ",sum(v$steps$status=="failed")," failed (no model calls). ",v$stop_reason))
     if(mode=="after") {
@@ -1175,23 +1262,31 @@ server <- function(input,output,session) {
     tags$span(class="muted",paste0("AI summary written ",a$time,if(!identical(a$revision,s()$revision)) " (analysis changed since: write it again)" else ""))})
   observeEvent(input$rep_ai,{if(!at_least(s(),"loaded")) return(showNotification("Load data first.",type="warning"))
     model_step("Writing report summaries",function(st,progress) report_ai_summaries(st,config=cfg),"report_summaries")})
-  rep_dl <- function(name,ext,f) downloadHandler(function() paste0("BERLIN-LogiQC_",name,"_",format(Sys.Date(),"%Y%m%d"),".",ext),function(file) tryCatch(f(s(),file),
+  rep_dl <- function(name,ext,f) downloadHandler(function() dl_name(name,ext=ext),function(file) tryCatch(f(s(),file),
     error=function(e) {live_log("report_error",report=name,error=conditionMessage(e));showNotification(paste(name,"failed:",conditionMessage(e)),type="error",duration=15);stop(e)}))
+  output$rep_pptx <- rep_dl("slide_deck_report","pptx",function(st,f) withProgress(message="Building the slide deck (about 20 s)",value=.4,write_pptx_report(st,f)))
+  output$rep_flow_html <- rep_dl("analysis_flowchart","html",function(st,f) write_flowchart_report(st,f))
+  flow_when <- reactiveVal(NULL)
+  observeEvent(input$rep_flow_draw,{if(!at_least(s(),"loaded")) return(showNotification("Load data first.",type="warning")); flow_when(Sys.time())})
+  output$rep_flow_ui <- renderUI({req(flow_when()); st <- flow_steps(s()); sz <- flow_size(s(),st)
+    tagList(fig_output("rep_flow",height=paste0(round(96*sz[["height"]]*min(1,7.5/sz[["width"]])*1.32),"px")),
+      tags$p(class="legend",tags$b("Figure legend. "),flow_legend(s(),st,flow_when())))})
+  output$rep_flow <- fig_render("rep_flow",{req(flow_when()); flow_plot(s(),when=flow_when())},bg="white",size=function() flow_size(s()))
   output$rep_qc <- rep_dl("QC_report","html",write_qc_report_v2)
   output$rep_analysis <- rep_dl("analysis_report","html",write_analysis_report_v2)
   output$rep_methods_md <- rep_dl("Methods","md",function(st,f) write_methods_file(st,f,"md"))
   output$rep_methods_html <- rep_dl("Methods","html",function(st,f) write_methods_file(st,f,"html"))
-  output$rep_quarto <- rep_dl("Quarto_analysis","zip",function(st,f) {write_quarto_bundle(st,f); s(audit_event(s(),"export_quarto",list(steps=length(qx_chunks(st))),"OK","manual"))})
+  output$rep_quarto <- rep_dl("Quarto_executable_analysis","zip",function(st,f) {write_quarto_bundle(st,f); s(audit_event(s(),"export_quarto",list(steps=length(qx_chunks(st))),"OK","manual"))})
   output$rep_methods_preview <- renderUI({req(at_least(s(),"loaded")); m<-tryCatch(methods_text(s()),error=function(e) NULL); req(m); HTML(methods_html(m))})
-  output$report <- downloadHandler(function() paste0("BERLIN_report_",Sys.Date(),".html"),function(file){write_report(s(),file)})
-  output$download_rds <- downloadHandler(function() "BERLIN_analyzed.rds",function(file){need(s(),"loaded");saveRDS(s()$object,file)})
-  output$download_markers <- downloadHandler(function() "BERLIN_markers.csv",function(file){if(is.null(s()$markers)) stop("No markers");write.csv(s()$markers,file,row.names=FALSE)})
-  output$download_lr <- downloadHandler(function() "BERLIN_connectivity.csv",function(file){if(is.null(s()$connectivity)) stop("No links");write.csv(s()$connectivity$table,file,row.names=FALSE)})
+  output$report <- downloadHandler(function() dl_name("analysis_report_basic",ext="html"),function(file){write_report(s(),file)})
+  output$download_rds <- downloadHandler(function() dl_name("analyzed",ext="rds"),function(file){need(s(),"loaded");saveRDS(s()$object,file)})
+  output$download_markers <- downloadHandler(function() dl_name("markers",ext="csv"),function(file){if(is.null(s()$markers)) stop("No markers");write.csv(s()$markers,file,row.names=FALSE)})
+  output$download_lr <- downloadHandler(function() dl_name("connectivity",ext="csv"),function(file){if(is.null(s()$connectivity)) stop("No links");write.csv(s()$connectivity$table,file,row.names=FALSE)})
   annotation_bind(input,output,session,s,busy,manual,run_agent,notify_error,dt)
   agent_gate_bind(input,output,session,s,busy,manual,run_agent)
   reference_bind(input,output,session,s,busy,manual,run_agent,notify_error,dt)
   metadata_bind(input,output,session,s,busy,notify_error,dt)
-  output$download_de_xlsx <- downloadHandler(function() paste0("BERLIN_differential_genes_by_cluster_",format(Sys.Date(),"%Y%m%d"),".xlsx"),
+  output$download_de_xlsx <- downloadHandler(function() dl_name("cluster_marker_genes",ext="xlsx"),
     function(file) withProgress(message="Testing every gene in every cluster",value=.3,{
       st<-s(); if(!at_least(st,"clustered")) stop("Cluster the data first.")
       write_de_xlsx(st,file); s(audit_event(s(),"export_de_xlsx",list(clusters=length(unique(st$object$seurat_clusters))),"OK","manual"))}))
@@ -1205,15 +1300,15 @@ server <- function(input,output,session) {
       if(grepl("nested",z$note)) tags$p(class="int-warn",sub("^.*?check\\. ","",z$note)) else NULL)})
   output$int_umaps <- fig_render("int_umaps",{req(s()$integration); integration_umaps(s(),input$int_color)})
   output$int_cluster_tab <- renderDT({req(s()$integration); dt(s()$integration$comparison$cluster_crosstab,10)})
-  output$download_int_xlsx <- downloadHandler(function() paste0("BERLIN_integration_check_",format(Sys.Date(),"%Y%m%d"),".xlsx"),
+  output$download_int_xlsx <- downloadHandler(function() dl_name("integration_check",ext="xlsx"),
     function(file) write_integration_xlsx(s(),file))
   output$agent_trace <- renderDT({dt(trace_steps_table(s()$agent,400),15)})
-  output$download_trace_csv <- downloadHandler(function() "BERLIN_agent_trace.csv",function(file) write.csv(trace_steps_table(s()$agent),file,row.names=FALSE))
-  output$download_trace_json <- downloadHandler(function() "BERLIN_agent_trace.json",function(file) {
+  output$download_trace_csv <- downloadHandler(function() dl_name("agent_trace",ext="csv"),function(file) write.csv(trace_steps_table(s()$agent),file,row.names=FALSE))
+  output$download_trace_json <- downloadHandler(function() dl_name("agent_trace",ext="json"),function(file) {
     tr<-s()$agent
     # Encrypted reasoning blobs are opaque provider data; export readable steps and model-facing items without them.
     reqs<-lapply(tr$requests,function(r) {r$items<-lapply(r$items,function(i) {if(!is.null(i$encrypted_content)) i$encrypted_content<-"[encrypted reasoning omitted]";i});r})
     writeLines(json(list(exported=format(Sys.time(),tz="UTC",usetz=TRUE),steps=tr$steps,requests=reqs),TRUE),file)})
-  output$download_audit <- downloadHandler(function() "BERLIN_audit.csv",function(file){write.csv(audit_table(s()),file,row.names=FALSE)})
+  output$download_audit <- downloadHandler(function() dl_name("audit",ext="csv"),function(file){write.csv(audit_table(s()),file,row.names=FALSE)})
 }
 shinyApp(ui,server)

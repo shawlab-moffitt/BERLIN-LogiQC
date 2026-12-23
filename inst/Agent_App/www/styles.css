@@ -145,3 +145,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-sys
 .ctp-min .ctp-min-n{width:80px;height:28px;font-size:12px;padding:2px 6px}
 .ctp-grid{max-height:340px;overflow-y:auto;border:1px solid #e3e8ea;border-radius:6px;padding:6px 10px}
 .ctp-grid .control-label{display:none}
+
+/* Activity panel timestamps */
+.live-when{font-size:11px;color:#6b7b82;margin:-2px 0 6px}
+.live-time{font-size:10.5px;color:#7b8b90;font-variant-numeric:tabular-nums;margin:0 0 1px}

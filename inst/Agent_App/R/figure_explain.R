@@ -15,8 +15,11 @@ fig_sample_aliases <- function(s) {
   cols <- intersect(unique(c("orig.ident","sample","Sample","capture","donor","SamplePool","library",if(!is.null(rf) && !identical(rf,"none")) rf)),names(m))
   v <- unique(unlist(lapply(cols,function(k) as.character(unique(m[[k]])))))
   d <- s$condition$design; keep <- unique(c(d$test,d$reference))
-  v <- setdiff(v[!is.na(v) & nchar(v)>=2],keep); if(!length(v)) return(character())
-  stats::setNames(paste0("sample_",seq_along(v)),v)
+  v <- setdiff(v[!is.na(v) & nchar(v)>=2],keep)
+  al <- if(length(v)) stats::setNames(paste0("sample_",seq_along(v)),v) else character()
+  # The uploaded file name can identify a study: replace it (and its stem) too.
+  fn <- s$upload_name; if(!is.null(fn) && nchar(fn)>=3) al <- c(al,stats::setNames(c("dataset_file","dataset_file"),c(fn,tools::file_path_sans_ext(fn))))
+  al[!duplicated(names(al))]
 }
 fig_alias <- function(x,al) {
   if(!length(al)) return(x)
@@ -81,6 +84,9 @@ fig_context <- function(s,id) {
   an <- tryCatch({
     if(startsWith(id,"cc_") && !is.null(s$cellchat)) list(cellchat=cc_summary(s,10))
     else if(startsWith(id,"gsea_") && !is.null(s$gsea$results)) list(gsea=gsea_agent_summary(s,10))
+    else if(startsWith(id,"traj_")) list(trajectory=traj_summary(s))
+    else if(startsWith(id,"cmp_bf_")) list(biological_findings=bf_agent_summary(s))
+    else if(identical(id,"rep_flow")) list(workflow=lapply(flow_steps(s),function(z) z[c("title","program","params","inputs","who","time")]))
     else if(grepl("^(be_dot|expr_|harm_|ann_)",id) && !is.null(s$cell_annotation$harmonized)) list(harmonized_annotation=utils::head(tryCatch(harm_summary(s),error=function(e) NULL),40))
     else NULL},error=function(e) NULL)
   c(cl,an)
@@ -193,7 +199,7 @@ fig_explain_server <- function(input,output,session,s,cfg,consent) {
         fig_write(get(id,envir=session$userData$figs),f,"png",w/96,h/96,192)
         list(src=f,width=w,height=h,contentType="image/png",alt=id)},deleteFile=TRUE)
       output[[paste0("figpop_docx_",k)]] <- downloadHandler(
-        filename=function() paste0("BERLIN_figure_",substr(gsub("[^A-Za-z0-9]+","_",ttl),1,40),"_",format(Sys.Date(),"%Y%m%d"),".docx"),
+        filename=function() dl_name("figure_discussion",substr(dl_safe(ttl),1,40),ext="docx"),
         content=function(file) {z <- isolate(st[[k]]); sz <- isolate(sizes[[k]]) %||% c(760,460)
           tryCatch(fig_docx(file,ttl,get(id,envir=session$userData$figs),sz,z$raw,
             meta=list(model=if(isTRUE(isolate(consent()))) cfg$model else NULL,dataset=isolate(s()$upload_name),sharing=isTRUE(isolate(consent())))),

@@ -55,9 +55,9 @@ gsea_server <- function(input,output,session,s,manual,dt) {
     manual("run_gsea_de",list(group_by=input$gsea_group %||% "auto",condition_field=input$gsea_cond %||% "auto",test=input$gsea_test %||% "auto",
       reference=input$gsea_ref %||% "auto",sample_field=input$gsea_sample %||% "auto",min_cells=input$gsea_min_cells %||% 3),"gsea")})
   output$gsea_de_summary <- renderDT({validate(shiny::need(!is.null(s()$gsea$de),"Run DE first.")); dt(s()$gsea$de$summary,10)})
-  output$gsea_de_xlsx <- downloadHandler(function() paste0("BERLIN_DE_per_cell_type_",s()$gsea$de$test,"_vs_",s()$gsea$de$reference,".xlsx"),
+  output$gsea_de_xlsx <- downloadHandler(function() dl_name("GSEA_input_DE_per_cell_type",s()$gsea$de$test,"vs",s()$gsea$de$reference,ext="xlsx"),
     function(file) {req(s()$gsea$de); tryCatch(gsea_write_de_xlsx(s(),file),error=function(e) {showNotification(paste("Excel export failed:",conditionMessage(e)),type="error"); stop(e)})})
-  output$gsea_de_csv <- downloadHandler(function() paste0("BERLIN_DE_per_cell_type_",s()$gsea$de$test,"_vs_",s()$gsea$de$reference,".csv"),
+  output$gsea_de_csv <- downloadHandler(function() dl_name("GSEA_input_DE_per_cell_type",s()$gsea$de$test,"vs",s()$gsea$de$reference,ext="csv"),
     function(file) {req(s()$gsea$de); write.csv(do.call(rbind,s()$gsea$de$tables),file,row.names=FALSE)})
 
   # Gene-set library: collections table and a server-side pathway search.
@@ -96,7 +96,7 @@ gsea_server <- function(input,output,session,s,manual,dt) {
   output$gsea_table <- renderDT({x <- tab(); x$leading_edge <- substr(x$leading_edge,1,120)
     d <- DT::datatable(x,rownames=FALSE,selection=list(mode="single",selected=1),filter="top",options=list(pageLength=10,scrollX=TRUE,autoWidth=FALSE))
     DT::formatSignif(d,c("ES","NES","pval","FDR"),3)})
-  output$gsea_csv <- downloadHandler(function() "BERLIN_GSEA_results.csv",function(file) write.csv(tab(),file,row.names=FALSE))
+  output$gsea_csv <- downloadHandler(function() dl_name("GSEA_results",ext="csv"),function(file) write.csv(tab(),file,row.names=FALSE))
   pick <- reactive({x <- tab(); i <- input$gsea_table_rows_selected; if(!length(i)) i <- 1; x[i[1],,drop=FALSE]})
   output$gsea_pick_note <- renderUI({p <- pick(); tags$p(class="muted",paste0(p$pathway," in ",p$cell_type))})
   output$gsea_enrich <- fig_render("gsea_enrich",{p <- pick(); gsea_fig_enrich(s(),p$cell_type,p$pathway)},size=function() c(width=8,height=6.5))

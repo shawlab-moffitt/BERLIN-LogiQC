@@ -105,7 +105,7 @@ cellchat_server <- function(input,output,session,s,manual,dt) {
     size=function() cc_lr_dot_size(s(),which(),kf_n(),input$cc_kf_pw,kf_split()))
   kf_table <- reactive({need_cc(); cc_lr_expr_table(s(),which(),kf_n(),input$cc_kf_pw)})
   output$cc_kf_table <- renderDT(dt(kf_table(),10))
-  output$cc_kf_csv <- downloadHandler(function() paste0("BERLIN_cellchat_LR_expression_",which(),".csv"),function(file) write.csv(kf_table(),file,row.names=FALSE))
+  output$cc_kf_csv <- downloadHandler(function() dl_name("CellChat_LR_expression",if(which()=="all") "all_cells" else which(),ext="csv"),function(file) write.csv(kf_table(),file,row.names=FALSE))
   output$cc_circle <- fig_render("cc_circle",{need_cc(); cc_fig_circle(s(),which())},size=function() cc_fig_size(s(),"circle"))
   output$cc_heatmap <- fig_render("cc_heatmap",{need_cc(); cc_fig_heatmap(s(),which())},size=function() cc_fig_size(s(),"heatmap"))
   output$cc_pairs <- renderDT({need_cc(); dt(cc_pair_table(cc_obj(s(),which())))})
@@ -122,7 +122,7 @@ cellchat_server <- function(input,output,session,s,manual,dt) {
     if(length(input$cc_src)) d <- d[d$source %in% input$cc_src,,drop=FALSE]; if(length(input$cc_tgt)) d <- d[d$target %in% input$cc_tgt,,drop=FALSE]
     if(length(input$cc_pw)) d <- d[d$pathway %in% input$cc_pw,,drop=FALSE]; d})
   output$cc_lr <- renderDT(dt(lr_view(),10))
-  output$cc_lr_csv <- downloadHandler(function() paste0("BERLIN_cellchat_links_",which(),".csv"),function(file) write.csv(cc_lr_table(cc_obj(s(),which())),file,row.names=FALSE))
+  output$cc_lr_csv <- downloadHandler(function() dl_name("CellChat_significant_links",if(which()=="all") "all_cells" else which(),ext="csv"),function(file) write.csv(cc_lr_table(cc_obj(s(),which())),file,row.names=FALSE))
 
   output$cc_pathway_ui <- renderUI({req(has()); p <- cc_pathway_table(cc_obj(s(),which()))$pathway; cur <- isolate(input$cc_pathway)
     selectInput("cc_pathway","Pathway (by total strength)",p,selected=if(!is.null(cur)&&cur %in% p) cur else p[1])})

@@ -9,19 +9,25 @@ function berlinGoTab(tab){
   function feed(){ return document.getElementById('agent-live'); }
   function el(tag,cls,text){ var e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
   var icons={thinking:'\u{1F4AD}',note:'\u{1F4AC}',done:'\u2713',failed:'\u2715',waiting:'\u2026'};
+  // Timestamps: server time when sent, else this browser's clock (YYYY-MM-DD HH:MM).
+  function stamp(m){ if(m && m.time) return m.time; var d=new Date(), p=function(n){ return (n<10?'0':'')+n; };
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
   Shiny.addCustomMessageHandler('agent_live_reset',function(m){
     var f=feed(); if(!f) return; f.innerHTML=''; f.style.display='block';
     var h=el('div','live-head'); h.appendChild(el('span','live-title','What the agent is doing'));
     h.appendChild(el('span','live-status working',m.status||'Starting')); f.appendChild(h);
+    var t=el('div','live-when','Started '+stamp(m)); if(m.time_full) t.title=m.time_full; f.appendChild(t);
     f.appendChild(el('div','live-list'));
   });
   Shiny.addCustomMessageHandler('agent_live_status',function(m){
     var f=feed(); if(!f) return; var s=f.querySelector('.live-status'); if(!s) return;
     s.textContent=m.status; s.className='live-status '+(m.done?(m.failed?'failed':'finished'):'working');
+    if(m.done){ var t=f.querySelector('.live-when'); if(t && t.textContent.indexOf('Finished')<0) t.textContent+='  \u00b7  Finished '+stamp(m); }
   });
   Shiny.addCustomMessageHandler('agent_live_step',function(m){
     var f=feed(); if(!f) return; var list=f.querySelector('.live-list'); if(!list) return;
     var it=el('div','live-item '+m.kind);
+    var ts=el('div','live-time',stamp(m)); if(m.time_full) ts.title=m.time_full; it.appendChild(ts);
     var row=el('div','live-row'); row.appendChild(el('span','live-icon',icons[m.kind]||'•'));
     row.appendChild(el('span','live-text',m.title)); it.appendChild(row);
     if(m.detail) it.appendChild(el('div','live-detail',m.detail));

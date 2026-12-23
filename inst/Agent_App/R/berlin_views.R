@@ -74,7 +74,7 @@ be_dot_rows_table <- function(s,genes,rows) {
     data.frame(cluster=k,n_cells=length(j),gene=genes,mean_log=as.numeric(Matrix::rowMeans(x[genes,j,drop=FALSE])),
       detected_pct=100*as.numeric(Matrix::rowMeans(c[genes,j,drop=FALSE]>0)),stringsAsFactors=FALSE)}))
 }
-be_dot_fig_scpubr <- function(s,color="scaled",labels=TRUE,group_by="cluster",split_by="none") {
+be_dot_fig_scpubr <- function(s,color="scaled",labels=TRUE,group_by="cluster",split_by="none",flip=FALSE) {
   d<-s$berlin$dotplot;a<-d$assay %||% "RNA";q<-s$object;Seurat::DefaultAssay(q)<-a
   rows<-be_dot_rows(s,group_by,split_by,labels); q<-q[,!is.na(rows)]; rows<-droplevels(rows[!is.na(rows)])
   q@meta.data$berlin_cluster<-factor(as.character(rows),levels=rev(levels(rows)))
@@ -83,7 +83,7 @@ be_dot_fig_scpubr <- function(s,color="scaled",labels=TRUE,group_by="cluster",sp
   feat<-if(!is.null(go)) {g<-unname(go[genes]);split(genes,factor(g,levels=unique(g)))} else genes
   old<-options(SCpubr.verbose=FALSE);on.exit(options(old))
   p<-SCpubr::do_DotPlot(sample=q,features=feat,assay=a,group.by="berlin_cluster",zscore.data=identical(color,"scaled"),
-    dot.scale=7,font.size=11,axis.text.x.angle=90,legend.position="right",plot.title=d$source %||% NULL,
+    dot.scale=7,font.size=11,axis.text.x.angle=90,legend.position="right",plot.title=d$source %||% NULL,flip=isTRUE(flip),
     plot.subtitle=expr_assay_label(a))
   # Wrap group headings so short groups (1-2 genes) don't cut them off.
   if(is.list(feat)&&!is.null(p$facet$params$labeller)) {p$facet$params$labeller<-ggplot2::label_wrap_gen(width=12)
@@ -92,10 +92,11 @@ be_dot_fig_scpubr <- function(s,color="scaled",labels=TRUE,group_by="cluster",sp
 }
 # Gene -> group heading (marker of cluster k, or lineage set), or NULL for a plain gene list.
 be_dot_groups <- function(d) if(!is.null(d$group_of)) d$group_of else if(!is.null(d$marker_of)) setNames(paste("Cluster",d$marker_of),names(d$marker_of)) else NULL
-be_dot_fig <- function(s,color=c("scaled","mean"),labels=TRUE,style=c("scpubr","basic"),group_by="cluster",split_by="none") {
+# flip = TRUE puts genes on the rows and clusters on the columns, so long gene lists fit.
+be_dot_fig <- function(s,color=c("scaled","mean"),labels=TRUE,style=c("scpubr","basic"),group_by="cluster",split_by="none",flip=FALSE) {
   color<-match.arg(color);style<-match.arg(style); group_by<-group_by %||% "cluster"; split_by<-split_by %||% "none"
   d<-s$berlin$dotplot;genes<-if(!is.null(d$genes)) d$genes else unique(d$table$gene); note<-NULL
-  if(style=="scpubr"&&be_scpubr_ok()) {p<-tryCatch(be_dot_fig_scpubr(s,color,labels,group_by,split_by),error=function(e) {if(exists("live_log",mode="function")) live_log("scpubr_failed",error=conditionMessage(e));NULL})
+  if(style=="scpubr"&&be_scpubr_ok()) {p<-tryCatch(be_dot_fig_scpubr(s,color,labels,group_by,split_by,flip),error=function(e) {if(exists("live_log",mode="function")) live_log("scpubr_failed",error=conditionMessage(e));NULL})
     # SCpubr drops genes detected in very few cells; a missing column would read as "not measured", so draw the basic plot instead.
     dropped <- if(!is.null(p) && "Gene" %in% names(p$data)) setdiff(genes,as.character(unique(p$data$Gene))) else character()
     if(!is.null(p) && !length(dropped)) return(p)
@@ -106,26 +107,33 @@ be_dot_fig <- function(s,color=c("scaled","mean"),labels=TRUE,style=c("scpubr","
   if(color=="scaled") {z$value<-ave(z$mean_log,z$gene,FUN=function(v) {sd<-stats::sd(v);if(!is.finite(sd)||sd==0) v*0 else (v-mean(v))/sd});z$value<-pmax(pmin(z$value,2.5),-2.5)}
   else z$value<-z$mean_log
   lab<-if(labels && !custom) vapply(cl,function(k) be_cluster_label(s,k),"") else cl
-  z$gene<-factor(z$gene,levels=genes);z$cluster<-factor(z$cluster,levels=rev(cl),labels=rev(lab))
-  p<-ggplot2::ggplot(z,ggplot2::aes(x=gene,y=cluster,size=detected_pct,color=value))+
+  if(flip) {z$gene<-factor(z$gene,levels=rev(genes));z$cluster<-factor(z$cluster,levels=cl,labels=lab)}
+  else {z$gene<-factor(z$gene,levels=genes);z$cluster<-factor(z$cluster,levels=rev(cl),labels=rev(lab))}
+  p<-ggplot2::ggplot(z,if(flip) ggplot2::aes(x=cluster,y=gene,size=detected_pct,color=value) else ggplot2::aes(x=gene,y=cluster,size=detected_pct,color=value))+
     ggplot2::geom_point()+ggplot2::scale_size_area(max_size=7,limits=c(0,100),breaks=c(25,50,75,100))+
     (if(color=="scaled") ggplot2::scale_color_gradient2(low="#3B6FB6",mid="#F2F2F2",high="#C0392B",midpoint=0,limits=c(-2.5,2.5))
      else ggplot2::scale_color_viridis_c())+
-    ggplot2::theme_minimal(base_size=11)+ggplot2::theme(axis.text.x=ggplot2::element_text(angle=60,hjust=1,vjust=1,face="italic"),
+    ggplot2::theme_minimal(base_size=11)+(if(flip) ggplot2::theme(axis.text.x=ggplot2::element_text(angle=60,hjust=1,vjust=1),axis.text.y=ggplot2::element_text(face="italic"))
+      else ggplot2::theme(axis.text.x=ggplot2::element_text(angle=60,hjust=1,vjust=1,face="italic")))+ggplot2::theme(
       panel.grid.major=ggplot2::element_line(color="#EEEEEE"))+
     ggplot2::labs(x=NULL,y=NULL,size="% detected",color=if(color=="scaled") "Expression\n(z-score)" else "Mean log\nexpression",
       title=d$source %||% NULL,subtitle=paste(c(expr_assay_label(d$assay %||% "RNA"),note),collapse="  \u00b7  "))
   go<-be_dot_groups(d)
   if(!is.null(go)) {
     z$block<-factor(unname(go[as.character(z$gene)]),levels=unique(unname(go[genes])))
-    p<-ggplot2::`%+%`(p,z)+ggplot2::facet_grid(.~block,scales="free_x",space="free_x",labeller=ggplot2::label_wrap_gen(width=7))+
-      ggplot2::theme(strip.text=ggplot2::element_text(size=8.5,lineheight=.85),panel.spacing.x=grid::unit(4,"pt"),strip.clip="off",
+    p<-ggplot2::`%+%`(p,z)+(if(flip) ggplot2::facet_grid(block~.,scales="free_y",space="free_y",labeller=ggplot2::label_wrap_gen(width=14))
+      else ggplot2::facet_grid(.~block,scales="free_x",space="free_x",labeller=ggplot2::label_wrap_gen(width=7)))+
+      ggplot2::theme(strip.text=ggplot2::element_text(size=8.5,lineheight=.85),strip.text.y=ggplot2::element_text(angle=0,hjust=0),panel.spacing=grid::unit(4,"pt"),strip.clip="off",
         panel.border=ggplot2::element_rect(fill=NA,color="#DDDDDD",linewidth=.3))
   }
   p
 }
-be_dot_size <- function(s,group_by="cluster",split_by="none") {d<-s$berlin$dotplot;n_g<-length(d$genes %||% unique(d$table$gene))
+be_dot_size <- function(s,group_by="cluster",split_by="none",flip=FALSE) {d<-s$berlin$dotplot;n_g<-length(d$genes %||% unique(d$table$gene))
   n_c<-if(identical(group_by %||% "cluster","cluster") && identical(split_by %||% "none","none")) length(unique(d$table$cluster)) else
     length(levels(be_dot_rows(s,group_by %||% "cluster",split_by %||% "none")))
   w<-if(identical(group_by %||% "cluster","cluster") && identical(split_by %||% "none","none")) 0 else 1.5
+  if(isTRUE(flip)) {plain <- identical(group_by %||% "cluster","cluster") && identical(split_by %||% "none","none")
+    lab <- tryCatch(if(plain) vapply(unique(as.character(d$table$cluster)),function(k) be_cluster_label(s,k),"") else levels(be_dot_rows(s,group_by %||% "cluster",split_by %||% "none")),error=function(e) "")
+    # rotated column labels take height in proportion to their length
+    return(c(width=max(6,4.8+.42*n_c+w),height=max(4,2.2+.26*n_g+.075*min(80,max(nchar(lab),0)))))}
   c(width=max(7,4.5+.33*n_g+w),height=max(4,2.2+.42*n_c))}

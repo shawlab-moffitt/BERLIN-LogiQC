@@ -201,9 +201,9 @@ metadata_bind <- function(input,output,session,s,busy,notify_error,dt) {
       showNotification(paste0("Saved '",input$meta_subset_name,"' (",length(filtered_cells())," cells)."),type="message")},error=notify_error)})
   output$meta_subsets <- renderDT({g<-meta_subsets(s()); if(!length(g)) return(dt(data.frame()))
     dt(do.call(rbind,lapply(names(g),function(n) data.frame(subset=n,cells=sum(g[[n]]$cells %in% colnames(s()$object)),other_cells_labelled=g[[n]]$other,filter=g[[n]]$description,saved=g[[n]]$created))))})
-  output$meta_filtered_csv <- downloadHandler(function() paste0("BERLIN_metadata_filtered_",format(Sys.Date(),"%Y%m%d"),".csv"),function(file) {
+  output$meta_filtered_csv <- downloadHandler(function() dl_name("metadata_filtered_cells",ext="csv"),function(file) {
     v<-meta_view(); m<-meta_frame(s()); write.csv(data.frame(cell=filtered_cells(),m[filtered_cells(),,drop=FALSE],check.names=FALSE),file,row.names=FALSE)})
-  output$meta_filtered_rds <- downloadHandler(function() paste0("BERLIN_filtered_cells_",format(Sys.Date(),"%Y%m%d"),".rds"),function(file) {
+  output$meta_filtered_rds <- downloadHandler(function() dl_name("Seurat_filtered_cells",ext="rds"),function(file) {
     cells<-filtered_cells(); if(length(cells)<3) stop("Too few cells."); saveRDS(subset(be_export(s()),cells=cells),file)})
   # Summaries
   output$meta_sum_col_ui <- renderUI({req(at_least(s(),"loaded")); f<-meta_columns(s()); selectInput("meta_sum_col","Column",choices=f,selected=sel("meta_sum_col",f,f[1]))})
@@ -212,7 +212,7 @@ metadata_bind <- function(input,output,session,s,busy,notify_error,dt) {
   observeEvent(input$meta_sum_run,{req(input$meta_sum_col); tryCatch(meta_sum(meta_summary(s(),input$meta_sum_col,input$meta_sum_by %||% "none",scope())),error=notify_error)})
   output$meta_sum_plot <- fig_render("meta_sum_plot",{z<-meta_sum();req(z);meta_summary_plot(z)},bg="white")
   output$meta_sum_table <- renderDT({z<-meta_sum();req(z);dt(z$table,12)})
-  output$meta_sum_csv <- downloadHandler(function() "BERLIN_metadata_summary.csv",function(file) {z<-meta_sum();req(z);write.csv(z$table,file,row.names=FALSE)})
+  output$meta_sum_csv <- downloadHandler(function() dl_name("metadata_summary",ext="csv"),function(file) {z<-meta_sum();req(z);write.csv(z$table,file,row.names=FALSE)})
   # Enrichment
   output$meta_enr_groups_ui <- renderUI({req(at_least(s(),"loaded")); f<-meta_columns(s(),"categorical",60); d<-s()$condition$design
     selectInput("meta_enr_groups","Groups",choices=f,selected=sel("meta_enr_groups",f,if(!is.null(d) && d$condition_field %in% f) d$condition_field else f[1]))})
@@ -232,5 +232,5 @@ metadata_bind <- function(input,output,session,s,busy,notify_error,dt) {
   output$meta_enr_rep_note <- renderUI({z<-meta_enr();req(z); if(is.null(z$replicate_level)) tags$p(class="muted",if(z$type=="numeric") "Not available for numeric features." else "Choose a replicate column for this test.") else tags$p(class="muted",z$replicate_note)})
   output$meta_enr_rep_table <- renderDT({z<-meta_enr();req(z,z$replicate_level);x<-z$replicate_level;x$p_value<-signif(x$p_value,3);x$fdr<-signif(x$fdr,3);dt(x,10)})
   output$meta_enr_table <- renderDT({z<-meta_enr();req(z);x<-z$cell_level;x$p_value<-signif(x$p_value,3);x$fdr<-signif(x$fdr,3);dt(x,10)})
-  output$meta_enr_csv <- downloadHandler(function() "BERLIN_metadata_enrichment.csv",function(file) {z<-meta_enr();req(z);write.csv(z$cell_level,file,row.names=FALSE)})
+  output$meta_enr_csv <- downloadHandler(function() dl_name("metadata_enrichment",ext="csv"),function(file) {z<-meta_enr();req(z);write.csv(z$cell_level,file,row.names=FALSE)})
 }

@@ -209,10 +209,13 @@ report_ai_summaries <- function(s,config=agent_config(),send=getOption("berlin.s
     harmonized=tryCatch(harm_summary(s),error=function(e) NULL),condition=tryCatch(cmp_agent_summary(s),error=function(e) NULL),
     programs=tryCatch(prog_summary(s),error=function(e) NULL),
     gsea=if(!is.null(s$gsea$results)) tryCatch(gsea_summary_text(s),error=function(e) NULL) else NULL,
-    cell_communication=if(!is.null(s$cellchat)) tryCatch(cc_summary_text(s),error=function(e) NULL) else NULL)
+    cell_communication=if(!is.null(s$cellchat)) tryCatch(cc_summary_text(s),error=function(e) NULL) else NULL,
+    biological_findings=tryCatch(bf_agent_summary(s),error=function(e) NULL))
   sys <- paste("You write the summary paragraphs of a single-cell RNA-seq QC report and analysis report for a biology lab.",
     "Use only facts and numbers in the evidence; do not invent values, genes or statistics. Be specific and plain; give the main findings first, then",
-    "caveats (pseudoreplication, low-confidence labels, missing replicates). No headings or bullet points. JSON only.")
+    "caveats (pseudoreplication, low-confidence labels, missing replicates). When biological_findings is present, the analysis summary leads with the biological differences",
+    "between the test and reference condition (genotype or treatment): which themes change, in which direction, how strong the evidence is, and which cell types;",
+    "keep the technical description (clustering, annotation) brief. Report themes as hypotheses at the strength given, never stronger. No headings or bullet points. JSON only.")
   usr <- paste0("EVIDENCE\n",jsonlite::toJSON(ev,auto_unbox=TRUE,null="null",dataframe="rows",digits=4),
     "\n\nReturn {\"qc_summary\":[\"paragraph\",\"paragraph\"],\"analysis_summary\":[\"paragraph\",\"paragraph\",\"paragraph\"]} with 2-3 paragraphs each, at most 120 words per paragraph.")
   j <- llm_json(s,sys,usr,config,send,"report summaries")
@@ -272,7 +275,10 @@ write_qc_report_v2 <- function(s,path) {
 
 write_analysis_report_v2 <- function(s,path) {
   need(s,"clustered"); R <- rep_sections(); ai <- if(!is.null(s$reports$ai)) s$reports$ai$analysis else character()
-  R$sec("Summary",rep_summary_html(analysis_summary_paragraphs(s),ai,paste("an AI model",s$reports$ai$model %||% "")))
+  bf <- tryCatch(bio_findings(s),error=function(e) NULL)
+  R$sec("Summary",rep_summary_html(c(if(!is.null(bf)) bf$text[1],analysis_summary_paragraphs(s)),ai,paste("an AI model",s$reports$ai$model %||% "")))
+  if(!is.null(bf)) {b <- tryCatch(bf_report_html(s,R,bf),error=function(e) paste0("<p>Biological findings unavailable: ",esc(conditionMessage(e)),"</p>"))
+    if(!is.null(b)) R$sec(paste0("Biological findings: ",bf$test," vs ",bf$reference),b)}
   k <- length(unique(s$object$seurat_clusters)); h <- tryCatch(harm_current(s),error=function(e) NULL)
   ump <- function(g,title) Seurat::DimPlot(s$object,reduction="umap",group.by=g,label=g=="seurat_clusters",repel=TRUE,pt.size=.5)+ggplot2::labs(title=title)+plot_style()+ggplot2::theme(aspect.ratio=1)
   cond <- s$condition$design$condition_field

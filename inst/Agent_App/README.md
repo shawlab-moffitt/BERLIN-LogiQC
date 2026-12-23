@@ -543,6 +543,82 @@ register_tool(
 
 The schema generated from params is exposed automatically to both API adapters. The same dispatcher enforces validation, stage and auditing. A mutating tool must return the updated full state, not just a dataframe. A read-only tool returns a **bounded, aggregate-only** summary. Never evaluate user or model text. For a new analysis, add UI controls and visualizations if needed; the agent can already access the registered tool. Extend aggregate_context(), report.R and clear_downstream() to include and invalidate any new result slots. Restart and extend the tests.
 
+### Download file names and activity timestamps
+
+Every download is named `BERLIN_LogiQC_<content>_<dataset>_<YYYYMMDD_HHMM>.<ext>`, e.g. `BERLIN_LogiQC_CellChat_significant_links_all_cells_CD8_Ovarian_TILS_20261222_1405.csv` or `BERLIN_LogiQC_figure_GSEA_dot_CD8_Ovarian_TILS_20261222_1405.pdf`: content keywords (including the comparison, cell type or figure), the uploaded dataset's name, and the date and time, using only letters, digits and underscores (Greek letters are spelled out, e.g. γδ → gd; `+` → pos).
+
+*What the agent is doing* shows the date and time (YYYY-MM-DD HH:MM) on every entry, and when the request started and finished; hover a time for seconds and time zone.
+
+### Slide deck (PowerPoint)
+
+**6 · Slide deck (PowerPoint)** in the Report tab builds a 16:9 `.pptx` from the session (about 20 s):
+
+1. **Title** (dataset, species, specimen, comparison, date and time generated).
+2. **Introduction**: dataset size and captures, species / tissue / specimen / sort, design (test vs reference, replicates), question, analyses performed.
+   When a comparison design is set, a **Key biological findings** slide follows (see *Biological findings between conditions* below).
+3. **Analytical pipeline**: the steps as a compact diagram with programs and versions, then a slide of the **user inputs and decisions**.
+4. **Methods**: one slide per Methods section (same text and parameters as the Methods download, with PMIDs), then **References**.
+5. **Results**: the biological-theme evidence grid and the lead-gene dot plot first, then an overview (rule-based summary, or the AI summary if you wrote it first, labelled), then one slide per analysis that was run (QC, cell cycle, cell types on UMAP, marker evidence, functional programs, composition, DE volcano, GSEA, CellChat and its condition comparison), each with its figure and *Key points* computed from the results.
+6. **Suggested validation experiments** (one per strong or moderate theme), **Key findings** and caveats.
+7. **Appendix**: the full analysis flowchart and the software versions.
+
+Slides contain text and pictures that can be edited in PowerPoint. Needs the `officer` package (in `install.R`); the 16:9 layout comes from `knowledge/berlin_slides_16x9.pptx`.
+
+### Trajectory (slingshot)
+
+The **Trajectory** tab (between Annotation and Condition comparison) needs slingshot: `Rscript install_reference_optional.R trajectory` (or `BiocManager::install("slingshot")`).
+
+1. **Fit lineages.** Choose the groups slingshot uses as clusters (clusters, identities, any resolution, your groupings or a metadata column), the space to fit in, the start group and optional end groups, and optionally restrict to the groups of one cell type.
+   - *UMAP* draws the curves exactly. The PCA / integrated space uses more information; there the lineages are drawn through their groups' UMAP centroids.
+   - *Start = Auto* picks the group with the highest naive / stem-like (TCF1) program score when functional programs were scored, and says so; otherwise slingshot chooses the root.
+   - Pseudotime goes into the metadata as `slingshot_pt` (weighted average over lineages) and `slingshot_pt_Lineage1`, `slingshot_pt_Lineage2`, ..., so the feature explorer and the Metadata tab can use it too.
+   - The lineage table lists each lineage's path of groups, cells and pseudotime range. The UMAP is coloured by pseudotime (average or one lineage) or by group, with curves and arrows, and can be split by condition.
+2. **Genes and scores along pseudotime.** Up to 12 genes and/or metadata scores (UCell_, prog_, QC metrics) for one lineage: cells plus a GAM smooth (mgcv, k = 6) with its 95% band, one curve per condition when split; optional z-scaling. The association table gives each feature's deviance explained, GAM p-value (descriptive: cells are not independent) and peak pseudotime.
+3. **Pseudotime heatmap of scores.** Cells on a lineage are cut into bins of equal cell number; each tile is the mean score per bin (3-bin running mean), z-scored per row across all panels, so KO and WT panels share one scale. Rows are ordered by where they peak. Defaults to all UCell_ and prog_ scores; genes can be typed in. **Binned values CSV** saves the numbers.
+4. **Conditions along the lineages.** A density plot of each condition along a lineage, the % of each condition's cells on each lineage, and median pseudotime per replicate compared by t-test (primary, BH-adjusted); the cell-level Kolmogorov–Smirnov p is shown for reference only.
+
+All figures have Explain (the agent gets the lineage table and condition summary only) and Download figure. Agent tools: `run_trajectory`, `get_trajectory_summary`.
+
+### Pathway scores (UCell) and feature explorer (Expression plots tab)
+
+**Pathway scores (UCell).** Search the gene-set library (about 33,000 sets; *Select all Hallmark pathways* adds the 50 Hallmark sets) and/or type your own sets, one per line as `Name: Gene1, Gene2, ...`. **Score and add to metadata** scores every cell with UCell (rank-based, 0–1, robust to sequencing depth) and adds one metadata column per set, `UCell_<set name>`. Re-scoring a set replaces its column. Sets need at least 3 measured genes; up to 60 sets per run. Without UCell installed, Seurat module scores are used and the status line says so. Agent tool: `score_pathways_ucell`.
+
+**Explore a feature: metadata or gene.** Pick any metadata column (UCell scores, QC metrics, program scores, categorical labels) or any gene (expression values chosen under Markers: RNA log-normalized or SCT), then:
+
+- **Plot:** violin, box or UMAP. With *Compare conditions* set (default: the comparison design), violins/boxes are split per group with outlined dots for each replicate's mean, and the UMAP is split side by side.
+- **Group by:** clusters, identities, any resolution, your groupings or a metadata column; *Show groups* limits the plot and tests to some groups.
+- **Statistics (numeric features):**
+  - across groups: Kruskal–Wallis, then each group vs all other cells (Wilcoxon, BH);
+  - between conditions within each group: the primary test uses the replicates, because cells from one sample are not independent. It is a Welch t-test on per-replicate means (pseudobulk) or, with ≥ 3 replicates per condition, a linear mixed model with the replicate as a random effect (likelihood-ratio test, `nlme`), BH-adjusted across groups. The cell-level Wilcoxon p is shown for reference only. Without a replicate column only the cell-level test is available, and the notes say it overstates significance. With 2 replicates per condition, the notes warn that non-significant results are inconclusive.
+- **Statistics (categorical features):** % of cells per category, chi-square across groups, t-test on per-replicate proportions between conditions (Fisher's exact test without replicates).
+- **Downloads:** Explain and Download figure on the plot; **Statistics CSV** with both tables. Agent tool: `compare_feature` (aggregate statistics only).
+
+**Dot heatmap layout.** *Layout → Genes as rows (flipped)* puts genes on the rows and clusters (or cluster × condition) on the columns, so long gene lists fit; the figure height grows with the number of genes.
+
+### Biological findings between conditions (reports)
+
+When a comparison design is set (genotype or treatment, *Condition comparison* tab), the **analysis report** and the **slide deck** lead with the biology that differs between the test and reference condition. Every test-vs-reference result already computed in the session is gathered and grouped into themes: cytotoxic/effector molecules, NK-like/innate receptors, exhaustion, stem-like/memory (TCF1), tissue residency, interferon response, proliferation, TCR activation (NR4A/AP-1), NF-κB/TNF signalling, secreted mediators, MHC-II, metabolism and stress.
+
+Evidence per theme comes from up to three independent analyses:
+
+- **Differential expression** within each group (the condition DE run): significant theme genes, with log2FC, and genes changing the other way.
+- **GSEA** (if run): pathways matching the theme with FDR < 0.05, and in how many cell types.
+- **Functional-program scores**: mean score per replicate, overall and within each group; *all replicates separate* means every test replicate lies above (or below) every reference replicate.
+
+A theme is **strong** when two or more analyses agree in direction, **moderate** when one analysis shows it broadly (≥ 4 genes or ≥ 2 cell types) or when a source is split within itself, **suggestive** otherwise and **mixed** when analyses disagree. The report also checks the **targeted gene** named in the design or experimental model (e.g. *Bcl11b* in "Bcl11b KO"): detection and mean expression per condition and per replicate. It also lists the strongest DE genes that fall outside every theme, the composition shifts and the CellChat pathways gained or lost, a suggested validation experiment for each theme, and caveats (replicate number). All of this text is written by fixed rules from the numbers. The optional AI summary receives the same aggregate themes and is told to lead with them without overstating their strength.
+
+**In the app:** *Condition comparison → 5 · Biological findings and lead genes*. **Summarize findings** shows the headline (details per theme fold out), the theme evidence grid and the **lead-gene dot plot**: each theme's lead genes for reference and test side by side in every group (dot size = % of cells detecting the gene, colour = mean expression z-scored across panels, or plain mean log-expression). You can:
+
+- choose the **themes** to plot and the **genes per theme** (1–15);
+- **add your own genes** (comma-separated, shown as *Your genes*; genes not in the data are listed);
+- choose the **columns** (clusters, harmonized annotation, any grouping or metadata column) and **show only some groups**.
+
+Both figures have **Explain** (the agent gets the aggregate theme summary) and **Download figure**. **Lead-gene values CSV** saves the plotted % detected, mean, z-score and cell count per gene, group and condition; **Theme table CSV** saves the theme table.
+
+### Analysis flowchart (Report tab)
+
+**Draw analysis flowchart** shows a flowchart of every analysis step run in the session, in order: input data, QC, normalization, integration, clustering, markers, annotation, condition comparison, GSEA and CellChat (steps not run are left out). Each box gives the program and version and the key parameters. Its coloured header shows who ran the step (user, agent or Autopilot) and when it was last run, from the audit log. Orange boxes on the right hold the user's inputs and decisions: study context and sort, QC plan approval, batch and regression choices, the active resolution, annotation decisions, the comparison design, chosen pathways and cell types. The title gives the date and time it was generated, and a figure legend summarising the workflow and key outcomes appears below it. Like every figure, it has **Download figure** (PNG/PDF/SVG) and **Explain**; the file name is pseudonymised in what the agent receives. **5 · Analysis flowchart (HTML)** downloads a stand-alone page with the flowchart (SVG), the legend and a table of the steps.
+
 ### Explain a figure (pop-out window)
 
 Every figure has an **Explain** button next to **Download figure**. It opens a floating window over the app:

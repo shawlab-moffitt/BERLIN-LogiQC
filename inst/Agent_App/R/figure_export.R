@@ -7,6 +7,25 @@
 www_versioned <- function(f) {p <- file.path(Sys.getenv("BERLIN_APP_DIR",getwd()),"www",f)
   v <- tryCatch(substr(unname(tools::md5sum(p)),1,10),error=function(e) NA_character_); if(is.na(v)) f else paste0(f,"?v=",v)}
 
+# ---- Download file names: BERLIN_LogiQC_<content keywords>_<dataset>_<YYYYMMDD_HHMM>.<ext>, letters/digits/underscores only ----
+dl_safe <- function(x) {x <- paste(as.character(x),collapse="_")
+  x <- enc2utf8(x); g <- intToUtf8(c(0x3b1,0x3b2,0x3b3,0x3b4,0x3ba,0x3bb,0xb5,0x3bc),multiple=TRUE)
+  for(i in seq_along(g)) x <- gsub(g[i],c("a","b","g","d","k","l","u","u")[i],x,fixed=TRUE)
+  x <- gsub("+","pos",x,fixed=TRUE); x <- iconv(x,"UTF-8","ASCII//TRANSLIT",sub=""); x <- gsub("[^A-Za-z0-9]+","_",x); gsub("^_+|_+$","",x)}
+dl_dataset <- function() {dom <- shiny::getDefaultReactiveDomain(); ds <- if(!is.null(dom)) dom$userData$dl_dataset else NULL
+  if(is.null(ds) || !nzchar(ds)) return(NULL); substr(dl_safe(tools::file_path_sans_ext(basename(ds))),1,40)}
+dl_name <- function(...,ext,dataset=TRUE,when=Sys.time()) {
+  parts <- vapply(list(...),function(p) dl_safe(p),""); parts <- parts[nzchar(parts)]
+  core <- paste(c("BERLIN_LogiQC",parts,if(dataset) dl_dataset()),collapse="_"); core <- gsub("_+","_",substr(core,1,140))
+  paste0(core,"_",format(when,"%Y%m%d_%H%M"),".",gsub("[^A-Za-z0-9]","",ext))
+}
+# Readable keywords for a figure id (e.g. cc_circle -> CellChat_circle).
+fig_keywords <- function(id) {map <- c(rep_flow="analysis_flowchart",cc_="CellChat_",gsea_="GSEA_",harm_="harmonized_annotation_",ann_="annotation_",qc_="QC_",
+    traj_umap="trajectory_UMAP",traj_trend="pseudotime_trends",traj_heat="pseudotime_heatmap",traj_density="pseudotime_by_condition",fx_plot="feature_plot",cmp_bf_genes="lead_gene_dot_plot",cmp_bf_evidence="biological_themes_evidence",cmp_="condition_comparison_",be_dot="expression_dot_heatmap",expr_="expression_",cl_="clustering_",prog_="functional_programs_",tam_="macrophage_subtypes_",
+    int_="integration_",ref_="reference_mapping_",meta_="metadata_",pb_="QC_playbook_",umap="UMAP",network="ligand_receptor_screen",gene_plot="gene_UMAP")
+  for(k in names(map)) if(startsWith(id,k)) return(paste0(map[[k]],substring(id,nchar(k)+1)))
+  id}
+
 fig_formats <- c("PNG"="png","PDF (vector)"="pdf","SVG (vector, editable)"="svg","TIFF (LZW)"="tiff")
 
 # UI: the plot plus a small download button under it.
@@ -75,7 +94,7 @@ fig_export_server <- function(input,output,session) {
       footer=tagList(modalButton("Cancel"),downloadButton("fig_dl_go","Download",class="btn-primary"))))
   })
   output$fig_dl_go <- downloadHandler(
-    filename=function() paste0("BERLIN_",cur() %||% "figure","_",format(Sys.time(),"%Y%m%d_%H%M"),".",input$fig_dl_format %||% "png"),
+    filename=function() dl_name("figure",fig_keywords(cur() %||% "figure"),ext=input$fig_dl_format %||% "png"),
     content=function(file) {
       k <- c("in"=1,cm=1/2.54,mm=1/25.4)[[input$fig_dl_units %||% "in"]]
       w <- as.numeric(input$fig_dl_w)*k; h <- as.numeric(input$fig_dl_h)*k; dpi <- as.numeric(input$fig_dl_dpi %||% 300)

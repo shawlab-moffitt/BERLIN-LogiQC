@@ -189,9 +189,9 @@ reference_bind <- function(input,output,session,s,busy,manual,run_agent,notify_e
     run_agent(paste("Review reference mapping and marker evidence for",if(input$ref_cluster=="all")"the clusters (start with one unresolved cluster)"else paste("graph cluster",input$ref_cluster),
       ". List accessible references and run only a suitable, available, authorized method if evidence is absent and context confirmed. Compare SingleR pruned labels, scGate positivity, Seurat/Azimuth scores, tissue match, alternatives, QC and within-cluster disagreement. Do not force consensus. Rank markers if needed and stage one provisional identity or unassigned. Ask me whether the candidate would occur within the experimental design and wait for manual approval."))
   })
-  output$ref_summary_csv<-downloadHandler(function()"BERLIN_reference_comparison.csv",function(file)write.csv(ref_compare(s(),"all"),file,row.names=FALSE))
-  output$ref_predictions_csv<-downloadHandler(function()"BERLIN_reference_predictions_local.csv",function(file){r<-selected();req(r);write.csv(r$predictions,file,row.names=FALSE)})
-  output$ref_evidence_json<-downloadHandler(function()"BERLIN_reference_evidence.json",function(file){
+  output$ref_summary_csv<-downloadHandler(function() dl_name("reference_comparison",ext="csv"),function(file)write.csv(ref_compare(s(),"all"),file,row.names=FALSE))
+  output$ref_predictions_csv<-downloadHandler(function() dl_name("reference_predictions_local",ext="csv"),function(file){r<-selected();req(r);write.csv(r$predictions,file,row.names=FALSE)})
+  output$ref_evidence_json<-downloadHandler(function() dl_name("reference_evidence",ext="json"),function(file){
     r<-s()$reference
     out<-list(custom=lapply(r$custom,ref_meta),runs=lapply(r$runs,function(x)x[setdiff(names(x),"predictions")]),history=r$history,epoch=r$epoch)
     writeLines(json(out,TRUE),file)

@@ -133,7 +133,7 @@ annotation_bind <- function(input,output,session,s,busy,manual,run_agent,notify_
       if(length(h$withdrawn)) paste0(" \u00b7 earlier pending proposals withdrawn: ",paste(h$withdrawn,collapse=", ")) else "",
       if(!"functional_program" %in% names(s()$object[[]])) " · functional programs not scored, so no states" else ""))})
   output$ann_harm_table<-renderDT({h<-harm_current(s());req(h);dt(h[,intersect(c("cluster","n_cells","harmonized_label","confidence","identity","state","identity_basis","state_basis","flags","ai_reason"),names(h))],12)})
-  output$ann_harm_csv<-downloadHandler(function() "BERLIN_harmonized_annotation.csv",function(file) write.csv(harm_current(s()),file,row.names=FALSE))
+  output$ann_harm_csv<-downloadHandler(function() dl_name("harmonized_annotation",ext="csv"),function(file) write.csv(harm_current(s()),file,row.names=FALSE))
   observeEvent(input$harm_levels_run,{if(isTRUE(input$harm_levels_ai)) {f<-session$userData$levels_ai_step; if(is.function(f)) f()} else manual("harmonize_all_levels",list(levels="all",mode=input$harm_levels_mode %||% "full"),"harmonized")})
   output$harm_levels_note<-renderUI({L<-s()$cell_annotation$harmonized_levels;if(!length(L)) return(empty_note("Not run yet."))
     tags$p(class="muted",paste0("Annotated: ",paste(vapply(L,function(x) paste0(cl_fmt(x$resolution)," (",x$n_clusters," clusters, ",x$source,if(isTRUE(x$active)) ", active" else "",")"),""),collapse="; "),"."))})
@@ -141,7 +141,7 @@ annotation_bind <- function(input,output,session,s,busy,manual,run_agent,notify_
   output$harm_levels_plot<-fig_render("harm_levels_plot",{req(length(s()$cell_annotation$harmonized_levels));level_umap_grid(s())},bg="white",
     size=function() c(width=16,height=6*ceiling(length(s()$cell_annotation$harmonized_levels)/2)))
   output$harm_levels_table<-renderDT({x<-level_summary(s());req(x);dt(x,15)})
-  output$harm_levels_csv<-downloadHandler(function() "BERLIN_harmonized_labels_per_resolution.csv",function(file) write.csv(level_summary(s()),file,row.names=FALSE))
+  output$harm_levels_csv<-downloadHandler(function() dl_name("harmonized_labels_per_resolution",ext="csv"),function(file) write.csv(level_summary(s()),file,row.names=FALSE))
   observeEvent(input$harm_dot_run,manual("run_annotation_gene_evidence",list(n_per_program=input$harm_dot_n %||% 3,split=input$harm_dot_split %||% "none"),"harmonized"))
   output$harm_dot_split_ui<-renderUI({req(at_least(s(),"clustered"));f<-harm_split_choices(s());d<-s()$condition$design$condition_field
     selectInput("harm_dot_split","Also split by (genotype / treatment)",choices=c("No split"="none",f),selected={cur<-isolate(input$harm_dot_split); if(!is.null(cur) && cur %in% c("none",f)) cur else if(length(d) && d %in% f) d else "none"})})
@@ -153,7 +153,7 @@ annotation_bind <- function(input,output,session,s,busy,manual,run_agent,notify_
     fig_output("harm_dot_plot",height=paste0(round(96*harm_gene_dot_size(s())[["height"]]),"px"))})
   output$harm_dot_plot<-fig_render("harm_dot_plot",{req(s()$cell_annotation$harmonized$gene_evidence);harm_gene_dotplot(s())},bg="white",size=function() harm_gene_dot_size(s()))
   output$harm_dot_summary<-renderDT({z<-s()$cell_annotation$harmonized$gene_evidence;req(z);dt(z$summary,12)})
-  output$harm_dot_csv<-downloadHandler(function() "BERLIN_annotation_gene_evidence.csv",function(file) {z<-s()$cell_annotation$harmonized$gene_evidence; d<-z$table; d$group<-"all (pooled)"; d$n_cells<-NA
+  output$harm_dot_csv<-downloadHandler(function() dl_name("annotation_gene_evidence",ext="csv"),function(file) {z<-s()$cell_annotation$harmonized$gene_evidence; d<-z$table; d$group<-"all (pooled)"; d$n_cells<-NA
     if(!identical(z$split,"none")) {sp<-z$split_table; cols<-intersect(names(d),names(sp)); d<-rbind(d[,cols],sp[,cols])}
     write.csv(d,file,row.names=FALSE)})
   observeEvent(input$ann_run_sfg,manual("run_scflowgate",list(context="auto",restrict_to_sort="no",k=10),"annotation"))
@@ -243,6 +243,6 @@ annotation_bind <- function(input,output,session,s,busy,manual,run_agent,notify_
   output$ann_umap <- fig_render("ann_umap",{req(at_least(s(),"clustered"));umap_plot(s())})
   output$ann_state_umap <- fig_render("ann_state_umap",{req(at_least(s(),"clustered"),"annotation_state" %in% names(s()$object[[]]))
     Seurat::DimPlot(s()$object,reduction="umap",group.by="annotation_state",label=TRUE,repel=TRUE,pt.size=.65)+plot_style()})
-  output$ann_download<-downloadHandler(function()"BERLIN_annotation_ledger.csv",function(file)write.csv(ann_ledger(s()),file,row.names=FALSE))
-  output$ann_download_evidence<-downloadHandler(function()"BERLIN_annotation_evidence.json",function(file)writeLines(json(s()$cell_annotation,TRUE),file))
+  output$ann_download<-downloadHandler(function() dl_name("annotation_ledger",ext="csv"),function(file)write.csv(ann_ledger(s()),file,row.names=FALSE))
+  output$ann_download_evidence<-downloadHandler(function() dl_name("annotation_evidence",ext="json"),function(file)writeLines(json(s()$cell_annotation,TRUE),file))
 }
