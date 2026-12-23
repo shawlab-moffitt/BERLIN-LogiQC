@@ -564,6 +564,23 @@ Every download is named `BERLIN_LogiQC_<content>_<dataset>_<YYYYMMDD_HHMM>.<ext>
 
 Slides contain text and pictures that can be edited in PowerPoint. Needs the `officer` package (in `install.R`); the 16:9 layout comes from `knowledge/berlin_slides_16x9.pptx`.
 
+### Subset cells before the analysis (sidebar, step 1)
+
+**Subset cells (optional) → Open subset builder** keeps or removes cells before (re)running the analysis:
+
+- **Gene rules** (up to 2): genes, e.g. `CD3E, CD3D`; combine them as *any gene*, *all genes* or *sum of genes*; an operator (`> >= < <= == !=`) and value, on raw UMI counts or log-normalized values. `CD3E, CD3D`, *any gene*, `> 0` keeps cells expressing either gene.
+- **Metadata rules** (up to 2): a categorical column with *is one of* / *is not one of* values (with cell counts), or a numeric column with an operator and value.
+- **Action and combination:** keep or remove the matching cells, and combine rules with AND or OR.
+
+**Preview** shows how many cells each rule matches and how many would remain per sample. **Apply subset** makes the kept cells a new dataset from their raw counts at the *loaded* stage, so QC, normalization, clustering and everything after are rerun on the subset. Applying after a full analysis (e.g. one cluster or cell type) also works:
+
+- cluster and annotation labels from the earlier run are kept as `prev_seurat_clusters`, `prev_harmonized_label`, and so on;
+- the study context, QC settings and comparison design carry over;
+- subsets can be stacked;
+- **Restore all cells** returns to the full dataset.
+
+The subset rules and cell numbers appear in the methods text, the analysis flowchart and the session log. The agent can preview subsets (`preview_subset`, counts only), but applying or undoing one is left to the researcher.
+
 ### Connect a model in the app (OpenAI, Claude or a private vLLM server)
 
 If no API key is set on the server (or it fails), the agent panel shows **Connect a model**. The same button is under **API & data-sharing settings**. Choose:

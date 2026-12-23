@@ -27,6 +27,9 @@ flow_steps <- function(s) {
     params=c(paste0(rep_fmt(n0,0)," cells \u00d7 ",rep_fmt(g0,0)," genes"),paste0("Species: ",sp),
       if(!is.null(s$qc_config$group_field) && !s$qc_config$group_field %in% c("","none")) paste0("Captures: '",s$qc_config$group_field,"'")),
     inputs=inp,tools=c("load","load_data","attach_metadata","propose_study_context","save_study_context"))
+  if(!is.null(s$subset)) add(stage="Input",title="Cell subset",program="BERLIN subset builder",
+    params=c(vapply(s$subset$history,function(h) paste0(h$text," (",rep_fmt(h$n_kept,0)," of ",rep_fmt(h$n_before,0)," cells)"),"")),
+    inputs="Rules set by the researcher",tools=c("subset_cells","preview_subset"))
   if(!is.null(qd) || !is.null(s$qc_applied)) {
     qa <- s$qc_applied; cut <- qa$cutoffs; mets <- if(!is.null(cut) && nrow(cut)) unique(rep_metric_name(unique(paste(cut$metric,cut$direction)))) else character()
     add(stage="QC",title="Quality control",program=paste(c("BERLIN QC playbook",if(!is.null(s$qc_doublets)) flow_pkg("scDblFinder"),if(!is.null(qd$cell_cycle)) "Seurat CellCycleScoring"),collapse="; "),

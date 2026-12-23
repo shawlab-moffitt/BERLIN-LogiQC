@@ -52,6 +52,7 @@ format_markers <- function(x, limit=8L) {
 aggregate_context <- function(s) {
   if (s$stage=="empty") return(list(stage="empty"))
   out <- list(stage=s$stage, revision=s$revision, qc=qc_summary(s$object))
+  if (!is.null(s$subset)) out$subset <- list(rule=s$subset$text,cells_kept=s$subset$n_kept,cells_full=s$subset$n_full)
   if (!is.null(s$qc)) out$filter <- s$qc
   if (at_least(s,"normalized") && exists("norm_label",mode="function")) out$normalization <- norm_label(s$norm)
   if (at_least(s,"normalized") && length(s$norm$warnings)) out$normalization_warnings <- s$norm$warnings

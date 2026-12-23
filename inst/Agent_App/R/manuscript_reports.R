@@ -47,6 +47,8 @@ methods_text <- function(s) {
     rep_fmt(if(!is.null(qd)) qd$dataset$genes else nrow(s$object),0)," genes",if(!is.null(s$qc_config$group_field) && !s$qc_config$group_field %in% c("","none")) paste0(" across ",
     length(unique(as.character(s$raw[[s$qc_config$group_field]][,1] %||% character())))," captures") else "",") were analysed in R ",paste(R.version$major,R.version$minor,sep="."),
     " with Seurat",if(!is.na(rep_pkg("Seurat"))) paste0(" v",rep_pkg("Seurat")) else "",c_("seurat5","seurat3"),". ")
+  if(!is.null(s$subset)) qc <- paste0(qc,"Before analysis, cells were subset (",s$subset$text,"), retaining ",rep_fmt(s$subset$n_kept,0)," of ",
+    rep_fmt(s$subset$n_full,0)," cells; all subsequent steps were run on this subset. ")
   if(!is.null(qa)) {
     cut <- qa$cutoffs; mets <- if(!is.null(cut) && nrow(cut)) unique(paste(cut$metric,cut$direction)) else character()
     qc <- paste0(qc,"Cells were filtered with ",if(identical(qa$summary$mode,"adaptive")) paste0("data-adaptive thresholds set at ",qd$mad_k %||% 3,

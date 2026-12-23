@@ -149,3 +149,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-sys
 /* Activity panel timestamps */
 .live-when{font-size:11px;color:#6b7b82;margin:-2px 0 6px}
 .live-time{font-size:10.5px;color:#7b8b90;font-variant-numeric:tabular-nums;margin:0 0 1px}
+
+/* subset builder */
+.modal .subset-rule{border-top:1px solid #e5e7eb;padding-top:8px;margin-top:8px}
+.modal .subset-rule .inline-inputs{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:flex-end}
+.subset-preview table{border-collapse:collapse;font-size:12.5px;margin:4px 0 12px}
+.subset-preview td,.subset-preview th{padding:3px 12px 3px 0;border-bottom:1px solid #eef0f2;text-align:left}

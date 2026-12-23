@@ -20,6 +20,7 @@ source("R/pptx_report.R")
 source("R/bio_findings.R")
 source("R/feature_explorer.R")
 source("R/trajectory.R")
+source("R/subset.R")
 source("R/manuscript_reports.R")
 source("R/quarto_export.R")
 source("R/figure_export.R")
@@ -69,6 +70,7 @@ ui <- fluidPage(
           actionButton("qc_demo","Load QC challenge demo",class="btn-default wide"),
           tags$details(tags$summary("Attach optional metadata"),fileInput("metadata",NULL,accept=".csv",placeholder="CSV with cell column"),action("attach","Attach metadata")),
           be_capture_import_ui(),
+          subset_ui(),
           textOutput("source_text")),
         step("2","Quality control",
           tags$p(class="muted","Diagnose → preview → approve before normalization."),
@@ -1057,6 +1059,7 @@ server <- function(input,output,session) {
   cellchat_server(input,output,session,s,manual,dt)
   gsea_server(input,output,session,s,manual,dt)
   trajectory_server(input,output,session,s,manual,dt)
+  subset_server(input,output,session,s,manual)
   fig_explain_server(input,output,session,s,function() cfg,reactive(isTRUE(input$consent)))
   output$clusters <- renderDT({available("clustered");dt(cluster_table(s()))})
   output$labels <- renderDT({available("clustered");dt(cluster_table(s()))})
