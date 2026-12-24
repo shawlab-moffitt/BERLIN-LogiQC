@@ -52,6 +52,9 @@ format_markers <- function(x, limit=8L) {
 aggregate_context <- function(s) {
   if (s$stage=="empty") return(list(stage="empty"))
   out <- list(stage=s$stage, revision=s$revision, qc=qc_summary(s$object))
+  if (!is.null(s$imported)) out$imported <- list(cluster_col=s$imported$cluster_col,annotation_cols=s$imported$annotation_cols,reductions=s$imported$reductions,
+    note="Embeddings, clusters and annotations were imported from a processed Seurat object; QC, normalization and clustering were not rerun.",
+    quick_qc_flagged=if(!is.null(s$imported$qc)) s$imported$qc$flagged else NULL)
   if (!is.null(s$subset)) out$subset <- list(rule=s$subset$text,cells_kept=s$subset$n_kept,cells_full=s$subset$n_full)
   if (!is.null(s$qc)) out$filter <- s$qc
   if (at_least(s,"normalized") && exists("norm_label",mode="function")) out$normalization <- norm_label(s$norm)

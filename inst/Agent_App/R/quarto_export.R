@@ -179,7 +179,7 @@ write_quarto_bundle <- function(s,zipfile,input_name=s$upload_name %||% "your_da
   d <- tempfile("berlin_quarto_"); dir.create(file.path(d,"berlin"),recursive=TRUE); on.exit(unlink(d,recursive=TRUE),add=TRUE)
   for(sub in c("R","plugins","knowledge")) if(dir.exists(sub)) file.copy(sub,file.path(d,"berlin"),recursive=TRUE)
   if(file.exists("app.R")) file.copy("app.R",file.path(d,"berlin","app.R"))
-  writeLines(quarto_document(s,input_name),file.path(d,"BERLIN_analysis.qmd"),useBytes=TRUE)
+  writeLines(c(quarto_document(s,input_name),rf_quarto_files(s,d)),file.path(d,"BERLIN_analysis.qmd"),useBytes=TRUE)
   saveRDS(qx_recorded(s),file.path(d,"recorded_decisions.rds"))
   pk <- c("Seurat","SeuratObject","sctransform","harmony","SingleR","celldex","scGate","UCell","edgeR","limma","scDblFinder","SCpubr","ggplot2","patchwork","Matrix","jsonlite","knitr","rmarkdown","shiny")
   ver <- vapply(pk,function(p) tryCatch(as.character(utils::packageVersion(p)),error=function(e) "not installed"),"")

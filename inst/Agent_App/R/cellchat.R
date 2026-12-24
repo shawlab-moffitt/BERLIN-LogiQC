@@ -24,6 +24,7 @@ cc_group_choices <- function(s) {
   c(pref,"Clusters (active resolution)"="seurat_clusters",setdiff(c(lev,other),pref))
 }
 cc_default_group <- function(s) {
+  if(is.null(s$object)) return("seurat_clusters")
   m <- s$object[[]]
   for(k in c("harmonized_label","final_cell_type","harmonized_identity")) if(k %in% names(m) && length(unique(stats::na.omit(m[[k]])))>=2) return(k)
   "seurat_clusters"

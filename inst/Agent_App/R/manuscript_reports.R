@@ -47,6 +47,10 @@ methods_text <- function(s) {
     rep_fmt(if(!is.null(qd)) qd$dataset$genes else nrow(s$object),0)," genes",if(!is.null(s$qc_config$group_field) && !s$qc_config$group_field %in% c("","none")) paste0(" across ",
     length(unique(as.character(s$raw[[s$qc_config$group_field]][,1] %||% character())))," captures") else "",") were analysed in R ",paste(R.version$major,R.version$minor,sep="."),
     " with Seurat",if(!is.na(rep_pkg("Seurat"))) paste0(" v",rep_pkg("Seurat")) else "",c_("seurat5","seurat3"),". ")
+  if(!is.null(s$imported)) qc <- paste0(qc,"A previously processed Seurat object was used: its embeddings (",paste(s$imported$reductions,collapse=", "),
+    "), clusters ('",s$imported$cluster_col,"')",if(length(s$imported$annotation_cols)) paste0(" and cell annotations (",paste(s$imported$annotation_cols,collapse=", "),")") else "",
+    " were imported, and quality control, normalization and clustering were not rerun in this analysis",if(isTRUE(s$imported$reused_normalized)) "; its log-normalized expression values were reused" else "; expression values were log-normalized (scale factor 10,000)",
+    ". Groups were screened for quality by comparing each group's median UMI count, detected genes and mitochondrial fraction with the medians of all groups (robust z-score > 3). ")
   if(!is.null(s$subset)) qc <- paste0(qc,"Before analysis, cells were subset (",s$subset$text,"), retaining ",rep_fmt(s$subset$n_kept,0)," of ",
     rep_fmt(s$subset$n_full,0)," cells; all subsequent steps were run on this subset. ")
   if(!is.null(qa)) {
@@ -271,6 +275,7 @@ write_qc_report_v2 <- function(s,path) {
     rep_tab(s$qc_applied$summary$groups %||% data.frame()),rep_tab(s$qc_applied$cutoffs %||% data.frame(),60),rep_tab(s$qc_applied$summary$reasons %||% data.frame())))
   if(!is.null(s$qc_doublets)) R$sec("Doublet scores",R$fig(qc_doublet_plot(s),"scDblFinder doublet scores per capture.",9,5))
   if(!is.null(s$qc_post)) R$sec("Post-clustering QC",paste0(R$fig(qc_pc_plot(s),"Correlation of QC metrics with principal components.",9,5),rep_tab(s$qc_post$clusters %||% data.frame(),60)))
+  {rf <- rf_report_html(s,R,"qc"); if(!is.null(rf)) R$sec("Selected figures",rf)}
   R$sec("Methods (QC)",paste0("<p>",esc(methods_text(s)$sections$`Quality control`),"</p>"))
   writeLines(rep_doc("BERLIN-LogiQC QC report",paste(s$source,"\u00b7",format(Sys.time(),tz="UTC",usetz=TRUE)),paste(R$html,collapse="")),path,useBytes=TRUE)
 }
@@ -284,7 +289,7 @@ write_analysis_report_v2 <- function(s,path) {
   k <- length(unique(s$object$seurat_clusters)); h <- tryCatch(harm_current(s),error=function(e) NULL)
   ump <- function(g,title) Seurat::DimPlot(s$object,reduction="umap",group.by=g,label=g=="seurat_clusters",repel=TRUE,pt.size=.5)+ggplot2::labs(title=title)+plot_style()+ggplot2::theme(aspect.ratio=1)
   cond <- s$condition$design$condition_field
-  R$sec("Clusters",paste0(R$fig(ump("seurat_clusters",paste("Clusters at resolution",s$clustering$active)),"UMAP coloured by cluster.",8,7),
+  R$sec("Clusters",paste0(R$fig(ump("seurat_clusters",(if(identical(s$clustering$active,"imported")) paste0("Imported clusters (",s$imported$cluster_col,")") else paste("Clusters at resolution",s$clustering$active))),"UMAP coloured by cluster.",8,7),
     if(!is.null(h)) R$fig(ump("harmonized_label","Harmonized annotation")+ggplot2::theme(legend.text=ggplot2::element_text(size=8)),"UMAP coloured by harmonized label.",11,7) else "",
     if(length(cond) && cond %in% names(s$object[[]])) R$fig(Seurat::DimPlot(s$object,reduction="umap",group.by="seurat_clusters",split.by=cond,label=TRUE,pt.size=.4)+ggplot2::labs(title=paste("Clusters by",cond))+plot_style()+ggplot2::theme(aspect.ratio=1),
       paste("UMAP split by",cond,"."),5+3.5*length(unique(s$object[[cond]][,1])),5.5) else "",
@@ -331,6 +336,7 @@ write_analysis_report_v2 <- function(s,path) {
         R$fig(cc_fig_flow(s),"Information flow per pathway in each condition (paired Wilcoxon test; coloured pathway names differ significantly).",12,cc_fig_size(s,"flow")[["height"]]),
         rep_tab(cc_flow_table(cc) %||% data.frame(),40)) else ""))
   }
+  {rf <- rf_report_html(s,R,"analysis"); if(!is.null(rf)) R$sec("Selected figures",rf)}
   m <- methods_text(s); R$sec("Methods",paste0(paste0("<p><b>",esc(names(m$sections)),".</b> ",esc(unlist(m$sections)),"</p>",collapse=""),"<h3>References</h3><ol>",paste0("<li>",esc(m$refs),"</li>",collapse=""),"</ol>"))
   writeLines(rep_doc("BERLIN-LogiQC analysis report",paste(s$source,"\u00b7",format(Sys.time(),tz="UTC",usetz=TRUE)),paste(R$html,collapse="")),path,useBytes=TRUE)
 }

@@ -22,7 +22,10 @@ qc_plot <- function(s) {
 }
 pca_plot <- function(s) {
   need(s,"embedded")
-  Seurat::ElbowPlot(s$object,ndims=ncol(Seurat::Embeddings(s$object,"pca")))+plot_style()
+  red <- s$object[["pca"]]; sd <- red@stdev
+  if(!length(sd)) {e <- SeuratObject::Embeddings(red); sd <- apply(e,2,stats::sd)}  # imported PCA without stored variance
+  d <- data.frame(PC=seq_along(sd),sd=sd)
+  ggplot2::ggplot(d,ggplot2::aes(PC,sd))+ggplot2::geom_point()+ggplot2::labs(x="PC",y="Standard deviation")+plot_style()
 }
 umap_plot <- function(s,labels=TRUE) {
   need(s,"clustered")

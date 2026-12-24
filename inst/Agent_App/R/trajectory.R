@@ -248,7 +248,8 @@ trajectory_server <- function(input,output,session,s,manual,dt) {
   nn <- function(x) if(is.null(x) || identical(x,"none")) NULL else x
   output$traj_umap <- fig_render("traj_umap",{need_tr(); traj_plot_umap(s(),input$traj_color %||% "pseudotime",input$traj_lin %||% "average",nn(input$traj_split))},bg="white",
     size=function() c(width=if(is.null(nn(input$traj_split))) 7 else 12,height=6))
-  observe({req(at_least(s(),"clustered")); updateSelectizeInput(session,"traj_genes",choices=rownames(s()$object[[expr_assay(s())]]),selected=isolate(input$traj_genes),server=TRUE)})
+  traj_gkey <- reactive({req(at_least(s(),"clustered")); paste(nrow(s()$object[[expr_assay(s())]]),ncol(s()$object))})
+  observeEvent(traj_gkey(),updateSelectizeInput(session,"traj_genes",choices=rownames(s()$object[[expr_assay(s())]]),selected=isolate(input$traj_genes),server=TRUE))
   output$traj_scores_ui <- renderUI({f <- num_meta(); selectizeInput("traj_scores","Scores from the metadata (optional, e.g. UCell_ or prog_)",f,selected=isolate(input$traj_scores),multiple=TRUE,width="100%",
     options=list(maxItems=12,plugins=list("remove_button"),placeholder="e.g. UCell_HALLMARK_E2F_TARGETS"))})
   trend_args <- eventReactive(input$traj_trend_run,{need_tr(); f <- c(input$traj_genes,input$traj_scores); validate(shiny::need(length(f),"Choose at least one gene or score."))

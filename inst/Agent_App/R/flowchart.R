@@ -27,6 +27,11 @@ flow_steps <- function(s) {
     params=c(paste0(rep_fmt(n0,0)," cells \u00d7 ",rep_fmt(g0,0)," genes"),paste0("Species: ",sp),
       if(!is.null(s$qc_config$group_field) && !s$qc_config$group_field %in% c("","none")) paste0("Captures: '",s$qc_config$group_field,"'")),
     inputs=inp,tools=c("load","load_data","attach_metadata","propose_study_context","save_study_context"))
+  if(!is.null(s$imported)) add(stage="Input",title="Imported existing analysis",program="Seurat object (pre-processed)",
+    params=c(paste0("Embeddings: ",paste(s$imported$reductions,collapse=", ")),paste0("Clusters: '",s$imported$cluster_col,"' (",s$imported$n_clusters,")"),
+      if(length(s$imported$annotation_cols)) paste0("Annotations: ",paste(s$imported$annotation_cols,collapse=", ")),
+      if(!is.null(s$imported$qc)) paste0("Quick QC by '",s$imported$qc$group_col,"': ",length(s$imported$qc$flagged)," of ",nrow(s$imported$qc$table)," groups flagged")),
+    inputs="QC, normalization and clustering not rerun",tools=c("import_existing_analysis","quick_qc_by_group"))
   if(!is.null(s$subset)) add(stage="Input",title="Cell subset",program="BERLIN subset builder",
     params=c(vapply(s$subset$history,function(h) paste0(h$text," (",rep_fmt(h$n_kept,0)," of ",rep_fmt(h$n_before,0)," cells)"),"")),
     inputs="Rules set by the researcher",tools=c("subset_cells","preview_subset"))

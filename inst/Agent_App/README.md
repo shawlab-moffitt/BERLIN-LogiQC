@@ -564,6 +564,39 @@ Every download is named `BERLIN_LogiQC_<content>_<dataset>_<YYYYMMDD_HHMM>.<ext>
 
 Slides contain text and pictures that can be edited in PowerPoint. Needs the `officer` package (in `install.R`); the 16:9 layout comes from `knowledge/berlin_slides_16x9.pptx`.
 
+### Use the existing analysis in a Seurat object (sidebar, step 1)
+
+For an already-processed Seurat `.rds`, upload it, then open **Use the existing analysis in a Seurat object → Load existing embeddings & annotations**. The dialog lists what the object holds and lets you choose:
+
+- the **cluster column** (default `seurat_clusters`);
+- the **2-D embedding** to show as the UMAP (e.g. `umap`, `umap.harmony`, `tsne`);
+- the **space** for neighbours and trajectories (Harmony / integrated if present, else PCA);
+- the **annotation columns** to keep (cell types, condition × cell type, ...); the first is used for the quick QC;
+- optionally, clusters at resolutions 0.2, 0.5, 1.0 and 2.0 on that space for comparison. The imported clusters stay active.
+
+**Load and run quick QC** builds a session at the *clustered* stage:
+
+- all embeddings are copied;
+- the object's log-normalized values (and SCT assay) are reused;
+- columns whose names the app uses for its own results get an `imported_` prefix, e.g. `imported_harmonized_label`.
+
+QC, normalization and clustering are skipped, and markers, annotation, expression plots, condition comparison, GSEA, CellChat, trajectory and the reports work directly. The methods text and flowchart record that the analysis was imported.
+
+**Quick QC by existing annotation** sits at the top of the QC tab. Per cluster or cell type, it reports:
+
+- cells, median UMI, genes, % mitochondrial and % ribosomal;
+- % of cells outside dataset-wide bounds (3 MAD by default);
+- % high-UMI cells and doublet scores if the object has them (scDblFinder / DoubletFinder columns);
+- the dominant sample.
+
+Groups are flagged for review when their median is a robust outlier (z > 3) among all groups: high mitochondrial, low quality, low complexity, possible doublets, high ribosomal, sample-specific (> 90% from one sample) or very small. Outputs:
+
+- violin plots with the flagged groups highlighted;
+- a UMAP of flagged groups and outlier cells;
+- a table, downloadable as CSV.
+
+Flags are prompts, not removal rules. Use **Subset cells** to remove a group and rerun. Agent tool: `quick_qc_by_group` (aggregate table only). Uploads up to 2 GB are accepted.
+
 ### Subset cells before the analysis (sidebar, step 1)
 
 **Subset cells (optional) → Open subset builder** keeps or removes cells before (re)running the analysis:
@@ -597,6 +630,58 @@ If no API key is set on the server (or it fails), the agent panel shows **Connec
 - **Permanent setup:** set `BERLIN_API_STYLE` (`responses`, `chat` or `anthropic`), `BERLIN_API_BASE`, `BERLIN_MODEL` and `BERLIN_API_KEY` in `~/.Renviron`.
 
 The outbound data guard applies to every provider: only aggregate summaries are sent, and requests that would contain cell barcodes, per-cell values or R objects are blocked before sending.
+
+### Add figures to the reports ("Add to report")
+
+Every figure has an **Add to report** button next to Explain and Download figure. Each click saves that figure as it is
+drawn at that moment (a PNG snapshot with its on-screen settings), so one panel can add several figures, for example the
+same gene panel with different genes or the UMAP in several styles. In the dialog you can set the title, a caption, the
+size and resolution, and whether it belongs in the analysis report or the QC report. The **Report** tab lists the saved
+figures with thumbnails, where you can reorder, re-title, re-caption or remove them. When you download a report:
+
+- the analysis (or QC) report gets a **Selected figures** section with each figure, its caption and the settings used;
+- the slide deck gets one slide per figure;
+- the Quarto ZIP gets the PNG files in `selected_figures/` and a "Selected figures" section in the document.
+
+The list is cleared when a different data file is loaded. Snapshots do not change if the analysis changes later; add
+the figure again to update it.
+
+### Check which packages are installed
+
+`Rscript check_packages.R` (from `inst/Agent_App`) lists every package the app uses by group (required, recommended and
+each optional feature), says which are missing, too old or fail to load, prints install commands, and saves
+`package_check_<date>.csv`. It installs nothing unless asked: `Rscript check_packages.R install` installs the missing
+required and recommended packages; add group names (e.g. `install umapstyles trajectory`, or `install all`) for more.
+
+### UMAP styles (Embedding tab)
+
+The **UMAP styles** panel under the standard UMAP redraws the embedding in one of 13 styles. Choose the style, the embedding
+(any 2-D reduction), what to colour by (clusters, annotations or any metadata column), a gene for the gene styles, an optional
+condition to split by, and a palette, then press **Draw**. Explain and Download figure (PNG / PDF / SVG) work as for other figures.
+
+| Style | Package | Without the package |
+|---|---|---|
+| Seurat DimPlot | Seurat | always available |
+| Outlined dots, boxed labels; feature plot | SCpubr | install hint |
+| Colour-blind-safe, boxed labels | dittoSeq | install hint |
+| DimPlot_scCustom | scCustomize | install hint |
+| CellDimPlot with outlines | SCP | install hint |
+| Smooth outlines + corner axes | ggunchull, tidydr | ggforce hulls, drawn corner arrows |
+| Labelled hulls | ggforce | install hint |
+| Glow on dark background | ggshadow | install hint |
+| Expression density | Nebulosa | same method with `ks` (expression-weighted kernel density) |
+| Cell density | ggpointdensity | install hint |
+| Where each condition concentrates (HDR contours, needs Split by) | ggdensity | install hint |
+| Hexagon bins of a gene | schex | ggplot2 `stat_summary_hex` (needs `hexbin`) |
+
+Palettes: Okabe-Ito and Tableau 10 are built in; MetBrewer, scico and ggsci palettes appear when those packages are installed.
+Outlines use the central part of each group (the slider, 70% by default) so that a few stray cells do not stretch them.
+Install everything with `Rscript install_reference_optional.R umapstyles`.
+
+**Gene expression on the embedding** (the panel below UMAP styles) draws up to 12 genes, or numeric metadata such as UCell
+scores, in one figure: one square panel per gene. Styles: plain (expressing cells drawn on top), SCpubr feature plot,
+expression density (Nebulosa's method) and hexagon bins. With Split by, each gene is a row and each condition a column on
+the same colour scale. Choose one colour scale per gene or one shared by all genes, the palette, and the number of columns.
 
 ### Trajectory (slingshot)
 

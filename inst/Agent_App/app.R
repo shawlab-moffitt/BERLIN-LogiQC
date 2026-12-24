@@ -1,4 +1,4 @@
-options(shiny.maxRequestSize=300*1024^2)
+options(shiny.maxRequestSize=2*1024^3)   # 2 GB uploads (processed Seurat objects can be large)
 library(shiny)
 library(Seurat)
 library(Matrix)
@@ -21,6 +21,9 @@ source("R/bio_findings.R")
 source("R/feature_explorer.R")
 source("R/trajectory.R")
 source("R/subset.R")
+source("R/import_existing.R")
+source("R/umap_styles.R")
+source("R/report_figures.R")
 source("R/manuscript_reports.R")
 source("R/quarto_export.R")
 source("R/figure_export.R")
@@ -70,6 +73,7 @@ ui <- fluidPage(
           actionButton("qc_demo","Load QC challenge demo",class="btn-default wide"),
           tags$details(tags$summary("Attach optional metadata"),fileInput("metadata",NULL,accept=".csv",placeholder="CSV with cell column"),action("attach","Attach metadata")),
           be_capture_import_ui(),
+          import_ui(),
           subset_ui(),
           textOutput("source_text")),
         step("2","Quality control",
@@ -147,6 +151,7 @@ ui <- fluidPage(
                 div(class="download-row",downloadButton("pb_export_masks","Version masks CSV (local)"),downloadButton("pb_original_rds","Original RNA RDS")),
                 tags$p(class="muted","Each approved mask, parameters and counts are retained for this session. Restore creates a preview only; use the manual QC confirmation to rebuild from raw counts. Downstream analysis must be rerun."))),
             tabPanel("QC",value="qc",
+              uiOutput("imp_qc_panel"),
               panel("QC workbench",uiOutput("qc_warn"),
                 tags$p("Run diagnostics on the original count matrix. Select true capture/library metadata, not cell-type assignments. Raw-droplet data require cell calling first."),
                 div(class="inline-inputs",uiOutput("qc_capture_picker"),
@@ -202,6 +207,7 @@ ui <- fluidPage(
             tabPanel("Embedding",value="embedding",
               panel("Principal components",fig_output("pca_plot",height=275)),
               panel("UMAP",uiOutput("norm_status"),fig_output("umap",height=440),subtitle="Cells grouped by graph cluster or provisional label."),
+              us_panel(),ug_panel(),
               panel("Cluster composition",DTOutput("clusters"),uiOutput("group_picker"),fig_output("composition",height=290)),
               panel("Batch integration check",uiOutput("int_summary"),
                 radioButtons("int_color","Colour UMAPs by",c("Batch"="batch","Cluster"="cluster"),inline=TRUE),
@@ -234,6 +240,9 @@ ui <- fluidPage(
                 tags$p(class="muted","The analysis report and slide deck lead with the biological findings between the test and reference condition when a comparison design is set. The slide deck (16:9) has an introduction (dataset, design, aims), the analytical pipeline and your inputs, the Methods with references, one results slide per analysis (figure with key points), key findings and an appendix (full flowchart, software). Write the AI summary first if you want it used for the results overview."),
                 tags$p(class="muted","The ZIP holds an executable Quarto document that re-runs this session's steps from your data file with the exact BERLIN-LogiQC code used, plus the decisions that cannot be recomputed (your settings and model outputs). Your data is not included."),
                 tags$h4("Methods preview"),uiOutput("rep_methods_preview"),
+                tags$h4("Figures added to the report"),
+                tags$p(class="muted","Every 'Add to report' click under a figure saves that figure as drawn at that moment, so one panel can add several figures (e.g. different genes or styles). Analysis figures go into the analysis report and QC figures into the QC report; all of them go into the slide deck and the Quarto ZIP."),
+                uiOutput("rf_list"),
                 tags$h4("Analysis flowchart"),
                 tags$p(class="muted","Every step run in this session, in order, with the program and version, key parameters, who ran it and when, and your inputs and decisions (orange boxes). Dated, with a figure legend."),
                 div(class="download-row",action("rep_flow_draw","Draw analysis flowchart"),downloadButton("rep_flow_html","5 \u00b7 Analysis flowchart (HTML)")),
@@ -727,7 +736,7 @@ server <- function(input,output,session) {
   output$cl_active_ui <- renderUI({z<-s()$clustering;req(z);ch<-setNames(as.character(z$levels),paste("res",cl_fmt(z$levels)))
     selectInput("cl_active","Active level",choices=ch,selected=as.character(z$active))})
   observeEvent(input$cl_markers_run,withProgress(message="Markers at each level",value=.3,manual("run_cluster_level_markers",list(resolution=input$cl_marker_level %||% "all",top_n=5),"embedding")))
-  output$cl_markers <- renderDT({z<-s()$clustering;req(z,length(z$markers));x<-do.call(rbind,z$markers);rownames(x)<-NULL
+  output$cl_markers <- renderDT({z<-s()$clustering;req(z,length(z$markers));x<-do.call(rbind,Filter(is.data.frame,z$markers));req(is.data.frame(x),nrow(x));rownames(x)<-NULL
     x$matching_active_cluster<-vapply(seq_len(nrow(x)),function(i) cmp_group_identity(s(),paste0("level:",x$resolution[i]),x$cluster[i]),"")
     dt(x[,c("resolution","cluster","matching_active_cluster","cells","top_markers")],12)})
   observeEvent(input$cl_set_active,{req(input$cl_active);manual("set_active_cluster_level",list(resolution=as.numeric(input$cl_active)),"embedding")})
@@ -1044,11 +1053,14 @@ server <- function(input,output,session) {
     if(!is.null(s()$qc_doublets)) {i<-match(z$cell,s()$qc_doublets$calls$cell);z$doublet_score<-s()$qc_doublets$calls$score[i];z$doublet_class<-s()$qc_doublets$calls$class[i]}
     write.csv(z,file,row.names=FALSE)
   })
-  output$download_qc_report <- downloadHandler(function() dl_name("QC_report",ext="html"),function(file) write_qc_report_v2(s(),file))
+  output$download_qc_report <- downloadHandler(function() dl_name("QC_report",ext="html"),function(file) write_qc_report_v2(rf_attach(s()),file))
   output$pca_plot <- fig_render("pca_plot",{available("embedded");pca_plot(s())})
   output$umap <- fig_render("umap",{available("clustered");umap_plot(s())})
   dt <- function(x,n=8) {
-    if(!ncol(x)) x <- data.frame(Status="No results yet.")
+    # Evaluate the table first: a validate()/req() inside it must stop quietly, but raised inside ncol() (an S4 generic
+    # once Bioconductor packages are loaded) it would turn into a visible "error in evaluating the argument" warning.
+    force(x)
+    if(is.null(x) || !ncol(x)) x <- data.frame(Status="No results yet.")
     d <- DT::datatable(x,rownames=FALSE,escape=TRUE,options=list(pageLength=n,scrollX=TRUE,autoWidth=FALSE))
     # Show long decimals at 3 significant digits on screen (downloads keep full precision).
     num <- names(x)[vapply(x,function(v) is.double(v) && any(is.finite(v) & v!=round(v)),TRUE)]
@@ -1060,6 +1072,10 @@ server <- function(input,output,session) {
   gsea_server(input,output,session,s,manual,dt)
   trajectory_server(input,output,session,s,manual,dt)
   subset_server(input,output,session,s,manual)
+  import_server(input,output,session,s,busy,show_tab,dt)
+  us_server(input,output,session,s)
+  ug_server(input,output,session,s)
+  rf_attach <- rf_server(input,output,session,s)
   fig_explain_server(input,output,session,s,function() cfg,reactive(isTRUE(input$consent)))
   output$clusters <- renderDT({available("clustered");dt(cluster_table(s()))})
   output$labels <- renderDT({available("clustered");dt(cluster_table(s()))})
@@ -1313,7 +1329,7 @@ server <- function(input,output,session) {
     tags$span(class="muted",paste0("AI summary written ",a$time,if(!identical(a$revision,s()$revision)) " (analysis changed since: write it again)" else ""))})
   observeEvent(input$rep_ai,{if(!at_least(s(),"loaded")) return(showNotification("Load data first.",type="warning"))
     model_step("Writing report summaries",function(st,progress) report_ai_summaries(st,config=cfg),"report_summaries")})
-  rep_dl <- function(name,ext,f) downloadHandler(function() dl_name(name,ext=ext),function(file) tryCatch(f(s(),file),
+  rep_dl <- function(name,ext,f) downloadHandler(function() dl_name(name,ext=ext),function(file) tryCatch(f(rf_attach(s()),file),
     error=function(e) {live_log("report_error",report=name,error=conditionMessage(e));showNotification(paste(name,"failed:",conditionMessage(e)),type="error",duration=15);stop(e)}))
   output$rep_pptx <- rep_dl("slide_deck_report","pptx",function(st,f) withProgress(message="Building the slide deck (about 20 s)",value=.4,write_pptx_report(st,f)))
   output$rep_flow_html <- rep_dl("analysis_flowchart","html",function(st,f) write_flowchart_report(st,f))

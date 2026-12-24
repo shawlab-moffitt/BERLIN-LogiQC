@@ -21,7 +21,7 @@ dl_name <- function(...,ext,dataset=TRUE,when=Sys.time()) {
 }
 # Readable keywords for a figure id (e.g. cc_circle -> CellChat_circle).
 fig_keywords <- function(id) {map <- c(rep_flow="analysis_flowchart",cc_="CellChat_",gsea_="GSEA_",harm_="harmonized_annotation_",ann_="annotation_",qc_="QC_",
-    traj_umap="trajectory_UMAP",traj_trend="pseudotime_trends",traj_heat="pseudotime_heatmap",traj_density="pseudotime_by_condition",fx_plot="feature_plot",cmp_bf_genes="lead_gene_dot_plot",cmp_bf_evidence="biological_themes_evidence",cmp_="condition_comparison_",be_dot="expression_dot_heatmap",expr_="expression_",cl_="clustering_",prog_="functional_programs_",tam_="macrophage_subtypes_",
+    us_plot="UMAP_style",ug_plot="genes_on_embedding",imp_qc_violin="quick_QC_by_annotation",imp_qc_umap="quick_QC_flagged_UMAP",traj_umap="trajectory_UMAP",traj_trend="pseudotime_trends",traj_heat="pseudotime_heatmap",traj_density="pseudotime_by_condition",fx_plot="feature_plot",cmp_bf_genes="lead_gene_dot_plot",cmp_bf_evidence="biological_themes_evidence",cmp_="condition_comparison_",be_dot="expression_dot_heatmap",expr_="expression_",cl_="clustering_",prog_="functional_programs_",tam_="macrophage_subtypes_",
     int_="integration_",ref_="reference_mapping_",meta_="metadata_",pb_="QC_playbook_",umap="UMAP",network="ligand_receptor_screen",gene_plot="gene_UMAP")
   for(k in names(map)) if(startsWith(id,k)) return(paste0(map[[k]],substring(id,nchar(k)+1)))
   id}
@@ -35,7 +35,9 @@ fig_output <- function(id,height="400px",...) {
       tags$button(type="button",class="btn btn-default btn-xs fig-explain-btn",title="Open this figure in a resizable window with the agent's interpretation",
         onclick=sprintf("if(window.berlinFigExplain){berlinFigExplain('%s',this)}else{alert('The Explain feature is not loaded in this page yet. Reload the page (Mac: Cmd+Shift+R, Windows: Ctrl+F5).')}",id),icon("magnifying-glass-chart")," Explain"),
       tags$button(type="button",class="btn btn-default btn-xs fig-dl-btn",
-      onclick=sprintf("Shiny.setInputValue('fig_dl_open','%s',{priority:'event'})",id),icon("download")," Download figure")))
+      onclick=sprintf("Shiny.setInputValue('fig_dl_open','%s',{priority:'event'})",id),icon("download")," Download figure"),
+      tags$button(type="button",class="btn btn-default btn-xs fig-add-btn",title="Save this figure, as drawn now, into the reports (each click adds a new figure)",
+      onclick=sprintf("Shiny.setInputValue('fig_add_open','%s',{priority:'event'})",id),icon("square-plus")," Add to report")))
 }
 
 # Server: drop-in for renderPlot that also remembers how to redraw the figure for export.

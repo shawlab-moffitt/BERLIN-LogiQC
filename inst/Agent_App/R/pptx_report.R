@@ -96,8 +96,8 @@ pp_results <- function(s,bf=tryCatch(bio_findings(s),error=function(e) NULL)) {
     add(if(lab=="harmonized_label") "Cell types (harmonized annotation)" else "Clusters",
       F(substitute(Seurat::DimPlot(s$object,reduction="umap",group.by=L,label=FALSE,pt.size=.35)+ggplot2::labs(title=NULL,colour=NULL)+
         ggplot2::theme(legend.text=ggplot2::element_text(size=11),axis.title=ggplot2::element_text(size=12))+ggplot2::guides(colour=ggplot2::guide_legend(ncol=1,override.aes=list(size=4))),list(L=lab))),11,6.2,
-      paste0("UMAP coloured by ",if(lab=="harmonized_label") "harmonized cell type" else "cluster"," (resolution ",s$clustering$active,")."),
-      c(paste0(length(tb)," ",if(lab=="harmonized_label") "cell types" else "clusters"," at resolution ",s$clustering$active,"."),
+      paste0("UMAP coloured by ",if(lab=="harmonized_label") "harmonized cell type" else "cluster",if(identical(s$clustering$active,"imported")) paste0(" (imported clusters: ",s$imported$cluster_col,").") else paste0(" (resolution ",s$clustering$active,").")),
+      c(paste0(length(tb)," ",if(lab=="harmonized_label") "cell types" else "clusters",if(identical(s$clustering$active,"imported")) " (imported clusters)." else paste0(" at resolution ",s$clustering$active,".")),
         paste0("Largest: ",paste(sprintf("%s (%s cells)",utils::head(names(tb),3),format(utils::head(as.integer(tb),3),big.mark=",",trim=TRUE)),collapse="; "),"."),
         pp_sentences(as)[grepl("^(Confidence|Gene-level support|Split by)",pp_sentences(as))][1:3]))}
   if(!is.null(s$cell_annotation$harmonized$gene_evidence)) add("Marker evidence for each cell type",F(quote(harm_gene_dotplot(s))),harm_gene_dot_size(s)[["width"]],harm_gene_dot_size(s)[["height"]],
@@ -172,6 +172,8 @@ write_pptx_report <- function(s,file,when=Sys.time()) {
   sumtxt <- if(!is.null(ai$analysis)) ai$analysis else tryCatch(analysis_summary_paragraphs(s),error=function(e) character())
   z <- pp_slide_text(d,meta,"Results overview","Results",bullets=utils::head(pp_sentences(sumtxt),7),start=16); d <- z$d; meta <- z$meta
   for(r in res) {z <- pp_slide_figure(d,meta,r$title,"Results",r$fig,r$w,r$h,r$caption,utils::head(r$text,5),r$layout); d <- z$d; meta <- z$meta}
+  # 5b. Figures added with "Add to report"
+  meta$rf <- rf_list(s); z <- rf_pptx_slides(d,meta); d <- z$d; meta <- z$meta; meta$rf <- NULL
   # 6. Key findings and caveats
   short <- function(x,n=190) if(nchar(x)>n) paste0(sub("\\s+\\S*$","",substr(x,1,n)),"\u2026") else x
   kf <- unlist(lapply(res,function(r) if(length(r$text)) paste0(r$title,": ",short(r$text[1]))))

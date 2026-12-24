@@ -69,6 +69,7 @@ subset_apply <- function(s,rules,combine="all",mode="keep",min_cells=20) {
   keep_prev <- intersect(c("seurat_clusters","cluster_label","harmonized_label","harmonized_program","final_cell_type","final_identity_program","functional_program","Phase"),names(md))
   for(k in keep_prev) md[[paste0("prev_",k)]] <- as.character(md[[k]])
   ns <- load_counts(s,counts,paste0(s$source %||% "data"," \u00b7 subset (",format(length(cells),big.mark=",")," cells)"),md)
+  ns$report_figs <- s$report_figs; ns$rf_counter <- s$rf_counter
   for(k in c("playbook","cell_annotation","qc_config","upload_name","loaded_at","expr_values","reports")) if(!is.null(s[[k]])) ns[[k]] <- s[[k]]
   if(!is.null(s$condition$design)) {ns$condition$design <- s$condition$design; ns$condition$design_confirmed <- s$condition$design_confirmed}
   if(!is.null(s$qc_config$group_field) && nzchar(s$qc_config$group_field) && !s$qc_config$group_field %in% names(ns$object[[]])) ns$qc_config$group_field <- ""
@@ -81,6 +82,7 @@ subset_apply <- function(s,rules,combine="all",mode="keep",min_cells=20) {
 subset_restore <- function(s) {f <- s$subset$full; if(is.null(f)) stop("No subset to undo.")
   counts <- SeuratObject::LayerData(f$object,assay="RNA",layer="counts")
   ns <- load_counts(s,counts,f$source %||% "data",f$object[[]])
+  ns$report_figs <- s$report_figs; ns$rf_counter <- s$rf_counter
   for(k in c("playbook","cell_annotation","qc_config","upload_name","loaded_at","expr_values")) if(!is.null(s[[k]])) ns[[k]] <- s[[k]]
   if(!is.null(s$condition$design)) {ns$condition$design <- s$condition$design; ns$condition$design_confirmed <- s$condition$design_confirmed}
   ns}

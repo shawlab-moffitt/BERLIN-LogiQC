@@ -41,10 +41,12 @@ gsea_server <- function(input,output,session,s,manual,dt) {
   output$gsea_install_note <- renderUI(if(!gsea_available()) div(class="empty-note",icon("info-circle"),span(gsea_install_hint())))
   output$gsea_group_ui <- renderUI({ch <- cc_group_choices(s()); cur <- isolate(input$gsea_group)
     selectInput("gsea_group","Cell types from",ch,selected=if(!is.null(cur)&&cur %in% ch) cur else cc_default_group(s()))})
-  output$gsea_cond_ui <- renderUI({f <- cat_fields(); f <- f[vapply(f,function(k) length(unique(stats::na.omit(m()[[k]])))>=2,TRUE)]
+  # Read the metadata once, before the loop: a req() that stops inside unique() would surface as an error instead of quietly waiting.
+  output$gsea_cond_ui <- renderUI({req(at_least(s(),"clustered")); md <- m(); f <- cat_fields(); f <- f[f %in% names(md)]
+    f <- f[vapply(f,function(k) length(unique(stats::na.omit(md[[k]])))>=2,TRUE)]
     d <- s()$condition$design$condition_field; cur <- isolate(input$gsea_cond)
     selectInput("gsea_cond","Condition column",f,selected=if(!is.null(cur)&&cur %in% f) cur else if(!is.null(d)&&d %in% f) d else f[1])})
-  lv <- reactive({req(input$gsea_cond,input$gsea_cond %in% names(m())); sort(unique(stats::na.omit(as.character(m()[[input$gsea_cond]]))))})
+  lv <- reactive({req(at_least(s(),"clustered")); md <- m(); req(input$gsea_cond,input$gsea_cond %in% names(md)); sort(unique(stats::na.omit(as.character(md[[input$gsea_cond]]))))})
   output$gsea_test_ui <- renderUI({l <- lv(); d <- s()$condition$design
     selectInput("gsea_test","Test (condition 1)",l,selected=if(!is.null(d)&&identical(d$condition_field,input$gsea_cond)&&d$test %in% l) d$test else l[min(2,length(l))])})
   output$gsea_ref_ui <- renderUI({l <- lv(); d <- s()$condition$design
