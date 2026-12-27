@@ -148,7 +148,7 @@ The mouse table leaves out human-only populations (CD56 NK subsets, TEMRA, and o
 
 **Candidate cell types** picks the context: blood, bone marrow, tissue/tumour, or all. With a sorted population declared, you can also test only the cell types inside the sort. Run once without this to check for contamination, and once with it for finer states.
 
-Results go into the reference comparison table, including the `sort_check` column. The agent can run scFlowGate (`run_scflowgate`) and read the per-cluster QC (`get_scflowgate_summary`, aggregate only). The app uses an installed scFlowGate ≥ 0.4.0 if present, otherwise the copy bundled in `vendor/scFlowGate`. `vendor/scFlowGate/extdata/mouse_gates_dropped.md` lists what the mouse table leaves out. Sparse markers such as *Tcf7* are under-read in 3′ data, so states that depend on them (e.g. TPEX) may be under-called.
+Results go into the reference comparison table, including the `sort_check` column. The agent can run scFlowGate (`run_scflowgate`) and read the per-cluster QC (`get_scflowgate_summary`, aggregate only). The app uses an installed scFlowGate ≥ 0.4.0 if present, otherwise the copy bundled in the `scFlowGate` folder. `scFlowGate/extdata/mouse_gates_dropped.md` lists what the mouse table leaves out. Sparse markers such as *Tcf7* are under-read in 3′ data, so states that depend on them (e.g. TPEX) may be under-called.
 
 ### Normalization and batch integration (whole analysis)
 
@@ -841,7 +841,7 @@ Verified on R 4.4.3 / Seurat 5.5.1 (Linux): the app launches, all 130 unit tests
 BERLIN-LogiQC is released under the **BSD 3-Clause License**. Copyright 2026 Moffitt Cancer Center.
 See [LICENSE](LICENSE) for the full text; each source file carries `SPDX-License-Identifier: BSD-3-Clause`.
 
-vendor/scFlowGate is a bundled copy of scFlowGate (https://github.com/shawlab-moffitt/scFlowGate), also BSD-3-Clause, Copyright 2026 Moffitt Cancer Center; an installed scFlowGate >= 0.4.0 is used instead when present.
+The scFlowGate folder is a bundled copy of scFlowGate (https://github.com/shawlab-moffitt/scFlowGate), also BSD-3-Clause, Copyright 2026 Moffitt Cancer Center; an installed scFlowGate >= 0.4.0 is used instead when present.
 
 Components that keep their own licenses (not covered by the BSD-3-Clause license above):
 

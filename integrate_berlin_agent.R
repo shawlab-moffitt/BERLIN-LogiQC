@@ -25,7 +25,9 @@ append_deps <- function(current,more) {
  paste(c(old,more[!more %in% pkg]),collapse=",\n    ")
 }
 dcf$Imports <- append_deps(dcf$Imports,c("httr2","jsonlite","htmltools","base64enc"))
-dcf$Suggests <- append_deps(dcf$Suggests,c("scDblFinder","SummarizedExperiment","hdf5r","Azimuth","SeuratData","Rtsne"))
+dcf$Suggests <- append_deps(dcf$Suggests,c("scDblFinder","SummarizedExperiment","hdf5r","Azimuth","SeuratData","Rtsne","scFlowGate"))
+# scFlowGate is on GitHub, not CRAN: Remotes lets remotes::install_local(dependencies=TRUE) find it.
+dcf$Remotes <- append_deps(dcf$Remotes,"shawlab-moffitt/scFlowGate")
 if(identical(dcf$Version,"0.0.0.9000")) dcf$Version <- "0.0.0.9001"
 old_namespace<-readLines(file.path(dest,"NAMESPACE"),warn=FALSE)
 new_namespace<-if(any(grepl("^export\\(berlin_agent_app\\)",old_namespace)))old_namespace else c(old_namespace,"export(berlin_agent_app)")

@@ -8,6 +8,6 @@ if(packageVersion("Seurat") < "5.0.0") stop("BERLIN requires Seurat >= 5.0.0. Up
 if(!requireNamespace("scFlowGate",quietly=TRUE) || packageVersion("scFlowGate") < "0.4.0") {
   if(!requireNamespace("remotes",quietly=TRUE)) install.packages("remotes",repos="https://cloud.r-project.org")
   ok <- tryCatch({remotes::install_github("shawlab-moffitt/scFlowGate",upgrade="never",quiet=TRUE); TRUE},error=function(e) FALSE)
-  message(if(ok) "scFlowGate installed from GitHub." else "scFlowGate could not be installed from GitHub; the bundled copy in vendor/scFlowGate will be used.")
+  message(if(ok) "scFlowGate installed from GitHub." else "scFlowGate could not be installed from GitHub; the copy in the app's scFlowGate folder will be used.")
 }
 message("Dependencies ready. Optional: install.packages('hdf5r') for 10x H5.")

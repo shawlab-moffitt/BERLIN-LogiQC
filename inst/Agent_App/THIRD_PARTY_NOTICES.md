@@ -1,6 +1,6 @@
 # Third-party notices
 
-vendor/scFlowGate is a bundled copy of scFlowGate (https://github.com/shawlab-moffitt/scFlowGate), also BSD-3-Clause, Copyright 2026 Moffitt Cancer Center; an installed scFlowGate >= 0.4.0 is used instead when present.
+The scFlowGate folder is a bundled copy of scFlowGate (https://github.com/shawlab-moffitt/scFlowGate), also BSD-3-Clause, Copyright 2026 Moffitt Cancer Center; an installed scFlowGate >= 0.4.0 is used instead when present.
 
 Components that keep their own licenses (not covered by the BSD-3-Clause license above):
 

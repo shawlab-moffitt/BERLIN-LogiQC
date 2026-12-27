@@ -39,6 +39,8 @@ Rscript -e 'remotes::install_local(".", dependencies=TRUE, upgrade="never")'
 Rscript -e 'BERLIN::berlin_agent_app()'
 ```
 
+The integration script also adds scFlowGate to BERLIN's Suggests with `Remotes: shawlab-moffitt/scFlowGate`, so
+`remotes::install_local(".", dependencies=TRUE)` installs it from GitHub.
 The integration script stops if a new agent app or launcher already exists, rather than overwriting
 other work. Use a feature branch and review git diff before committing. Original package dependencies
 are preserved; use a compatible R / Bioconductor environment. For a lighter deployment, install only
@@ -143,7 +145,7 @@ metadata exports are not certified ISCVA-compliant. No diagnosis or clinical-gra
 BERLIN-LogiQC is released under the **BSD 3-Clause License**. Copyright 2026 Moffitt Cancer Center.
 See [LICENSE](LICENSE) for the full text; each source file carries `SPDX-License-Identifier: BSD-3-Clause`.
 
-vendor/scFlowGate is a bundled copy of scFlowGate (https://github.com/shawlab-moffitt/scFlowGate), also BSD-3-Clause, Copyright 2026 Moffitt Cancer Center; an installed scFlowGate >= 0.4.0 is used instead when present.
+inst/Agent_App/scFlowGate is a bundled copy of scFlowGate (https://github.com/shawlab-moffitt/scFlowGate), also BSD-3-Clause, Copyright 2026 Moffitt Cancer Center; an installed scFlowGate >= 0.4.0 is used instead when present.
 
 Components that keep their own licenses (not covered by the BSD-3-Clause license above):
 

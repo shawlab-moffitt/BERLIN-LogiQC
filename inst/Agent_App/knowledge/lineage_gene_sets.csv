@@ -1,0 +1,50 @@
+category,group,human,mouse
+T and NK cells,T cells (pan),CD3D;CD3E;CD3G;CD2;TRAC;LCK,Cd3d;Cd3e;Cd3g;Cd2;Trac;Lck
+T and NK cells,CD4 T cells,CD4;IL7R;CD40LG;TNFRSF4,Cd4;Il7r;Cd40lg;Tnfrsf4
+T and NK cells,CD8 T cells,CD8A;CD8B;GZMK;CD3E,Cd8a;Cd8b1;Gzmk;Cd3e
+T and NK cells,Regulatory T cells,FOXP3;IL2RA;CTLA4;IKZF2;TNFRSF18,Foxp3;Il2ra;Ctla4;Ikzf2;Tnfrsf18
+T and NK cells,Gamma-delta T cells,TRDC;TRGC1;TRGC2;SOX13,Trdc;Tcrg-C1;Tcrg-C2;Sox13
+T and NK cells,NK cells,NCAM1;KLRD1;NCR1;KLRF1;GNLY;FCGR3A,Klrb1c;Klrd1;Ncr1;Klra8;Klre1;Fcgr3
+T and NK cells,ILCs,KIT;IL7R;RORC;GATA3;IL1RL1,Kit;Il7r;Rorc;Gata3;Il1rl1
+T-cell states,Naive / central memory,CCR7;SELL;TCF7;LEF1;IL7R,Ccr7;Sell;Tcf7;Lef1;Il7r
+T-cell states,Stemness / self-renewal (TCF1+),TCF7;SELL;IL7R;CCR7;LEF1;BCL6;ID3;SLAMF6;BACH2;MYB,Tcf7;Sell;Il7r;Ccr7;Lef1;Bcl6;Id3;Slamf6;Bach2;Myb
+T-cell states,Cytotoxic effector,GZMA;GZMB;PRF1;NKG7;IFNG;CCL5,Gzma;Gzmb;Prf1;Nkg7;Ifng;Ccl5
+T-cell states,Effector-like (CX3CR1+),CX3CR1;KLRG1;ZEB2;S1PR5,Cx3cr1;Klrg1;Zeb2;S1pr5
+T-cell states,Progenitor exhausted (TCF1+),TCF7;SLAMF6;XCL1;CXCR5;PDCD1,Tcf7;Slamf6;Xcl1;Cxcr5;Pdcd1
+T-cell states,Terminally exhausted,PDCD1;HAVCR2;TOX;LAG3;TIGIT;ENTPD1;CD160,Pdcd1;Havcr2;Tox;Lag3;Tigit;Entpd1;Cd160
+T-cell states,Tissue-resident memory,ITGAE;CXCR6;ZNF683;CD69;ITGA1,Itgae;Cxcr6;Zfp683;Cd69;Itga1
+T-cell states,Proliferation,MKI67;TOP2A;STMN1;TUBB;CDK1,Mki67;Top2a;Stmn1;Tubb5;Cdk1
+T-cell states,Interferon response,ISG15;IFIT1;IFIT3;MX1;IRF7,Isg15;Ifit1;Ifit3;Mx1;Irf7
+B cells,B cells,MS4A1;CD79A;CD79B;CD19;PAX5,Ms4a1;Cd79a;Cd79b;Cd19;Pax5
+B cells,Plasma cells,JCHAIN;MZB1;SDC1;XBP1;PRDM1,Jchain;Mzb1;Sdc1;Xbp1;Prdm1
+Myeloid,Classical monocytes,CD14;LYZ;S100A8;S100A9;VCAN,Cd14;Lyz2;S100a8;S100a9;Ly6c2
+Myeloid,Non-classical monocytes,FCGR3A;LST1;MS4A7;CX3CR1,Fcgr4;Ace;Treml4;Cx3cr1
+Myeloid,Macrophages,CD68;C1QA;C1QB;APOE;CSF1R;MRC1,Cd68;C1qa;C1qb;Apoe;Csf1r;Mrc1
+Myeloid,cDC1,CLEC9A;XCR1;BATF3;IRF8,Clec9a;Xcr1;Batf3;Irf8
+Myeloid,cDC2,CD1C;FCER1A;CLEC10A;IRF4,Cd209a;Sirpa;Clec10a;Irf4
+Myeloid,Mature / migratory DC,CCR7;LAMP3;FSCN1;CD274,Ccr7;Fscn1;Ccl22;Cd274
+Myeloid,Plasmacytoid DC,LILRA4;CLEC4C;IL3RA;TCF4;IRF7,Siglech;Bst2;Ly6d;Tcf4;Irf7
+Myeloid,Neutrophils,CSF3R;FCGR3B;CXCR2;S100A8,Csf3r;Retnlg;Cxcr2;S100a8
+Myeloid,Mast cells / basophils,KIT;TPSAB1;CPA3;MS4A2;HDC,Kit;Tpsb2;Cpa3;Ms4a2;Hdc
+Other blood,Erythroid,HBB;HBA1;GYPA;ALAS2,Hbb-bs;Hba-a1;Gypa;Alas2
+Other blood,Platelets / megakaryocytes,PPBP;PF4;ITGA2B;GP9,Ppbp;Pf4;Itga2b;Gp9
+Stroma and tumour,Endothelial,PECAM1;CDH5;VWF;KDR,Pecam1;Cdh5;Vwf;Kdr
+Stroma and tumour,Fibroblasts,COL1A1;COL1A2;DCN;PDGFRA;LUM,Col1a1;Col1a2;Dcn;Pdgfra;Lum
+Stroma and tumour,Pericytes / smooth muscle,RGS5;ACTA2;PDGFRB;MYH11,Rgs5;Acta2;Pdgfrb;Myh11
+Stroma and tumour,Epithelial,EPCAM;KRT8;KRT18;KRT19;CDH1,Epcam;Krt8;Krt18;Krt19;Cdh1
+Stroma and tumour,Melanocytic / melanoma,PMEL;MLANA;TYR;DCT;SOX10,Pmel;Mlana;Tyr;Dct;Sox10
+Stroma and tumour,Ovarian / Mullerian epithelial,PAX8;WT1;MUC16;MSLN,Pax8;Wt1;Muc16;Msln
+Functional programs,Early activation (NR4A / AP-1),NR4A1;NR4A2;NR4A3;CD69;EGR1;EGR2;FOS;JUNB,Nr4a1;Nr4a2;Nr4a3;Cd69;Egr1;Egr2;Fos;Junb
+Functional programs,Inflammatory signalling (NF-kB / TNF),NFKBIA;TNFAIP3;TNF;IL1B;CCL3;CCL4;NFKBID,Nfkbia;Tnfaip3;Tnf;Il1b;Ccl3;Ccl4;Nfkbid
+Functional programs,Stress / heat shock,HSPA1A;HSPA1B;HSP90AA1;DNAJB1;HSPH1;HSPE1,Hspa1a;Hspa1b;Hsp90aa1;Dnajb1;Hsph1;Hspe1
+Functional programs,Hypoxia / glycolysis,HIF1A;LDHA;PGK1;BNIP3;SLC2A1;ENO1;GAPDH,Hif1a;Ldha;Pgk1;Bnip3;Slc2a1;Eno1;Gapdh
+Functional programs,Antigen presentation (MHC-II),HLA-DRA;HLA-DRB1;HLA-DPA1;HLA-DPB1;CD74;CIITA,H2-Aa;H2-Ab1;H2-Eb1;H2-DMa;Cd74;Ciita
+Functional programs,Oxidative phosphorylation,NDUFA4;COX7C;ATP5F1E;UQCRH;COX6C;NDUFB2,Ndufa4;Cox7c;Atp5e;Uqcrh;Cox6c;Ndufb2
+TAM subtypes (Ma 2022),IFN-TAMs (interferon-primed),CASP1;CASP4;CCL2;CCL3;CCL4;CCL7;CCL8;CD274;CD40;CXCL2;CXCL3;CXCL9;CXCL10;CXCL11;IDO1;IFI6;IFIT1;IFIT2;IFIT3;IFITM1;IFITM3;IRF1;IRF7;ISG15;LAMP3;PDCD1LG2;TNFSF10;C1QA;C1QC;CD38;IL4I1;IFI44L,Ccl2;Ccl7;Ccl8;Cd274;Cxcl9;Cxcl10;Cxcl11;Ifit1;Ifit2;Ifit3;Ifitm1;Ifitm3;Il7r;Isg15;Nos2;Rsad2;Tnfsf10;Stat1;Casp1;Casp4;Ccl3;Ccl4;Cd40;Cxcl2;Cxcl3;Ido1;Irf1;Irf7;Lamp3;Pdcd1lg2;C1qa;C1qc;Cd38;Il4i1
+TAM subtypes (Ma 2022),Reg-TAMs (immune regulatory),CCL2;CD274;CD40;CD80;CD86;CHIT1;CX3CR1;HLA-A;HLA-C;HLA-DQA1;HLA-DQB1;HLA-DRA;HLA-DRB1;HLA-DRB5;ICOSLG;IL10;ITGA4;LGALS9;MARCO;MRC1;TGFB2,Apoe;Arg1;C1qa;Ccl2;Cd63;Clec4d;Cx3cr1;Gpnmb;Hilpda;Hmox1;Il7r;Mrc1;Pf4;Spp1;Trem2;Vegfa;Itga4;Cd274;Cd40;Cd80;Cd86;Chit1;Icoslg;Il10;Lgals9;Marco;Tgfb2
+TAM subtypes (Ma 2022),Inflam-TAMs (inflammatory cytokine-enriched),CCL2;CCL3;CCL4;CCL5;CCL20;CCL3L1;CCL3L3;CCL4L2;CCL4L4;CXCL1;CXCL2;CXCL3;CXCL5;CXCL8;G0S2;IL1B;IL1RN;IL6;INHBA;KLF2;KLF6;NEDD9;PMAIP1;S100A8;S100A9;SPP1,Cxcl1;Cxcl2;Cxcl3;Cxcl5;Ccl20;Ccl3l1;Il1rn;Il1b;G0s2;Inhba;Spp1;Ccl2;Ccl3;Ccl4;Ccl5;Il6;Klf2;Klf6;Nedd9;Pmaip1;S100a8;S100a9
+TAM subtypes (Ma 2022),LA-TAMs (lipid-associated),ACP5;APOE;APOC1;ATF1;C1QA;C1QB;C1QC;CCL18;CD163;CD36;CD63;CHI3L1;CTSB;CTSD;CTSL;F13A1;FABP5;FOLR2;GPNMB;IRF3;LGALS3;LIPA;LPL;MARCO;MERTK;MMP7;MMP9;MMP12;MRC1;NR1H3;NRF1;NUPR1;PLA2G7;RNASE1;SPARC;SPP1;TFDP2;TREM2;ZEB1,Acp5;Apoc1;Apoe;C1qa;C1qb;C1qc;Ccl8;Cd163;Mrc1;Cd36;Cd63;Ctsb;Ctsd;Ctsl;Cxcl9;Fabp5;Folr2;Gpnmb;Lgals3;Marco;Trem2;Atf1;Chi3l1;F13a1;Irf3;Lipa;Lpl;Mertk;Mmp7;Mmp9;Mmp12;Nr1h3;Nrf1;Nupr1;Pla2g7;Rnase1;Sparc;Spp1;Tfdp2;Zeb1
+TAM subtypes (Ma 2022),Angio-TAMs (pro-angiogenic),ADAM8;AREG;BNIP3;CCL2;CCL4;CCL20;CD163;CD300E;CD44;CD55;CEBPB;CLEC5A;CTSB;EREG;FCN1;FLT1;FN1;HES1;IL1B;IL1RN;CXCL8;MAF;MIF;NR1H3;OLR1;PPARG;S100A8;S100A9;S100A12;SERPINB2;SLC2A1;SPIC;SPP1;THBS1;TIMP1;VCAN;VEGFA,Arg1;Adam8;Bnip3;Mif;Slc2a1;Areg;Ccl2;Ccl4;Ccl20;Cd163;Cd300e;Cd44;Cd55;Cebpb;Clec5a;Ctsb;Ereg;Fcn1;Flt1;Fn1;Hes1;Il1b;Il1rn;Maf;Nr1h3;Olr1;Pparg;S100a8;S100a9;Serpinb2;Spic;Spp1;Thbs1;Timp1;Vcan;Vegfa
+TAM subtypes (Ma 2022),RTM-TAMs (resident-tissue macrophage-like),C1QA;C1QB;C1QC;CCL7;CD163;CD5L;CD74;CETP;FOLR2;HLA-DPA1;HLA-DPB1;HLA-DRB1;MARCO;MAF;MS4A7;SLC40A1;VCAM1;VSIG4;CCL18;CCL23;CD52;FABP4;FBP1;LGALS3;MCEMP1;MRC1;MSR1;PPARG;RBP4;BIN1;CX3CR1;NAV3;P2RY12;SALL1;SIGLEC8;SLC1A3;LYVE1;PLTP;SEPP1,Krt79;Krt19;Car4;Bin1;Cst7;Cxcl13;Hexb;Nav3;P2ry12;Sall1;Siglech;Sparc;C1qa;C1qb;C1qc;Ccl7;Cd163;Cd5l;Cd74;Cetp;Folr2;Marco;Maf;Ms4a7;Slc40a1;Vcam1;Vsig4;Cd52;Fabp4;Fbp1;Lgals3;Mrc1;Msr1;Pparg;Rbp4;Cx3cr1;Slc1a3;Lyve1;Pltp
+TAM subtypes (Ma 2022),Prolif-TAMs (proliferating),CCNA2;CDC45;CDK1;H2AFC;HIST1H4C;HMGB1;HMGN2;MKI67;RRM2;STMN1;TOP2A;TUBA1B;TUBB;TYMS,Cdk1;Mki67;Stmn1;Top2a;Tubb;Ccna2;Cdc45;Hmgb1;Hmgn2;Rrm2;Tuba1b;Tyms
+Quality flags,Mitochondrial / stress,MT-CO1;MT-ND1;HSPA1A;FOS;JUN,mt-Co1;mt-Nd1;Hspa1a;Fos;Jun

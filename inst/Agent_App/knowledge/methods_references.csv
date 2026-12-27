@@ -1,0 +1,29 @@
+key,pmid,first_author,second_author,n_authors,year,journal,volume,pages,doi,title
+azimuth,34062119,Hao,,25,2021,Cell,184,3573-3587.e29,10.1016/j.cell.2021.04.048,Integrated analysis of multimodal single-cell data.
+cellcycle,27124452,Tirosh,,37,2016,Science,352,189-96,10.1126/science.aad0501,Dissecting the multicellular ecosystem of metastatic melanoma by single-cell RNA-seq.
+doubletfinder,30954475,McGinnis,,3,2019,Cell Syst,8,329-337.e4,10.1016/j.cels.2019.03.003,DoubletFinder: Doublet Detection in Single-Cell RNA Sequencing Data Using Artificial Nearest Neighbors.
+edger,19910308,Robinson,,3,2010,Bioinformatics,26,139-40,10.1093/bioinformatics/btp616,edgeR: a Bioconductor package for differential expression analysis of digital gene expression data.
+edgerql,27508061,Chen,,3,2016,F1000Res,5,1438,10.12688/f1000research.8987.2,From reads to genes to pathways: differential expression analysis of RNA-Seq experiments using Rsubread and the edgeR quasi-likelihood pipeline.
+harmony,31740819,Korsunsky,,10,2019,Nat Methods,16,1289-1296,10.1038/s41592-019-0619-0,"Fast, sensitive and accurate integration of single-cell data with Harmony."
+immgen,18800157,Heng,,3,2008,Nat Immunol,9,1091-4,10.1038/ni1008-1091,The Immunological Genome Project: networks of gene expression in immune cells.
+leiden,30914743,Traag,,3,2019,Sci Rep,9,5233,10.1038/s41598-019-41695-z,From Louvain to Leiden: guaranteeing well-connected communities.
+mouserna,30858345,Benayoun,,9,2019,Genome Res,29,697-709,10.1101/gr.240093.118,Remodeling of epigenome and transcriptome landscapes with aging in mice reveals widespread induction of inflammatory responses.
+osca,31792435,Amezquita,,17,2020,Nat Methods,17,137-145,10.1038/s41592-019-0654-x,Orchestrating single-cell analysis with Bioconductor.
+propeller,36005887,Phipson,,6,2022,Bioinformatics,38,4720-4726,10.1093/bioinformatics/btac582,propeller: testing for differences in cell type proportions in single cell data.
+pseudobulk,34584091,Squair,,14,2021,Nat Commun,12,5692,10.1038/s41467-021-25960-2,Confronting false discoveries in single-cell differential expression.
+scater,28088763,McCarthy,,4,2017,Bioinformatics,33,1179-1186,10.1093/bioinformatics/btw777,"Scater: pre-processing, quality control, normalization and visualization of single-cell RNA-seq data in R."
+scdblfinder,35814628,Germain,,5,2021,F1000Res,10,979,10.12688/f1000research.73600.2,Doublet identification in single-cell sequencing data using scDblFinder.
+scgate,35258562,Andreatta,,3,2022,Bioinformatics,38,2642-2644,10.1093/bioinformatics/btac141,scGate: marker-based purification of cell types from heterogeneous single-cell RNA-seq datasets.
+sctransform,31870423,Hafemeister,Satija,2,2019,Genome Biol,20,296,10.1186/s13059-019-1874-1,Normalization and variance stabilization of single-cell RNA-seq data using regularized negative binomial regression.
+sctransform2,35042561,Choudhary,Satija,2,2022,Genome Biol,23,27,10.1186/s13059-021-02584-9,Comparison and evaluation of statistical error models for scRNA-seq.
+seurat2,29608179,Butler,,5,2018,Nat Biotechnol,36,411-420,10.1038/nbt.4096,"Integrating single-cell transcriptomic data across different conditions, technologies, and species."
+seurat3,31178118,Stuart,,10,2019,Cell,177,1888-1902.e21,10.1016/j.cell.2019.05.031,Comprehensive Integration of Single-Cell Data.
+seurat5,37231261,Hao,,11,2024,Nat Biotechnol,42,293-304,10.1038/s41587-023-01767-y,"Dictionary learning for integrative, multimodal and scalable single-cell analysis."
+singler,30643263,Aran,,12,2019,Nat Immunol,20,163-172,10.1038/s41590-018-0276-y,Reference-based analysis of lung single-cell sequencing reveals a transitional profibrotic macrophage.
+tam_ma,35690521,Ma,,3,2022,Trends Immunol,43,546-563,10.1016/j.it.2022.04.008,Macrophage diversity in cancer revisited in the era of single-cell omics.
+ucell,34285779,Andreatta,Carmona,2,2021,Comput Struct Biotechnol J,19,3796-3798,10.1016/j.csbj.2021.06.043,UCell: Robust and scalable single-cell gene signature scoring.
+umap,30531897,Becht,,8,2018,Nat Biotechnol,,,10.1038/nbt.4314,Dimensionality reduction for visualizing single-cell data using UMAP.
+cellchat,33597522,Jin,Guerrero-Juarez,9,2021,Nat Commun,12,1088,10.1038/s41467-021-21246-9,Inference and analysis of cell-cell communication using CellChat.
+cellchat2,39289562,Jin,Plikus,3,2025,Nat Protoc,20,180-219,10.1038/s41596-024-01045-4,CellChat for systematic analysis of cell-cell communication from single-cell transcriptomics.
+gsea,16199517,Subramanian,Tamayo,11,2005,Proc Natl Acad Sci U S A,102,15545-50,10.1073/pnas.0506580102,Gene set enrichment analysis: a knowledge-based approach for interpreting genome-wide expression profiles.
+msigdb_hallmark,26771021,Liberzon,Birger,6,2015,Cell Syst,1,417-425,10.1016/j.cels.2015.12.004,The Molecular Signatures Database (MSigDB) hallmark gene set collection.
