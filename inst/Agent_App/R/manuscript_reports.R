@@ -95,7 +95,9 @@ methods_text <- function(s) {
     ", Bonferroni-adjusted p < 0.05). For display and annotation, markers detected in at least 25% of the cluster were ranked by log2 fold change multiplied by the difference in detection fraction. ")
   # Annotation
   runs <- s$reference$runs %||% list(); meth <- vapply(runs,function(r) r$method,""); ann <- character()
-  if(any(meth=="scFlowGate")) ann <- c(ann,paste0("flow-cytometry-style hierarchical gating (scFlowGate, Shaw Lab; CD45, lineage and cell-type gates from a curated marker table, ",sp," version)"))
+  if(any(meth=="scFlowGate")) {sr <- runs[meth=="scFlowGate"][[sum(meth=="scFlowGate")]]; sv <- sub(" \\(bundled copy\\)","",sfg_version(sr$provenance$source %||% ""))
+    ann <- c(ann,paste0("flow-cytometry-style hierarchical gating (scFlowGate",if(!is.na(sv)) paste0(" v",sv),", Shaw Lab, Moffitt Cancer Center; ",sfg_url,
+      "; CD45, lineage and cell-type gates from a curated marker table with a key paper for each marker, ",sp," gate table)"))}
   if(any(grepl("scGate",meth))) ann <- c(ann,paste0("scGate marker-based gating",c_("scgate")))
   if(any(grepl("SingleR",meth))) {refs <- unique(vapply(runs[grepl("SingleR",meth)],function(r) r$reference,""))
     ann <- c(ann,paste0("SingleR",c_("singler")," against ",paste(refs,collapse=" and "),if(any(grepl("ImmGen",refs))) c_("immgen") else "",if(any(grepl("MouseRNAseq",refs))) c_("mouserna") else ""))}

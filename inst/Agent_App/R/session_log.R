@@ -24,6 +24,7 @@ sl_git <- function() {
 sl_pkgs <- function() {
   p <- c("shiny", "Seurat", "SeuratObject", "httr2", "scGate", "UCell", "SingleR", "celldex", "Azimuth", "SeuratData", "scDblFinder", "DoubletFinder", "harmony", "glmGamPoi", "presto", "openxlsx", "scFlowGate")
   v <- vapply(p, function(x) if (length(find.package(x, quiet = TRUE))) as.character(utils::packageVersion(x)) else "not installed", "")
+  if (identical(v[["scFlowGate"]], "not installed") && exists("sfg_version")) v[["scFlowGate"]] <- sfg_version() %||% "not installed"
   paste(sprintf("%s %s", p, v), collapse = "; ")
 }
 

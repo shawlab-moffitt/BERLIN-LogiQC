@@ -76,7 +76,7 @@ flow_steps <- function(s) {
   if(length(meth) || !is.null(s$cell_annotation$harmonized) || !is.null(s$cell_annotation$ranking)) {
     h <- s$cell_annotation$harmonized; rv <- s$cell_annotation$reviews %||% list()
     refs <- unique(unlist(lapply(runs,function(r) if(grepl("SingleR",r$method)) r$reference)))
-    add(stage="Annotate",title="Cell-type annotation",program=paste(c(if("scFlowGate" %in% meth) "scFlowGate",if(any(grepl("SingleR",meth))) flow_pkg("SingleR"),
+    add(stage="Annotate",title="Cell-type annotation",program=paste(c(if("scFlowGate" %in% meth) {sv <- sub(" \\(bundled copy\\)","",sfg_version(Filter(function(r) identical(r$method,"scFlowGate"),s$reference$runs %||% list())[[1]]$provenance$source %||% "")); if(is.na(sv)) "scFlowGate" else paste("scFlowGate",sv)},if(any(grepl("SingleR",meth))) flow_pkg("SingleR"),
         if(any(grepl("scGate",meth))) flow_pkg("scGate"),if(!is.null(s$cell_annotation$ranking)) "marker panels",if(!is.null(s$programs)) flow_pkg("UCell")),collapse="; "),
       params=c(if(length(refs)) paste0("SingleR references: ",paste(refs,collapse=", ")),
         if(!is.null(h)) paste0("Harmonized identity \u00b7 state (",h$source %||% "rules",")"),

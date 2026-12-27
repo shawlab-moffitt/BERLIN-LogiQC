@@ -4,7 +4,11 @@
 .Rproj.user/
 *.rds
 *.h5
+# data and result tables stay local (package_check_*.csv, exports, user data) ...
 *.csv
 *.tsv
-# bundled scFlowGate gate tables are code, not data
-!vendor/scFlowGate/extdata/*.tsv
+# ... except the app's own reference tables, which the app needs to run
+!knowledge/*.csv
+!scFlowGate/extdata/*.tsv
+# GSEA gene-set library (large; licensed gene sets): copy locally, never commit
+knowledge/gsea/

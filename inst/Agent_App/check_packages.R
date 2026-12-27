@@ -91,7 +91,7 @@ for(i in chk) {e <- tryCatch({suppressPackageStartupMessages(loadNamespace(catal
   if(nzchar(e)) catalog$status[i] <- paste("INSTALLED BUT FAILS TO LOAD:",substr(gsub("\\s+"," ",e),1,120))}
 # scFlowGate: the app falls back to its bundled copy, so a missing package is not a problem
 i <- which(catalog$package=="scFlowGate" & catalog$status %in% c("MISSING","TOO OLD"))
-if(length(i) && dir.exists(file.path(app_dir,"vendor","scFlowGate"))) catalog$status[i] <- "ok"
+if(length(i) && dir.exists(file.path(app_dir,"scFlowGate"))) catalog$status[i] <- "ok"
 if(length(i)) catalog$feature[i] <- paste0(catalog$feature[i],if(catalog$status[i]=="ok") " - using the bundled copy" else "")
 
 # ---- report ----
