@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # scFlowGate (Shaw Lab): flow-cytometry-style gating, CD45 > lineage > cell type, human or mouse gate tables.
 register_tool("run_scflowgate",paste("Gate cells the way a cytometrist would with scFlowGate (Shaw Lab): CD45 split, lineage gates, then",
   "cell-type gates from a curated, paper-backed marker table, human or mouse by the confirmed species. Gives one call per cell, a call per",

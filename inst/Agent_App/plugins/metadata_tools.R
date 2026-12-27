@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Metadata explorer: column overview, summaries and enrichment tests (aggregate results only).
 register_tool("list_metadata_columns","List per-cell metadata columns with type (categorical or numeric), number of distinct values and missing values, plus saved cell subsets (names and sizes).","loaded",
   list(),function(s,a) list(columns=meta_agent_columns(s),subsets=lapply(meta_subsets(s),function(g) list(cells=length(g$cells),filter=g$description))),mutates=FALSE)

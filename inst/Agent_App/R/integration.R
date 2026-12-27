@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Normalization and batch integration, applied to the whole analysis.
 # Step 3 chooses LogNormalize or SCTransform (v2). With SCTransform, a batch column can be integrated
 # (CCA, RPCA or Harmony): PCA runs on the SCT assay, integration builds the "integrated" reduction, and

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # ---- gate assignment on logical gene x unit matrices (units = cells or clusters) ------
 .fg_assign <- function(Pos, Bri, NegL, present, g, lg, level1, min_score, min_coverage,
                        fail_penalty, ambiguity_margin, verbose = FALSE, Meas = NULL, cd45 = "PTPRC") {

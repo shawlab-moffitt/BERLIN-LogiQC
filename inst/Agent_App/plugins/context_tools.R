@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Draft the experimental context from methods text that the user pasted into the chat.
 # Fills the Playbook and Annotation context forms as a draft only; saving remains a researcher action.
 register_tool("propose_study_context","Fill the study and annotation context forms as a DRAFT from a paper's methods text the user provided. Pass only fields the text states, with short verbatim evidence phrases. The researcher reviews and saves; this does not confirm context.","loaded",

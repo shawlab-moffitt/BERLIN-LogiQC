@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Annotation per clustering resolution.
 # 1. Every cluster-level annotation column is also written with the resolution it describes, e.g.
 #    harmonized_label_res_0.5, final_cell_type_res_0.5, functional_program_res_0.5. The unsuffixed columns

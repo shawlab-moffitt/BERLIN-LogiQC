@@ -3,8 +3,9 @@ Type: Package
 Title: Flow-Cytometry-Style Hierarchical Gating of Single-Cell RNA-seq
 Version: 0.4.0
 Authors@R: c(
-    person("Shaw Lab, Moffitt Cancer Center", role = c("aut", "cre", "cph"),
-           email = "replace-with-maintainer-email@moffitt.org"))
+    person("Shaw Lab, Moffitt Cancer Center", role = c("aut", "cre"),
+           email = "replace-with-maintainer-email@moffitt.org"),
+    person("Moffitt Cancer Center", role = "cph"))
 Description: Annotates single cells the way a cytometrist gates them: a CD45
     (PTPRC) split, then lineage gates, then cell-type gates read from a curated
     marker table of 89 bone-marrow, blood, skin-resident, skin-cancer,
@@ -17,29 +18,15 @@ Description: Annotates single cells the way a cytometrist gates them: a CD45
     a lineage-mismatch quality control flags multi-lineage cells (possible
     doublets) and mixed clusters, and PTPRC splice-junction reads can resolve
     CD45RA / CD45RO isoform markers.
-License: MIT + file LICENSE
+License: BSD_3_clause + file LICENSE
 URL: https://github.com/shawlab-moffitt/scFlowGate
 BugReports: https://github.com/shawlab-moffitt/scFlowGate/issues
 Encoding: UTF-8
 Depends: R (>= 4.1)
-Imports:
-    Matrix,
-    methods,
-    stats,
-    utils,
-    graphics,
-    grDevices
-Suggests:
-    RANN,
-    ggplot2,
-    readxl,
-    SeuratObject,
-    SingleCellExperiment,
-    SummarizedExperiment,
-    testthat (>= 3.0.0),
-    knitr,
-    rmarkdown,
-    babelgene
+Imports: Matrix, methods, stats, utils, graphics, grDevices
+Suggests: RANN, ggplot2, readxl, SeuratObject, SingleCellExperiment,
+        SummarizedExperiment, testthat (>= 3.0.0), knitr, rmarkdown,
+        babelgene
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Roxygen: list(markdown = FALSE)

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Condition comparison (treatment / genotype). The design itself is set by the researcher in the tab.
 register_tool("get_condition_design",paste("Read the treatment/genotype comparison design (condition column, reference and test groups, replicate column, group descriptions),",
   "replicate counts per group, user-defined cell groupings, and the latest differential-expression and composition summaries. If the design is not confirmed,",

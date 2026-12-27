@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 register_tool("list_berlin_resources","List BERLIN tissue-specific ScType resources, species-aware panels, custom sets/gates, original pathway library availability and optional installed packages.","loaded",list(),function(s,a)be_resource_catalog(s),FALSE)
 register_tool("list_berlin_gene_sets","Find gene-set names and sizes using a literal query. For berlin_pathways, a query is required. No raw counts are returned.","loaded",
  list(source=str_param("Catalog tissue or panels/custom/berlin_pathways",40),query=ann_str_default("Literal case-insensitive search or all",120,"all")),

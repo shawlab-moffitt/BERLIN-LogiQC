@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Versioned knowledge base and deterministic audit orchestrator.
 pb_kb <- jsonlite::fromJSON("knowledge/qc_playbook.json",simplifyVector=FALSE)
 pb_records <- setNames(pb_kb$records,vapply(pb_kb$records,function(x)x$check_id,character(1)))

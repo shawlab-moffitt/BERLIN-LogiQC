@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # OpenAI Responses and OpenAI-compatible Chat Completions adapters.
 # Server-side keys and base URL: never rendered into UI or written to reports.
 agent_limit <- function(var,default,cap) {

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Survey first, evaluate afterwards.
 # Phase 1 (no model): run every applicable method, in stage order, through the same dispatcher and audit
 # log as the agent. Approval-only tools are never called; the survey stops at the QC approval.

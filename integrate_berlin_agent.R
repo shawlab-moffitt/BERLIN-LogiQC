@@ -1,4 +1,6 @@
 #!/usr/bin/env Rscript
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Apply only new BERLIN app and package launcher files to a local BERLIN clone.
 # No network, no git push, no package installation, no destructive replacements.
 args <- commandArgs(trailingOnly=TRUE)

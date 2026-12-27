@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Example extension: a deliberately small, transparent ligand-receptor screen.
 # No inferred significance, no pathway activation claim, no spatial evidence.
 lr_pairs <- data.frame(

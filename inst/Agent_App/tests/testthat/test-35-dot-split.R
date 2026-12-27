@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 test_that("DOT-01 dot heatmap rows can be grouped by any column and split by condition", {
   s <- fx_clustered()
   s$object$condition <- rep(c("WT","KO"), length.out = ncol(s$object))

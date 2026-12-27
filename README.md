@@ -1,8 +1,11 @@
 # BERLIN-LogiQC: agent-assisted single-cell QC and annotation (development build)
 
+[![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](LICENSE)
+
 This update extends **shawlab-moffitt/BERLIN — Basic Exploration of Single-Cell RNAseq Data and Lineages**.
 The original source baseline was BERLIN main, commit `f06896b7cc0545906d42874b89d4a760e90945fc`.
-The original GPL-3 package, documented exports, marker libraries and old UMAP app remain unchanged except
+BERLIN-LogiQC itself is BSD-3-Clause (see License below). The original BERLIN package (GPL-3), its documented exports,
+marker libraries and old UMAP app remain unchanged except
 for the new launcher, development version, added dependency declarations and README instructions.
 
 ## Installation
@@ -134,3 +137,19 @@ pseudobulk DE, composition, trajectory and multimodal inference remain QC-led re
 or future analysis adapters, not implemented algorithms. Existing connectivity is a descriptive
 ligand–receptor screen, not CellChat or validated communication evidence. Generic H5Seurat and
 metadata exports are not certified ISCVA-compliant. No diagnosis or clinical-grade claims.
+
+## License
+
+BERLIN-LogiQC is released under the **BSD 3-Clause License**. Copyright 2026 Moffitt Cancer Center.
+See [LICENSE](LICENSE) for the full text; each source file carries `SPDX-License-Identifier: BSD-3-Clause`.
+
+vendor/scFlowGate is a bundled copy of scFlowGate (https://github.com/shawlab-moffitt/scFlowGate), also BSD-3-Clause, Copyright 2026 Moffitt Cancer Center; an installed scFlowGate >= 0.4.0 is used instead when present.
+
+Components that keep their own licenses (not covered by the BSD-3-Clause license above):
+
+- knowledge/berlin_markers (ScType_*_Geneset_DB.rda): ScType tissue marker databases (Ianevski et al. 2022,
+  Nature Communications) as distributed with the BERLIN package; they remain under the license of their source
+  (ScType: GPL-3).
+- R packages the app calls (Seurat, SingleR, scGate, CellChat, UCell and others) are separate works under their own
+  licenses and are not distributed here. scGate models downloaded to references/ and the MSigDB gene-set library in
+  knowledge/gsea/ are kept locally and are not part of this repository.

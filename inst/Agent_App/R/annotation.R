@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Context-aware, evidence-based annotation. All labels are provisional and human-reviewed.
 ann_kb <- jsonlite::fromJSON("knowledge/cell_identity_panels.json",simplifyVector=FALSE)
 ann_panels <- setNames(ann_kb$panels,vapply(ann_kb$panels,function(p)p$id,character(1)))

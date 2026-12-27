@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Run from the app directory: Rscript tests/agent_memory_smoke.R
 # Offline mock-API tests of session-long agent memory and the decision trace.
 suppressMessages({library(Seurat);library(Matrix);library(ggplot2)})

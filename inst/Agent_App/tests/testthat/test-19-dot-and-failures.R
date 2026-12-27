@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # DOT: marker dot heatmap.  FAIL: the agent learns why a tool failed, does not retry it, and stops after repeated failures.
 use_app_dir()
 test_that("DOT-01 | top markers per cluster: each gene once, ordered by cluster, all upregulated", {

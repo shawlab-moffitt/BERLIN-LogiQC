@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Pre-ranked GSEA per cell type. The agent receives aggregate tables only.
 gsea_split <- function(x) {if(is.null(x) || identical(x,"none") || !nzchar(x)) return(NULL); v <- trimws(strsplit(x,";;",fixed=TRUE)[[1]]); v[nzchar(v)]}
 register_tool("run_gsea_de",paste("Differential expression for GSEA: for every cell type, Wilcoxon FindMarkers of test vs reference cells over all genes",

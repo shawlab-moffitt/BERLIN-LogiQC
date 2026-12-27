@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # PB: 17-stage QC playbook
 use_app_dir()
 test_that("PB-01 | the playbook audit enumerates all 68 checks", {

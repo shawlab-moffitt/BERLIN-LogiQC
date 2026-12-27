@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 register_tool("qc_diagnose","Run intensive QC on original counts: per-capture distributions, robust MAD outliers, coverage, technical proxies, sample issues and sensitivity. Does not remove cells.","loaded",
  list(mad_k=num("MAD multiplier for diagnostic flags",3,1.5,6)),function(s,a) qc_diagnose(s,a$mad_k))
 register_tool("preview_qc_global","Preview exact global filters and per-capture losses without removing cells. Only a human may approve. MT exclusion off by default.","loaded",

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # ---- QC: lineage mismatch --------------------------------------------------------------
 #' Lineage compatibility matrix for the multi-lineage QC
 #'

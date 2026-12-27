@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Autopilot: run the whole analysis without stopping. The researcher opts in by choosing Autopilot, which is
 # their approval for the default decisions below; every decision is recorded (audit origin "autopilot") and
 # listed afterwards so it can be reviewed or undone. Identity labels are still only proposed, never applied.

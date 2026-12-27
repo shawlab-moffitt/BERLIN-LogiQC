@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # SFG: scFlowGate flow-style gating (Shaw Lab), human and mouse gate tables
 use_app_dir()
 test_that("SFG-01 | scFlowGate loads (installed or bundled) with human and mouse gate tables", {

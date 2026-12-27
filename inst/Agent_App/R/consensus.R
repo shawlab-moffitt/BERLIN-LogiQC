@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Consensus across annotation methods, per cluster: marker ranking, scFlowGate (cluster call + QC status),
 # scGate, SingleR, Azimuth and any other reference run. Labels are mapped to a coarse lineage so methods that use
 # different names can be compared; the agent uses this table to propose one identity per cluster for human approval.

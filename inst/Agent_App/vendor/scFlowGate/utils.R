@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Internal helpers ---------------------------------------------------------------
 
 # Path to a file shipped in inst/extdata. Falls back to options(scFlowGate.extdata)

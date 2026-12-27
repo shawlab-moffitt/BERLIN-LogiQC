@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # UCell pathway scores and the feature explorer (metadata or gene; groups and conditions; replicate-aware statistics).
 fx_fixture <- function() {
   s <- fx_clustered(); n <- ncol(s$object)

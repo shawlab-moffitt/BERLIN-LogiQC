@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Clustering at several resolutions (default 0.2, 0.5, 1.0, 2.0), all kept. One level is active: it sets
 # seurat_clusters, which markers, annotation, expression plots and the condition comparison use. The others stay as
 # metadata columns (RNA_snn_res.<r>) and as groupings. For each level: cluster count, silhouette width on the

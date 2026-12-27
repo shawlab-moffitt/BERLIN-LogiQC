@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Slingshot trajectory: lineages, pseudotime in the metadata, trends, heatmap, condition comparison, agent tools.
 tr_fixture <- function() {
   s <- fx_clustered(); n <- ncol(s$object)

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Run separately only for the optional method(s) requested.
 # Rscript install_reference_optional.R singler scgate
 # Rscript install_reference_optional.R azimuth

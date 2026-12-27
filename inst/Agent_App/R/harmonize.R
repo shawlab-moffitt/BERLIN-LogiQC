@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Harmonized final annotation: one label per cluster that merges WHAT the cells are (identity, from the
 # consensus of every annotation and reference-mapping method plus the declared sort) with WHAT THEY ARE DOING
 # (state, from the functional program that is enriched in the cluster relative to the other clusters).

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Biological findings between conditions: themes, strength rules, targeted-gene check, report and slide integration.
 bf_fixture <- function() {
   s <- fx_clustered(); n <- ncol(s$object)

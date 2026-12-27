@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Use an existing analysis stored in an uploaded Seurat object: its embeddings (PCA, Harmony, UMAP, t-SNE),
 # cluster column and cell-type annotations, so the downstream tabs work without rerunning QC, normalization and
 # clustering. A quick QC then checks each existing cluster / cell type for low-quality, doublet-like or

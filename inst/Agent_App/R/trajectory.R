@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Trajectory analysis with slingshot (Street et al. 2018): lineages through the clusters, pseudotime per lineage,
 # gene / score trends along pseudotime, a pseudotime heatmap of scores (UCell / programs) or genes, and a
 # replicate-aware comparison of where cells of each condition sit along each lineage.

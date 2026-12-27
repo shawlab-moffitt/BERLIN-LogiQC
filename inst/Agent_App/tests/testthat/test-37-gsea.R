@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 gsea_fixture <- function() {
   s <- fx_clustered(); s$object$harmonized_label <- paste("Type",as.character(s$object$seurat_clusters))
   s$object$condition <- rep(c("WT","KO"),length.out=ncol(s$object)); s$object$sample <- paste0(s$object$condition,rep(1:2,each=2,length.out=ncol(s$object)))

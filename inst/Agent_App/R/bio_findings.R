@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Biological findings between conditions (genotype or treatment).
 # Gathers every test-vs-reference result already computed in the session (pseudobulk/Wilcoxon DE per group, GSEA,
 # functional-program scores per replicate, composition, CellChat) and groups the evidence into biological themes.

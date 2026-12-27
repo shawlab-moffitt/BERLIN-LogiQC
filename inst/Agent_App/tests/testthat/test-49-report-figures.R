@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # "Add to report": every click saves a separate figure; all of them reach the reports, the slide deck and the Quarto ZIP.
 rf_fx <- function() {
   s <- fx_clustered(); s$upload_name <- "demo.rds"; g <- rownames(s$object)[2:4]

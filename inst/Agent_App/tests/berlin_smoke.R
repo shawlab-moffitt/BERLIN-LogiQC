@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Run from inst/Agent_App: Rscript tests/berlin_smoke.R
 # Deterministic offline tests: no API, no atlas downloads.
 library(Seurat);library(Matrix);library(ggplot2)

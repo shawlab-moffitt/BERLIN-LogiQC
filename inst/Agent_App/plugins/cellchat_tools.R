@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # CellChat between annotated cell types. Returns only aggregate summaries to the agent.
 register_tool("run_cellchat",paste("Infer cell-cell communication with CellChat between annotated cell types (harmonized_label by default):",
   "ligand-receptor pairs with permutation p < 0.05, signaling pathways, sender/receiver roles; optionally separately per condition and compared.",

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # BERLIN adapters. Read-only queries and reversible evidence, never automatic cell deletion/labels.
 berlin_tissues <- c("adrenal","brain","eye","heart","immune","intestine","kidney","liver","lung","muscle","pancreas","placenta","spleen","stomach","thymus")
 be_default <- function() list(custom_sets=list(),custom_gates=list(),overlap=NULL,dotplot=NULL,cycle=NULL,tsne=NULL,resolutions=NULL,df=NULL,regression=NULL)

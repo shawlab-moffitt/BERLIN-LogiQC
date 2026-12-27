@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # DE: unfiltered per-cluster differential expression exported to Excel
 use_app_dir()
 de_state <- function() {

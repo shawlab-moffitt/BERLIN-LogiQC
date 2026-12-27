@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Pre-download every public model and reference BERLIN-LogiQC can use (into <repository>/references), once, so later analyses
 # need no internet and no download permission. Safe to re-run: anything already present is skipped.
 #

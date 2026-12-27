@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Unfiltered differential expression for every cluster, exported to Excel.
 # Each cluster vs all other cells (Wilcoxon, Seurat FindAllMarkers) for every gene: no minimum
 # detection, fold-change, p-value or cell-count filter, and both up- and down-regulated genes.

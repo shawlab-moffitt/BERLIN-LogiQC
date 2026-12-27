@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # BERLIN-LogiQC: check which R packages this computer has, which are missing, and how to install them.
 #
 # Run from inst/Agent_App (Terminal):
@@ -29,6 +31,7 @@ catalog <- rbind(
   pk("SingleCellExperiment","recommended","Bioconductor"), pk("BiocParallel","recommended","Bioconductor"),
   pk("presto","recommended","GitHub","immunogenomics/presto",feature="faster marker tests"),
   pk("DoubletFinder","recommended","GitHub","chris-mcginnis-ucsf/DoubletFinder",feature="second doublet method"),
+  pk("scFlowGate","recommended","GitHub","shawlab-moffitt/scFlowGate",min="0.4.0",feature="flow-style gating (bundled copy used if not installed)"),
   # ---- optional groups (install_reference_optional.R <group>) ----
   pk("SingleR","singler","Bioconductor",feature="SingleR reference mapping"), pk("celldex","singler","Bioconductor",feature="SingleR references"),
   pk("SummarizedExperiment","singler","Bioconductor"), pk("scran","singler","Bioconductor"),
@@ -68,7 +71,7 @@ scan_code <- function(dir) {
   a <- unlist(regmatches(code,gregexpr("\\b[A-Za-z][A-Za-z0-9.]*(?=:::?)",code,perl=TRUE)))
   b <- unlist(regmatches(txt,gregexpr("(requireNamespace|library|require|ref_require)\\(\"[A-Za-z][A-Za-z0-9.]*",txt)))
   b <- sub(".*\\(\"","",b)
-  base <- c("base","stats","utils","methods","grid","grDevices","graphics","tools","parallel","splines","BiocManager","remotes","rlang","scFlowGate")
+  base <- c("base","stats","utils","methods","grid","grDevices","graphics","tools","parallel","splines","BiocManager","remotes","rlang")
   setdiff(unique(c(a,b)),base)
 }
 extra <- setdiff(scan_code(app_dir),catalog$package)
@@ -86,6 +89,10 @@ catalog$status[old] <- "TOO OLD"
 chk <- which(catalog$status=="ok" & catalog$group %in% core_groups)
 for(i in chk) {e <- tryCatch({suppressPackageStartupMessages(loadNamespace(catalog$package[i])); ""},error=function(e) conditionMessage(e))
   if(nzchar(e)) catalog$status[i] <- paste("INSTALLED BUT FAILS TO LOAD:",substr(gsub("\\s+"," ",e),1,120))}
+# scFlowGate: the app falls back to its bundled copy, so a missing package is not a problem
+i <- which(catalog$package=="scFlowGate" & catalog$status %in% c("MISSING","TOO OLD"))
+if(length(i) && dir.exists(file.path(app_dir,"vendor","scFlowGate"))) catalog$status[i] <- "ok"
+if(length(i)) catalog$feature[i] <- paste0(catalog$feature[i],if(catalog$status[i]=="ok") " - using the bundled copy" else "")
 
 # ---- report ----
 line <- function(...) cat(...,"\n",sep="")

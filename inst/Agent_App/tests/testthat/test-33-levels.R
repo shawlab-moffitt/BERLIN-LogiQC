@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 test_that("LVL-01 | annotation columns carry the resolution, survive a level switch and are cleared by reclustering", {
   s<-fx_run(fx_annotated(),"score_functional_programs",groups="default",custom="none"); s<-fx_run(s,"harmonize_annotation",stage="no")
   r<-cl_fmt(s$clustering$active); nm<-names(s$object[[]])

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # CTX: draft the experimental context from a paper's methods text (researcher saves it)
 use_app_dir()
 ctx_methods_text <- paste("Bcl11b fl/fl mice were crossed with E8i-Cre mice to generate CD8 T cell specific Bcl11b knockout (KO) mice on a C57BL/6 background;",

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # PRIV: raw matrices, per-cell data and R objects never reach the model provider (OpenAI / vLLM)
 use_app_dir()
 # Register a temporary agent-callable tool that returns `payload`, call it as the agent, then remove it.

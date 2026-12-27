@@ -1,4 +1,6 @@
 #!/usr/bin/env Rscript
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Run the BERLIN unit-test suite and write a report.
 # Usage (from inst/Agent_App):  Rscript tests/run_unit_tests.R [output_dir]
 # Writes: BERLIN_unit_test_report.html, BERLIN_unit_test_results.csv, BERLIN_unit_test_junit.xml

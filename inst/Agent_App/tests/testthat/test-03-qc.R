@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # QC: diagnostics, previews and human approval
 use_app_dir()
 test_that("QC-01 | diagnostics compute per-cell metrics for every original cell", {

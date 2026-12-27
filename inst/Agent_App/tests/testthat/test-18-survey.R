@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # SURV: survey every applicable method locally (no model), then one restricted evaluation pass
 use_app_dir()
 test_that("SURV-01 | from a loaded dataset the survey runs QC diagnostics and previews, and stops before filtering", {

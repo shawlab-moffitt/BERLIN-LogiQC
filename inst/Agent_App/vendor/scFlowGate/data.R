@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # ---- data access -----------------------------------------------------------------
 .fg_get_data <- function(x, assay = NULL, layer = "data", reduction = "pca") {
   emb <- NULL

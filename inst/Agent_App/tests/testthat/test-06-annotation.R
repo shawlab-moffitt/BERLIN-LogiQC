@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # ANN: evidence-based identity ranking and the human review gate
 use_app_dir()
 test_that("ANN-01 | ranking requires confirmed experimental context", {

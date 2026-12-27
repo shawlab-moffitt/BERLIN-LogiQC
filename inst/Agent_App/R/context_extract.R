@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Draft the study and annotation context from a paper's methods text.
 # The result is only a draft: it fills the form fields, and the researcher reviews and saves them.
 # Nothing here confirms context, and the agent cannot save it.

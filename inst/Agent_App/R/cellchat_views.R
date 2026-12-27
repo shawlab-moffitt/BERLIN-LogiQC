@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Connectivity tab: CellChat between annotated cell types, plus the small built-in quick screen.
 
 cellchat_ui <- function() tabPanel("Connectivity",value="connectivity",

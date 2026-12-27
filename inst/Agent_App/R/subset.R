@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Cell subsetting before (re)running the analysis: keep or remove cells by gene expression (e.g. CD3E or CD3D > 0)
 # and/or metadata (e.g. sample in OTK1, OTW1; nCount_RNA > 1000; a cluster or annotation from an earlier run).
 # The subset becomes a new dataset at the "loaded" stage built from the raw counts of the kept cells, so QC,

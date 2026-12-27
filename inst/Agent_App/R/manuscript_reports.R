@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Three outputs (Report tab): (1) QC report, (2) analysis report, each with summary paragraphs, and (3) a Methods
 # section for a manuscript with references cited by PMID. Figures are drawn by the same functions as the app, each at
 # its own size (the old report drew every plot at 1000 x 620 px, which squeezed wide figures).

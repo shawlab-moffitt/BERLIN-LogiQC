@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # INT: normalization (SCTransform / LogNormalize) and batch integration applied to the whole analysis
 use_app_dir()
 int_state <- function(method="cca") {

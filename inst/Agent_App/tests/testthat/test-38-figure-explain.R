@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 fx_mock_send <- function(log) function(cfg,body) {log$n <- log$n+1L; log$last <- body
   list(output=list(list(type="message",content=list(list(type="output_text",
     text='{"title":"Cluster sizes","what_it_shows":"Cells per cluster.","key_findings":["Cluster 0 is largest"],"caveats":[],"next_steps":["Check markers"]}')))))}

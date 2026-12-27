@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Clustering levels: every kept resolution, the cluster tree, and switching the active level.
 register_tool("compare_cluster_levels",paste("Read the kept clustering levels: clusters, smallest cluster, silhouette, how cleanly each level nests in the one below,",
   "and top markers per cluster at each level where computed (run_cluster_level_markers). Use it to recommend which level to make active."),"clustered",

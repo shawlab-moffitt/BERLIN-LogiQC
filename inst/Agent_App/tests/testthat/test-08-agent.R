@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # AGT: tool-calling loop with scripted (mock) models, both API styles
 use_app_dir()
 exec_on <- function(env) function(n,a) {z<-dispatch(env$s,n,a,"agent"); env$s<-z$state; z$result}

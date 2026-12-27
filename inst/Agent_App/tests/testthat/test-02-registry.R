@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # REG: tool registry, argument validation, stage guards and audit
 use_app_dir()
 test_that("REG-01 | 96 tools are registered, 91 callable by the agent", {

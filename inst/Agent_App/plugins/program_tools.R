@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Functional programs: score, prioritize per cluster and cell, and write columns into the Seurat object.
 register_tool("score_functional_programs",paste("Score every cell for functional programs (default: T-cell states incl. stemness, exhaustion, effector, proliferation, IFN,",
   "plus activation, inflammatory, stress, hypoxia, MHC-II, OXPHOS), prioritize the top program per cluster and per cell, and write functional_program,",

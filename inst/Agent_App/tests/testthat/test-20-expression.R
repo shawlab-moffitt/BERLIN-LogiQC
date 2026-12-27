@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # EXP: Expression plots tab: lineage gene sets, dot heatmap grouping, violins
 use_app_dir()
 test_that("EXP-01 | every lineage set has human and mouse symbols, mouse in mouse case", {

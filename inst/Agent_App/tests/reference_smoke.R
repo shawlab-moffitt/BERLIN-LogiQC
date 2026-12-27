@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Rscript tests/reference_smoke.R
 # Real local reference data built from disjoint subsets of synthetic demo; no network/API.
 library(Seurat);library(Matrix);library(ggplot2)

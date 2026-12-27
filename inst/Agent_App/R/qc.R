@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # QC workbench: descriptive diagnostics, preview-only agent tools, explicit manual approval.
 qc_default_config <- function() list(group_field="", preparation="unknown", data_kind="unknown",doublet_rate=0)
 qc_configure <- function(s,group_field="",preparation="unknown",data_kind="unknown",doublet_rate=0) {
