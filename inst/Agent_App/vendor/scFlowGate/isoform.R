@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Isoform evidence from splice-junction reads: CD45RA / RB / RC / RO ----------------
 #
 # PTPRC (CD45) has three cassette exons (4 = A, 5 = B, 6 = C) between a constitutive

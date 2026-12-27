@@ -143,10 +143,10 @@ metadata exports are not certified ISCVA-compliant. No diagnosis or clinical-gra
 BERLIN-LogiQC is released under the **BSD 3-Clause License**. Copyright 2026 Moffitt Cancer Center.
 See [LICENSE](LICENSE) for the full text; each source file carries `SPDX-License-Identifier: BSD-3-Clause`.
 
+vendor/scFlowGate is a bundled copy of scFlowGate (https://github.com/shawlab-moffitt/scFlowGate), also BSD-3-Clause, Copyright 2026 Moffitt Cancer Center; an installed scFlowGate >= 0.4.0 is used instead when present.
+
 Components that keep their own licenses (not covered by the BSD-3-Clause license above):
 
-- vendor/scFlowGate (inst/Agent_App/vendor/scFlowGate): MIT License, Copyright 2026 Shaw Lab, Moffitt Cancer Center
-  (see its LICENSE.md).
 - knowledge/berlin_markers (ScType_*_Geneset_DB.rda): ScType tissue marker databases (Ianevski et al. 2022,
   Nature Communications) as distributed with the BERLIN package; they remain under the license of their source
   (ScType: GPL-3).

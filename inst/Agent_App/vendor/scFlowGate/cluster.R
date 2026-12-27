@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # ---- cluster-level annotation -------------------------------------------------------------
 #' Gate whole clusters and QC them
 #'

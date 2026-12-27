@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # ---- gate tables --------------------------------------------------------------
 #' Load the cell-type gate table
 #'

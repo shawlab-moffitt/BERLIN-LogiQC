@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # ---- reporting ------------------------------------------------------------------------
 #' @export
 print.fg_result <- function(x, ...) {

@@ -4,7 +4,15 @@
 # with human and mouse gate tables. Runs on a copy of the active object; never removes cells or
 # applies labels. Uses an installed scFlowGate >= 0.4.0 if present, otherwise the bundled copy.
 
-sfg_vendor_dir <- function() normalizePath(file.path(getOption("berlin.app_dir", "."), "vendor", "scFlowGate"), mustWork = FALSE)
+# Bundled copy: look next to the app (option berlin.app_dir, the working directory, BERLIN_APP_DIR, the installed BERLIN package).
+sfg_vendor_dir <- function() {
+  cand <- c(getOption("berlin.app_dir", NA), ".", Sys.getenv("BERLIN_APP_DIR", NA), system.file("Agent_App", package = "BERLIN"))
+  cand <- cand[!is.na(cand) & nzchar(cand)]
+  d <- file.path(cand, "vendor", "scFlowGate"); d <- d[dir.exists(d)]
+  normalizePath(if (length(d)) d[1] else file.path(cand[1], "vendor", "scFlowGate"), mustWork = FALSE)
+}
+sfg_install_hint <- 'remotes::install_github("shawlab-moffitt/scFlowGate")'
+sfg_available <- function() (requireNamespace("scFlowGate", quietly = TRUE) && utils::packageVersion("scFlowGate") >= "0.4.0") || dir.exists(sfg_vendor_dir())
 .sfg <- new.env(parent = emptyenv())
 sfg_env <- function() {
   if (!is.null(.sfg$env)) return(.sfg$env)
@@ -12,7 +20,9 @@ sfg_env <- function() {
     .sfg$env <- asNamespace("scFlowGate"); .sfg$source <- paste("installed scFlowGate", utils::packageVersion("scFlowGate"))
   } else {
     d <- sfg_vendor_dir()
-    if (!dir.exists(d)) stop("scFlowGate is not available: install it or keep vendor/scFlowGate in the app folder.")
+    if (!dir.exists(d)) stop("scFlowGate is not available. Install it with ", sfg_install_hint,
+      if (requireNamespace("scFlowGate", quietly = TRUE)) paste0(" (installed version ", utils::packageVersion("scFlowGate"), " is older than 0.4.0)") else "",
+      ", or keep vendor/scFlowGate in the app folder.")
     e <- new.env(parent = globalenv())
     for (f in sort(list.files(d, pattern = "\\.R$", full.names = TRUE))) eval(parse(f, encoding = "UTF-8"), envir = e)
     old <- options(scFlowGate.extdata = file.path(d, "extdata")); e$.berlin_extdata <- file.path(d, "extdata")
