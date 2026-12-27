@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Figure export: every figure gets a "Download figure" button that opens one dialog
 # (format PNG / PDF / SVG / TIFF, width, height, units, resolution). The figure is redrawn
 # from the same code as the on-screen plot, so the file matches what is shown.

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Quarto export: a ZIP with an executable Quarto document that re-runs this session's analysis from the input file,
 # the exact BERLIN-LogiQC source used (R/, plugins/, knowledge/), and the recorded decisions that cannot be recomputed
 # (model outputs, researcher-entered context and design). The data file itself is not included.

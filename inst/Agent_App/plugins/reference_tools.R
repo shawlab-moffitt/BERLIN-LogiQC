@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Only fixed catalog IDs, registered custom reference IDs and typed parameters may reach adapters.
 register_tool("list_annotation_references","List installed optional methods and documented reference catalog with species/tissue fit, local reference IDs, available gates and download permission. Catalog availability does not prove an atlas is downloaded.","loaded",
  list(),function(s,a)ref_list(s),FALSE)

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Shared fixtures for the BERLIN unit-test suite. testthat sources helper-*.R before the tests.
 # The working directory is set to the app directory by the runner (tests/run_unit_tests.R).
 suppressPackageStartupMessages({library(Seurat);library(Matrix);library(ggplot2)})
@@ -8,7 +10,7 @@ setwd(BERLIN_APP_DIR)
 use_app_dir <- function(env=parent.frame()) withr::local_dir(BERLIN_APP_DIR,.local_envir=env)
 if(!exists("BERLIN_APP_LOADED",envir=globalenv())) {
   for(f in c("ui_helpers","engine","qc","playbook","annotation","reference","berlin_extensions","registry","agent","agent_live","agent_gate","views",
-             "qc_views","berlin_views","report","de_export","integration","context_extract","scflowgate","survey","autopilot","consensus","live_log","session_log","expression_plots","condition","cluster_levels","annotation_agents","metadata_explorer","programs","figure_export","gene_symbols","harmonize","harmonize_levels","cellchat","cellchat_views","gsea","gsea_views","figure_explain","flowchart","pptx_report","bio_findings","feature_explorer","trajectory","subset","import_existing","umap_styles","report_figures","cell_cycle","manuscript_reports","quarto_export")) source(file.path("R",paste0(f,".R")),local=globalenv())
+             "qc_views","berlin_views","report","de_export","integration","context_extract","scflowgate","survey","autopilot","consensus","live_log","session_log","expression_plots","condition","cluster_levels","annotation_agents","metadata_explorer","programs","figure_export","gene_symbols","harmonize","harmonize_levels","cellchat","cellchat_views","gsea","gsea_views","figure_explain","flowchart","pptx_report","bio_findings","feature_explorer","trajectory","subset","import_existing","umap_styles","report_figures","supp_methods","cell_cycle","manuscript_reports","quarto_export")) source(file.path("R",paste0(f,".R")),local=globalenv())
   for(f in sort(list.files("plugins",pattern="\\.R$",full.names=TRUE))) source(f,local=globalenv())
   assign("BERLIN_APP_LOADED",TRUE,envir=globalenv())
 }

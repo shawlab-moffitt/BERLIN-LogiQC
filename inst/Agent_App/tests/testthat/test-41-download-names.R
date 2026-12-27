@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 test_that("DL-01 download names: keywords, dataset, date and time; letters, digits and underscores only", {
   when <- as.POSIXct("2026-12-22 14:05:00",tz="UTC")
   n <- dl_name("CellChat significant links","\u03b3\u03b4 T cell \u00b7 Tissue-resident (CD8+)",ext="csv",when=when)

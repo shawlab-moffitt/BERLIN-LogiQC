@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Pre-ranked GSEA of each cell type's differential expression between conditions.
 # 1. DE per cell type (the lab's script): for every cell type and comparison, Seurat FindMarkers (Wilcoxon) on the
 #    log-normalized RNA data over ALL genes (min.pct = 0, logfc.threshold = 0, both directions), plus CPM per condition

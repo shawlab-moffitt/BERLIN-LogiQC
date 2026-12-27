@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Model-based annotation steps. Only aggregate evidence leaves the computer: per-cluster marker gene tables
 # (gene, log2FC, % detected), method calls per cluster and the study context. Every request passes model_guard_check.
 #

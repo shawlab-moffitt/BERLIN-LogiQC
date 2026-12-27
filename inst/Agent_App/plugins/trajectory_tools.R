@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Slingshot trajectory analysis.
 register_tool("run_trajectory",paste("Fit slingshot lineages through the groups and compute pseudotime per lineage (metadata slingshot_pt, slingshot_pt_Lineage1, ...).",
   "group_by: cluster, identity, level:<res>, custom:<name> or a metadata column. reduction: umap or the PCA / integrated space. start: auto (naive / stem-like group if",

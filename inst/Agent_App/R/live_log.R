@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Real-time event log: one line per event, appended to a file as it happens, so a run that stops or hangs
 # still leaves a record. Records button presses (with mode and settings), every tool run (origin, status,
 # exact local error), every prompt sent to the model, Autopilot attempts and survey skips.

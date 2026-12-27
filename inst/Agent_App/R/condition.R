@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Condition comparison: treatment or genotype differences within each cluster, and cluster composition.
 #
 # Experimental design (saved by the researcher, part of the study context):

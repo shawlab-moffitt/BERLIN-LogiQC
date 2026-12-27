@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 options(shiny.maxRequestSize=2*1024^3)   # 2 GB uploads (processed Seurat objects can be large)
 library(shiny)
 library(Seurat)
@@ -24,6 +26,7 @@ source("R/subset.R")
 source("R/import_existing.R")
 source("R/umap_styles.R")
 source("R/report_figures.R")
+source("R/supp_methods.R")
 source("R/manuscript_reports.R")
 source("R/quarto_export.R")
 source("R/figure_export.R")
@@ -61,7 +64,7 @@ for(f in sort(list.files("plugins",pattern="\\.R$",full.names=TRUE))) source(f)
 
 ui <- fluidPage(
   tags$head(tags$title("BERLIN-LogiQC"),tags$link(rel="stylesheet",type="text/css",href=www_versioned("styles.css")),tags$script(src=www_versioned("agent_live.js")),tags$meta(name="viewport",content="width=device-width, initial-scale=1")),
-  div(class="topbar",div(class="brand",div(class="brand-mark",icon("project-diagram")),div(tags$strong("BERLIN-LogiQC"),tags$small("Agent-assisted single-cell analysis"))),
+  div(class="topbar",div(class="brand",div(class="brand-mark",icon("project-diagram")),div(tags$strong("BERLIN-LogiQC"),tags$small("Agent-assisted single-cell analysis"),tags$small(class="brand-license","\u00a9 2026 Moffitt Cancer Center \u00b7 BSD-3-Clause license"))),
       div(class="header-right",uiOutput("stage_badge"),span(class="research-tag","Research use only"))),
   div(class="workspace",
       div(class="sidebar",
@@ -236,7 +239,9 @@ ui <- fluidPage(
                 div(class="inline-inputs",action("rep_ai","Write summary paragraphs with AI"),uiOutput("rep_ai_status")),
                 div(class="download-row",downloadButton("rep_qc","1 \u00b7 QC report (HTML)"),downloadButton("rep_analysis","2 \u00b7 Analysis report (HTML)"),
                   downloadButton("rep_methods_md","3 \u00b7 Methods (Markdown)"),downloadButton("rep_methods_html","Methods (HTML, opens in Word)"),
+                  downloadButton("rep_supp","Supplementary methods: gene lists (Excel)"),
                   downloadButton("rep_quarto","4 \u00b7 Quarto document + source code (ZIP)"),downloadButton("rep_pptx","6 \u00b7 Slide deck (PowerPoint)")),
+                tags$p(class="muted","The Supplementary methods workbook lists every gene list used in this session's analyses (QC gene patterns, cell-cycle genes, reference gates and identity panels, functional programs, TAM subtypes, UCell pathways, annotation evidence, marker dot plots, condition themes, GSEA gene sets and leading edges, CellChat pairs, cluster markers, genes in figures added to the report), with the genes measured in this dataset and each step's settings. It holds gene lists only, no expression values or barcodes."),
                 tags$p(class="muted","The analysis report and slide deck lead with the biological findings between the test and reference condition when a comparison design is set. The slide deck (16:9) has an introduction (dataset, design, aims), the analytical pipeline and your inputs, the Methods with references, one results slide per analysis (figure with key points), key findings and an appendix (full flowchart, software). Write the AI summary first if you want it used for the results overview."),
                 tags$p(class="muted","The ZIP holds an executable Quarto document that re-runs this session's steps from your data file with the exact BERLIN-LogiQC code used, plus the decisions that cannot be recomputed (your settings and model outputs). Your data is not included."),
                 tags$h4("Methods preview"),uiOutput("rep_methods_preview"),
@@ -1343,6 +1348,7 @@ server <- function(input,output,session) {
   output$rep_analysis <- rep_dl("analysis_report","html",write_analysis_report_v2)
   output$rep_methods_md <- rep_dl("Methods","md",function(st,f) write_methods_file(st,f,"md"))
   output$rep_methods_html <- rep_dl("Methods","html",function(st,f) write_methods_file(st,f,"html"))
+  output$rep_supp <- rep_dl("Supplementary_methods_gene_lists","xlsx",write_supp_methods_xlsx)
   output$rep_quarto <- rep_dl("Quarto_executable_analysis","zip",function(st,f) {write_quarto_bundle(st,f); s(audit_event(s(),"export_quarto",list(steps=length(qx_chunks(st))),"OK","manual"))})
   output$rep_methods_preview <- renderUI({req(at_least(s(),"loaded")); m<-tryCatch(methods_text(s()),error=function(e) NULL); req(m); HTML(methods_html(m))})
   output$report <- downloadHandler(function() dl_name("analysis_report_basic",ext="html"),function(file){write_report(s(),file)})

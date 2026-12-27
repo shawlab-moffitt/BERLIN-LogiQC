@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # INP: input contracts and data loading
 use_app_dir()
 test_that("INP-01 | demo data loads 400 cells into stage 'loaded'", {

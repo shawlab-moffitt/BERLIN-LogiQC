@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: BSD-3-Clause | Copyright 2026 Moffitt Cancer Center */
 :root{--ink:#203542;--muted:#657886;--line:#dfe7eb;--accent:#146f76;--bg:#f2f6f8;--soft:#e9f4f3}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px}
@@ -155,3 +156,5 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-sys
 .modal .subset-rule .inline-inputs{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:flex-end}
 .subset-preview table{border-collapse:collapse;font-size:12.5px;margin:4px 0 12px}
 .subset-preview td,.subset-preview th{padding:3px 12px 3px 0;border-bottom:1px solid #eef0f2;text-align:left}
+
+.brand small.brand-license{margin-top:2px;font-size:10px;color:#8fb6b8}

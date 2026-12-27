@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 annotation_ui <- function() {
   lineage_ids<-sort(unique(vapply(ann_panels,function(p)p$lineage,character(1))))
   selection<-list("Broad lineages"=setNames(lineage_ids,paste(lineage_ids,"lineage")),

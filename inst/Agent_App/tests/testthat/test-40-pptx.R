@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 test_that("PPT-01 slide deck: title, introduction, pipeline, methods, results, key findings, appendix", {
   skip_if_not_installed("officer")
   s <- fx_clustered(); s$upload_name <- "demo.rds"; f <- tempfile(fileext=".pptx")

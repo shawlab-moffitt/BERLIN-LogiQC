@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # BER/REF: original BERLIN resources and reference mapping adapters
 use_app_dir()
 test_that("BER-01 | all 15 ScType tissue resources load with unique set names", {

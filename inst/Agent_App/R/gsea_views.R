@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # GSEA tab: DE per cell type (all genes) -> ranked list -p x sign(log2FC) -> fgsea on chosen collections/pathways.
 
 gsea_ui <- function() tabPanel("GSEA",value="gsea",

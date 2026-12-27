@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # APP: Shiny app starts and its server wiring works
 use_app_dir()
 test_that("APP-01 | all R source files parse", {

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # RPT: report and export
 use_app_dir()
 test_that("RPT-01 | the HTML report is produced with embedded figures", {

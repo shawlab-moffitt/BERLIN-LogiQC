@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # "Add to report": every figure has a button that saves that exact figure, as drawn at that moment with the settings
 # on screen, into the session's list of report figures (s$report_figs). Each click adds a new entry, so the same panel
 # can contribute several figures (different genes, styles, splits, ...). The list is shown in the Report tab, where

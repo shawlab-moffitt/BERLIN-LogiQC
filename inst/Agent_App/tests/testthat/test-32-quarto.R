@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 test_that("QMD-01 | the Quarto bundle holds the document, the source code and the recorded decisions, and replays every analysis step", {
   s<-fx_run(fx_annotated(),"score_functional_programs",groups="default",custom="none")
   s<-audit_event(s,"configure_condition_design",list(condition="condition",reference="ctrl",test="stim",replicate="none"),"OK","manual")

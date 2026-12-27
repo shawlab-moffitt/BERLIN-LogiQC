@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Shared analysis engine. All analysis functions return a new session state.
 new_state <- function() list(object=NULL, raw=NULL, stage="empty", source=NULL,
   qc=NULL, qc_config=list(group_field="",preparation="unknown",data_kind="unknown",doublet_rate=0),

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # UMAP styles (Embedding tab): publication / artistic renderings of the embedding with optional packages.
 # Every style that needs a package checks for it; styles with a built-in equivalent fall back to it and say so in the
 # caption, the others show how to install the package.

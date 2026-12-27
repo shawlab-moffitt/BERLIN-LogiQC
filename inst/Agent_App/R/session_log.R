@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # A readable session log (Markdown) to send to whoever helps debug the app: what ran, in what order,
 # what failed or was skipped and why, which mode and settings were used, and where the analysis stopped.
 # It contains no expression values, no cell barcodes and no API key.

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # PROG: functional programs written to the Seurat object
 use_app_dir()
 test_that("PROG-01 | the default library includes stemness, exhaustion, effector, proliferation and general programs", {

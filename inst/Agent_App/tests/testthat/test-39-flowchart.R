@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 test_that("FLOW-01 flowchart lists the steps run, with programs, parameters, inputs, who and when", {
   s <- fx_clustered(); s$upload_name <- "my_study.rds"; s$loaded_at <- "2026-12-22 09:00:00 UTC"
   st <- flow_steps(s); ti <- vapply(st,function(z) z$title,"")

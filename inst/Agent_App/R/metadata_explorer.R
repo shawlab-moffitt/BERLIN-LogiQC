@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Metadata explorer: browse and search the per-cell table, save filtered cells as a named subset, summarize columns,
 # and test whether categories or values are enriched between groups.
 #

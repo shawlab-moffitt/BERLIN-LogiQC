@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # A registry entry is both a JSON function-tool schema and an executable R adapter.
 # Never evaluate model-generated code. Validators and stage guards are shared by UI and API.
 registry <- new.env(parent=emptyenv())

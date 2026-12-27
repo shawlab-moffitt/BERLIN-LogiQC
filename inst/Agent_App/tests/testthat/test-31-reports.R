@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 mock_summary <- function(record=NULL) function(config,body) {if(!is.null(record)) record(body$input[[1]]$content)
   list(output=list(fmsg(jsonlite::toJSON(list(qc_summary=list("QC para one.","QC para two."),analysis_summary=list("Analysis one.","Analysis two.")),auto_unbox=TRUE))))}
 test_that("REP-01 | methods text uses only verified references, cites by PMID and reflects the parameters used", {

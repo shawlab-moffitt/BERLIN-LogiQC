@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 test_that("GENE-01 | inspect_gene takes several genes, gives a per-cluster table and square panels", {
   s<-fx_run(fx_clustered(),"inspect_gene",gene="NKG7, CD3D,MS4A1")
   expect_equal(s$feature$genes,c("NKG7","CD3D","MS4A1"))

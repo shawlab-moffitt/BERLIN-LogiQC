@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # scFlowGate (Shaw Lab): flow-cytometry-style hierarchical gating, CD45 > lineage > cell type,
 # with human and mouse gate tables. Runs on a copy of the active object; never removes cells or
 # applies labels. Uses an installed scFlowGate >= 0.4.0 if present, otherwise the bundled copy.

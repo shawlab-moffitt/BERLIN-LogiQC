@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Approval cards in the agent panel.
 # The agent cannot approve a QC plan or a cell identity (those tools are human-only). When it stops at
 # one of those gates, this shows the decision right in the agent panel with one-click buttons, applies

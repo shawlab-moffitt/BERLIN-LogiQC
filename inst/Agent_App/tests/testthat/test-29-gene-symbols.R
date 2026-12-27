@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 test_that("SYM-01 | human symbols find mouse genes by case or ortholog, and the reverse", {
   mouse<-c("Cd8a","Fcgr4","Tcf7","H2-Eb1","Xist","Mki67")
   m<-gene_map(c("CD8A","FCGR3A","Tcf7","HLA-DRB1","GNLY"),mouse)

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 #' Launch the BERLIN agent-assisted analysis workbench
 #'
 #' This Shiny application runs local Seurat analyses, quality-control playbook

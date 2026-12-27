@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 qc_require <- function(s) { if(is.null(s$qc_diagnostics)) stop("Run QC diagnostics first.");s$qc_diagnostics }
 qc_sample <- function(m,n=20000L) {
   if(nrow(m)>n) m[unique(round(seq(1,nrow(m),length.out=n))),,drop=FALSE] else m

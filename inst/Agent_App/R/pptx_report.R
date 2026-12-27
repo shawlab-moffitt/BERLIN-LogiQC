@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # PowerPoint report (16:9): title, introduction, analytical pipeline, methods (with references), results (one slide per
 # analysis with its key figure and rule-based takeaways), key findings, appendix (full flowchart, software).
 # Built with officer from the session state; every slide is drawn on the blank layout at fixed positions.

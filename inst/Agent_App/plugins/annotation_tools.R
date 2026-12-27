@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Agent may calculate evidence and stage a proposal, never approve labels.
 ann_str_default <- function(desc,max,default) list(type="string",description=desc,maxLength=max,default=default)
 register_tool("rank_cell_identities","Rank candidate cell identities separately from functional states using measured positive cluster markers and confirmed study context. Does not apply labels.","clustered",

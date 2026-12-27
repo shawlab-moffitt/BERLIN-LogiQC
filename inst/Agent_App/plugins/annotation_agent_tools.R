@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Model-based annotation: the agent reads each cluster's upregulated gene table; debate results are read-only.
 register_tool("run_agent_marker_annotation",paste("Annotate every cluster from its upregulated marker genes (top genes with log2FC and % detected) and the study context,",
   "using the model's own knowledge. Stored as the annotation method 'Agent marker reading', so it joins the consensus. Needs find_markers."),"clustered",

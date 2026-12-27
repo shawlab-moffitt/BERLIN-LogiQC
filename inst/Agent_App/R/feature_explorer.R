@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Pathway scores (UCell) and a feature explorer: any metadata column or gene, on the UMAP or as violin/box plots,
 # compared across groups (clusters, annotations) and between conditions within each group, with statistics that
 # respect the replicate structure (cells from one sample are not independent).
@@ -17,6 +19,7 @@ ucell_score <- function(s,pathways=character(),custom="",min_genes=3,max_sets=60
   sets <- c(sets,ucell_parse_custom(custom)); if(!length(sets)) stop("Choose at least one pathway or type a gene set (Name: Gene1, Gene2, ...).")
   if(length(sets)>max_sets) stop("Score at most ",max_sets," gene sets at a time.")
   a <- expr_assay(s); obj <- s$object; univ <- rownames(obj[[a]])
+  listed <- lapply(sets,function(g) unique(as.character(g)))
   sets <- lapply(sets,function(g) bf_ci(unique(g),univ)); n <- lengths(sets)
   short <- names(sets)[n<min_genes]; sets <- sets[n>=min_genes]
   if(!length(sets)) stop("No gene set has at least ",min_genes," genes measured in this dataset.")
@@ -32,7 +35,9 @@ ucell_score <- function(s,pathways=character(),custom="",min_genes=3,max_sets=60
   s$object <- obj
   info <- data.frame(column=cols,gene_set=orig,genes_used=unname(lengths(sets)),method=method,stringsAsFactors=FALSE)
   old <- s$ucell$table; if(!is.null(old)) old <- old[!old$column %in% cols,,drop=FALSE]
-  s$ucell <- list(table=rbind(old,info),method=method,assay=a,time=format(Sys.time(),"%Y-%m-%d %H:%M"),too_small=short)
+  keep_old <- function(x) if(is.null(x)) list() else x[setdiff(names(x),cols)]
+  s$ucell <- list(table=rbind(old,info),method=method,assay=a,time=format(Sys.time(),"%Y-%m-%d %H:%M"),too_small=short,
+    genes=c(keep_old(s$ucell$genes),stats::setNames(lapply(sets,unname),cols)),listed=c(keep_old(s$ucell$listed),stats::setNames(listed[orig],cols)))
   s
 }
 ucell_summary <- function(s) {t <- s$ucell$table; if(is.null(t)) return(data.frame()); t[t$column %in% names(s$object[[]]),,drop=FALSE]}

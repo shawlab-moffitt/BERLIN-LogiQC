@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 test_that("FIG-01 | every figure format writes a file at the requested size and resolution", {
   s<-fx_run(fx_clustered(),"inspect_gene",gene="NKG7,CD3D")
   f<-list(q=quote(feature_plot(s)),env=environment(),size=NULL)

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Model connection set in the app: OpenAI key, Anthropic Claude key, or a private OpenAI-compatible (vLLM) server.
 test_that("CONN-01 session configs: presets, private /v1, key cleaning, keyless private servers", {
   base <- agent_config()

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # COV: covariates at normalization (regress out; extra Harmony factors) and protection of the compared condition
 use_app_dir()
 cov_fx <- function() {s<-fx_filtered(); set.seed(1); for(k in c("raw","object")) {s[[k]]$sex<-sample(c("F","M"),ncol(s[[k]]),TRUE); s[[k]]$genotype<-ifelse(s[[k]]$sample_id=="demo_A","WT","KO")}; s}

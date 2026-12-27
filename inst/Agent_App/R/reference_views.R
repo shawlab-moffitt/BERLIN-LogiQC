@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Reference-mapping panels, shown inside the Annotation tab (section "Context & reference mapping").
 reference_panels <- function() tagList(
   panel("1 · Reference selection and permissions",

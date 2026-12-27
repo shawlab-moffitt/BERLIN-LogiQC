@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # MEM: session memory and decision trace
 use_app_dir()
 new_tr <- function() list(steps=list(),requests=list(),memory_start=1L)

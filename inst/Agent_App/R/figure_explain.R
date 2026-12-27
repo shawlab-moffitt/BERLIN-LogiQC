@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # "Explain" pop-out for every figure: a floating, resizable window that redraws the figure at the window's size and
 # shows an agent's interpretation. The model never sees the image or any cell-level values: it gets a text digest of
 # the figure (labels, encodings and the plotted values, aggregated by group when there is one point per cell), the

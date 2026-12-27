@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Pathway scores (UCell) and feature comparisons across groups and conditions.
 register_tool("score_pathways_ucell",paste("Score every cell with UCell for gene sets from the gene-set library (names such as HALLMARK.E2F.TARGETS, comma-separated)",
   "and/or your own sets ('Name: GENE1, GENE2, GENE3; Name2: ...'). Adds one metadata column per set, named UCell_<set>."),"clustered",

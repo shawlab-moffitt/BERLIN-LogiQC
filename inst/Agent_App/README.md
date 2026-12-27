@@ -1,4 +1,7 @@
 # BERLIN — Agent-assisted single-cell analysis workbench
+
+[![License: BSD-3-Clause](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](LICENSE)
+
 Agent-assisted exploratory single-cell RNA sequencing analysis in R Shiny with a dedicated QC diagnostic and approval workflow.
 
 BERLIN is a local-first prototype. Its distinguishing design is that the same typed tool registry is used by manual controls and an LLM agent. The model selects functions, R executes them, and the model receives a bounded summary of the actual result. It cannot execute arbitrary R or shell commands, access uploaded files directly, or invent tools.
@@ -631,6 +634,25 @@ If no API key is set on the server (or it fails), the agent panel shows **Connec
 
 The outbound data guard applies to every provider: only aggregate summaries are sent, and requests that would contain cell barcodes, per-cell values or R objects are blocked before sending.
 
+### Supplementary methods workbook (gene lists)
+
+**Report tab > Supplementary methods: gene lists (Excel)** writes one workbook with every gene list that went into this
+session's analyses, for a manuscript's supplementary methods:
+
+- **Gene_sets**: one row per gene set, with its analysis, source, the genes listed in the source and the genes measured in
+  this dataset (scores use measured genes only). Covers QC gene patterns, cell-cycle S and G2/M genes, functional programs,
+  macrophage (TAM) subtypes, UCell pathway scores, genes that support each harmonized label, the marker dot heatmap, genes on
+  UMAP, the biological-findings themes compared between conditions, GSEA gene sets and the genes in figures added to the report.
+  Only analyses that were run appear.
+- **Gene_set_members**: the same, one row per gene (easy to filter).
+- **Parameters**: each analysis step with its program and settings.
+- When run: **scFlowGate_gates**, **Identity_panels**, **GSEA_leading_edge** (FDR < 0.25), **CellChat_LR_pairs** (p < 0.05),
+  **Cluster_markers_top25** and **Cell_subset_rules**.
+
+It holds gene lists and settings only, no expression values or cell barcodes. UCell scores computed before this version did
+not record their genes; library pathways are filled in from the gene-set library, custom sets are marked "genes not recorded"
+until scored again.
+
 ### Add figures to the reports ("Add to report")
 
 Every figure has an **Add to report** button next to Explain and Download figure. Each click saves that figure as it is
@@ -813,3 +835,19 @@ Verified on R 4.4.3 / Seurat 5.5.1 (Linux): the app launches, all 130 unit tests
 - Seurat FindAllMarkers reference: https://satijalab.org/seurat/reference/findallmarkers
 - OpenAI function calling guide: https://developers.openai.com/api/docs/guides/function-calling
 - OpenAI Responses migration: https://developers.openai.com/api/docs/guides/migrate-to-responses
+
+## License
+
+BERLIN-LogiQC is released under the **BSD 3-Clause License**. Copyright 2026 Moffitt Cancer Center.
+See [LICENSE](LICENSE) for the full text; each source file carries `SPDX-License-Identifier: BSD-3-Clause`.
+
+Components that keep their own licenses (not covered by the BSD-3-Clause license above):
+
+- vendor/scFlowGate (inst/Agent_App/vendor/scFlowGate): MIT License, Copyright 2026 Shaw Lab, Moffitt Cancer Center
+  (see its LICENSE.md).
+- knowledge/berlin_markers (ScType_*_Geneset_DB.rda): ScType tissue marker databases (Ianevski et al. 2022,
+  Nature Communications) as distributed with the BERLIN package; they remain under the license of their source
+  (ScType: GPL-3).
+- R packages the app calls (Seurat, SingleR, scGate, CellChat, UCell and others) are separate works under their own
+  licenses and are not distributed here. scGate models downloaded to references/ and the MSigDB gene-set library in
+  knowledge/gsea/ are kept locally and are not part of this repository.

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Functional programs: score every cell for a library of programs (T-cell states and general programs from
 # knowledge/lineage_gene_sets.csv, plus your own gene lists), then prioritize per cluster and per cell, and write
 # the result into the Seurat object next to the final cell type.

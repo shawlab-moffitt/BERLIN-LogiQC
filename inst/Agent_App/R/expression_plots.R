@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Expression plots tab: dot heatmap and violin plots for top markers, preset lineage gene sets or a gene list.
 # Expression is always log-normalized RNA. Figures are drawn locally; the agent gets only the gene/cluster table.
 

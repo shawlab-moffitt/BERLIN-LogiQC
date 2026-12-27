@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 cc_fixture <- function() {
   e<-new.env();utils::data("cc.genes.updated.2019",package="Seurat",envir=e); g<-unique(c(e$cc.genes.updated.2019$s.genes,e$cc.genes.updated.2019$g2m.genes))
   set.seed(3); bg<-paste0("GENE",1:600); n<-300; genes<-c(g,bg)

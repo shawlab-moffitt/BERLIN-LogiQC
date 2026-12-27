@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # SORT: a declared sorted population flags identities outside it as potentially false
 use_app_dir()
 fx_cd8_sorted <- function() {

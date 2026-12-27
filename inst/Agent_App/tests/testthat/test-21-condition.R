@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # CMP: Condition comparison tab: design, groupings, composition, per-cluster DE
 use_app_dir()
 cmp_add_design_cols <- function(s) {

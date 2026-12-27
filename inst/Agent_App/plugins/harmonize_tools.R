@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Harmonized final annotation (R/harmonize.R): identity from the consensus of methods + declared sort, state from the
 # enriched functional program. Local, no model. Staging makes proposals only; approval stays with the researcher.
 register_tool("harmonize_annotation",paste("Merge every annotation and reference-mapping method into one label per cluster: identity = consensus lineage",

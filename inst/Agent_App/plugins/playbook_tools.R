@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 register_tool("run_playbook_audit","Enumerate all 68 QC checks in step order. Run available deterministic screening adapters; label unavailable, not-yet, and review checks without fabricating results. Does not remove cells.","loaded",
  list(detail=num("Standard full audit",1,1,1,TRUE)),function(s,a) pb_audit(s))
 register_tool("get_playbook_check","Retrieve a versioned KB record and its current structured evidence, hypotheses, diagnostics and candidate fixes.","loaded",

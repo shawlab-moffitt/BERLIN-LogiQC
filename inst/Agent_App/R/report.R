@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Self-contained HTML report, no Pandoc needed. Escape all uploaded and model-derived text.
 esc <- function(x) as.character(htmltools::htmlEscape(as.character(x)))
 html_table <- function(x,limit=100L) {

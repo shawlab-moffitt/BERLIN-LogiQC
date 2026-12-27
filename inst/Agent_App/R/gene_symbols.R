@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Gene symbol matching between human and mouse, used wherever a built-in or typed gene list meets the data.
 # Order: exact symbol -> same symbol in another letter case (CD3D -> Cd3d) -> ortholog with a different name
 # (HLA-DRA -> H2-Ea, FCGR3A -> Fcgr4), in either direction. The data's own gene names decide the species, so this

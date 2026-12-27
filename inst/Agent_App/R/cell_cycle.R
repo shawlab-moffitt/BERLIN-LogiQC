@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Cell-cycle estimation, part of the initial QC (qc_diagnose).
 # As in Seurat: log-normalize (NormalizeData), then CellCycleScoring with cc.genes.updated.2019 (Tirosh et al. 2016),
 # mouse symbols matched by case or ortholog (gene_resolve). Adds per cell:

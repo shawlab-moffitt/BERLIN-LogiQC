@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Reference evidence is advisory and separate from the active Seurat object.
 ref_catalog <- data.frame(
   id=c("hpca","monaco","blueprint","dice","novershtern","immgen","mouse_rnaseq",

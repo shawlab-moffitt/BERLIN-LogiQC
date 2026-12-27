@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Analysis flowchart: one box per analysis step that was actually run (in order), with the program and version, key
 # parameters, the user's inputs and decisions (separate boxes on the right), who ran the step (user / agent / Autopilot)
 # and when (from the audit log). Built from the session state and audit log; nothing is sent anywhere.

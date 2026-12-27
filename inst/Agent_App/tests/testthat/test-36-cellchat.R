@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 test_that("CC-01 cell types come from the annotation column, small groups are left out", {
   s <- fx_clustered()
   s$object$harmonized_label <- ifelse(as.character(s$object$seurat_clusters) %in% c("0","1"),"T cell \u00b7 Effector + Cytotoxic","Myeloid cell")

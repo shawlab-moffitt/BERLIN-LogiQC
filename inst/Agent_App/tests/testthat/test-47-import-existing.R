@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Using the existing analysis in an uploaded Seurat object: embeddings, clusters, annotations, quick QC by group.
 imp_fixture <- function() {
   s <- fx_clustered(); x <- s$object

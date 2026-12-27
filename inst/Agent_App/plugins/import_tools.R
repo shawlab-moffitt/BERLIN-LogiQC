@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Quick QC by an existing cluster / annotation column (aggregate table only).
 register_tool("quick_qc_by_group",paste("Quick QC per group of a cluster or annotation column: cells, median UMI / genes / % mitochondrial / % ribosomal, % outlier cells,",
   "doublet scores if present, dominant sample, and review flags (robust z > 3 against all groups). Does not change the data."),"clustered",

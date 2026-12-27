@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # PIPE: normalization, PCA, clustering, markers - including accuracy on known simulated truth
 use_app_dir()
 test_that("PIPE-01 | normalization keeps raw counts intact in the counts layer", {

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 mock_harmonizer <- function(fn,record=NULL) function(config,body) {
   txt <- body$input[[1]]$content; if(!is.null(record)) record(txt)
   ks <- unique(sub('"cluster":"([0-9]+)"',"\\1",regmatches(txt,gregexpr('"cluster":"[0-9]+"',txt))[[1]]))

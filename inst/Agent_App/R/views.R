@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 palette <- c("#377B85","#E19A46","#7763B1","#74A95A","#D86E83","#6685B6","#A18A63","#5AAEAA")
 plot_style <- function() ggplot2::theme_minimal(base_size=12)+ggplot2::theme(
  plot.title=ggplot2::element_text(face="bold",size=14,color="#1D3442"),

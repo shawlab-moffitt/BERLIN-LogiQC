@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Expression plots tab: preset lineage gene sets for the dot heatmap.
 register_tool("list_lineage_gene_sets","List the preset lineage and cell-state gene sets (name, category, genes for the dataset's species) usable with run_lineage_dotplot.","loaded",
   list(),function(s,a) {sp<-lineage_species(s);list(species=sp,sets=data.frame(category=lineage_kb$category,group=lineage_kb$group,genes=lineage_kb[[sp]]))},mutates=FALSE)

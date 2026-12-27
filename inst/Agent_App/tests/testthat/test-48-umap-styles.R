@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # UMAP styles in the Embedding tab.
 test_that("STY-01 every installed style draws; missing ones explain how to install", {
   s <- fx_clustered(); n <- ncol(s$object); s$object$cond <- rep(c("WT","KO"),length.out=n); g <- rownames(s$object)[3]

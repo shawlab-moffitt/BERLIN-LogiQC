@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # LVL / AGA: clustering levels; agent marker reading and three-agent debate (scripted mock model)
 use_app_dir()
 lvl_fx <- function() {if(is.null(.fx$lvl)) .fx$lvl<-fx_run(fx_annotated(),"cluster_umap",dims=12,resolution=.5,k=15,levels="0.2,0.5,1.0,2.0"); .fx$lvl}

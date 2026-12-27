@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Cell subsetting by gene expression or metadata before (re)running the analysis.
 sb_fixture <- function() {s <- fx_loaded(); n <- ncol(s$object); s$object$sample <- rep(c("A","B","C"),length.out=n); s$raw$sample <- s$object$sample
   s$playbook$context$species <- "human"; s}

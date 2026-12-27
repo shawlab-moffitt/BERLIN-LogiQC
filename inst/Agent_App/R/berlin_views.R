@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # BERLIN extensions, placed in the workflow tab each belongs to (no separate BERLIN tab).
 be_capture_import_ui <- function() tags$details(tags$summary("Load several 10x captures"),
    tags$p(class="muted","Stage each called-cell capture (matrix, barcodes, features), then load them together; the capture becomes the QC group and the default integration batch."),

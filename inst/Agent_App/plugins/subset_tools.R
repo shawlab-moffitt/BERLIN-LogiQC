@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Subsetting cells by gene expression or metadata. Previews are agent-callable (aggregate counts only);
 # applying or undoing a subset restarts the analysis and stays a researcher decision.
 subset_rules_param <- str_param(paste("JSON array of rules. Gene rule: {\"type\":\"gene\",\"genes\":[\"CD3E\",\"CD3D\"],\"logic\":\"any|all|sum\",\"op\":\">\",\"value\":0,",

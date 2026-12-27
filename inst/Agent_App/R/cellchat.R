@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Cell-cell communication with CellChat (Jin et al. 2021, Nat Commun; CellChat v2, Jin et al. 2025, Nat Protoc).
 # Cells are grouped by the annotated cell types (harmonized_label by default, or any categorical column), so senders
 # and receivers are cell types, not raw graph clusters. Ligand and receptor expression are taken from the log-normalized

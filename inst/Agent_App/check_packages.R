@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # BERLIN-LogiQC: check which R packages this computer has, which are missing, and how to install them.
 #
 # Run from inst/Agent_App (Terminal):

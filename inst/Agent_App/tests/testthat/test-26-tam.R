@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # TAM: macrophage functional subtypes (Ma, Black & Qian, Trends Immunol 2022)
 use_app_dir()
 tam_sim <- function() {

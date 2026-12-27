@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright 2026 Moffitt Cancer Center
 // "reference" is a section of the Annotation tab.
 function berlinGoTab(tab){
   var inner = tab==='reference' ? 'methods' : (tab==='harmonized' ? 'harmonized' : null);

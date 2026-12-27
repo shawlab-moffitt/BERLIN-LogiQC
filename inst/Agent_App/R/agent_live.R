@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright 2026 Moffitt Cancer Center
 # Live view of what the agent is doing while a request runs.
 # Shiny holds back outputs and tab updates until a request finishes, so live progress is pushed
 # straight to the browser with custom messages (handled in www/agent_live.js). Everything here is
