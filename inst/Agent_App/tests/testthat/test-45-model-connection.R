@@ -58,3 +58,16 @@ test_that("CONN-05 the outbound guard still blocks cell-level data for Claude an
   expect_false(sent)
   expect_error(llm_json(s,"sys",paste(colnames(s$object)[1:20],collapse=" "),config=a,send=function(...) stop("sent")),"Withheld")
 })
+
+test_that("MC-10 connection failures give the specific reason; restricted keys are verified with a test request", {
+  expect_match(api_conn_hint("Failed to perform HTTP request.\nCaused by error:\n! SSL certificate problem: unable to get local issuer certificate"),"certificate.*CURL_CA_BUNDLE")
+  expect_match(api_conn_hint("Could not resolve host: api.openai.com"),"could not be found.*HTTPS_PROXY")
+  expect_match(api_conn_hint("Timeout was reached"),"did not answer in time")
+  expect_match(api_http_hint(401,"Incorrect API key provided: [key]."),"rejected.*401")
+  expect_match(api_http_hint(403,"Missing scopes: api.model.read."),"may not list models")
+  expect_match(api_http_hint(429,"You exceeded your current quota"),"no usable credit")
+  expect_match(api_http_hint(429,"Rate limit reached"),"Rate limit or quota")
+  r <- api_redact("Incorrect API key provided: sk-proj-abcdefghijklmnop1234.","sk-proj-abcdefghijklmnop1234"); expect_false(grepl("abcdefghijklmnop",r))
+  r <- api_redact("key sk-proj-abcdefghijklmnop1234 bad"); expect_false(grepl("abcdefghijklmnop",r))
+  x <- api_models(list(base="ftp://x",key="k",style="responses")); expect_length(x,0); expect_match(attr(x,"reason"),"http")
+})

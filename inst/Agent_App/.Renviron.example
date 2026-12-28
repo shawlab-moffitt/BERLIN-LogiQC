@@ -2,7 +2,7 @@
 BERLIN_API_STYLE=responses
 BERLIN_API_BASE=https://api.openai.com/v1
 # Use a model your key can access; the app checks this at startup and suggests alternatives if not.
-BERLIN_MODEL=gpt-6.1-terra
+BERLIN_MODEL=gpt-6-luna
 BERLIN_API_KEY=
 # For a trusted local OpenAI-compatible endpoint only:
 # BERLIN_API_STYLE=chat

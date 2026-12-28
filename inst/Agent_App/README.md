@@ -62,7 +62,7 @@ The app supports two function-calling API protocols. Put **your own** values in 
 ```dotenv
 BERLIN_API_STYLE=responses
 BERLIN_API_BASE=https://api.openai.com/v1
-BERLIN_MODEL=gpt-6.1-terra
+BERLIN_MODEL=gpt-6-luna
 BERLIN_API_KEY=your_api_key_here
 ```
 

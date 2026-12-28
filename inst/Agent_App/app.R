@@ -1130,7 +1130,7 @@ server <- function(input,output,session) {
       textInput("api_base","Server address",if(identical(cfg$source,"session")) cfg$base else api_presets[[p]]$base,width="100%"),
       uiOutput("api_base_help"),
       passwordInput("api_key","API key (kept in memory for this session only; never saved, logged or sent anywhere but this server)","",width="100%",placeholder="sk-... / sk-ant-... (leave empty for a private server without a key)"),
-      div(class="inline-inputs",selectizeInput("api_model","Model",width="360px",choices=c(if(identical(cfg$source,"session")) cfg$model,api_presets[[p]]$model),selected=if(identical(cfg$source,"session")) cfg$model else api_presets[[p]]$model,
+      div(class="inline-inputs",selectizeInput("api_model","Model",width="360px",choices=api_model_choices(p,if(identical(cfg$source,"session")) cfg$model),selected=if(identical(cfg$source,"session")) cfg$model else api_presets[[p]]$model,
         options=list(create=TRUE,placeholder="Type or list the models")),actionButton("api_list_models","List models",class="btn-sm")),
       uiOutput("api_modal_msg"),
       footer=tagList(if(nzchar(server_cfg$key) || identical(Sys.getenv("BERLIN_ALLOW_NO_KEY"),"true")) actionButton("api_use_server","Use server settings"),
@@ -1139,19 +1139,19 @@ server <- function(input,output,session) {
   api_msg <- reactiveVal(NULL)
   output$api_modal_msg <- renderUI({m <- api_msg(); if(is.null(m)) NULL else div(class=if(isTRUE(m$ok)) "note" else "empty-note",m$text)})
   output$api_base_help <- renderUI({tags$small(class="text-muted",switch(input$api_provider %||% "openai",
-    openai="OpenAI: keep the default address. Keys start with sk-.",
+    openai="OpenAI: keep the default address. Keys start with sk-. gpt-6-luna is OpenAI's most efficient model; pick another or type any model your key can use.",
     anthropic="Anthropic: keep the default address. Keys start with sk-ant-. Models such as claude-sonnet-5-5 or claude-haiku-5-5 (cheaper, faster).",
     private=paste("Private server: the OpenAI-compatible address of your server, e.g. http://hpctpa3pc0061:8193/v1 (/v1 is added if missing).",
       "For tool calling, vLLM must be started with --enable-auto-tool-choice and a --tool-call-parser for the model (e.g. hermes for Qwen).",
       "Only aggregate summaries are sent, the same as with OpenAI.")))})
   observeEvent(input$api_provider,{p <- input$api_provider; api_msg(NULL)
     if(!identical(cfg$source,"session") || !identical(cfg$provider,p)) {updateTextInput(session,"api_base",value=api_presets[[p]]$base)
-      updateSelectizeInput(session,"api_model",choices=api_presets[[p]]$model,selected=api_presets[[p]]$model)}},ignoreInit=TRUE)
+      updateSelectizeInput(session,"api_model",choices=api_model_choices(p),selected=api_presets[[p]]$model)}},ignoreInit=TRUE)
   api_tmp <- function() api_session_config(server_cfg,input$api_provider %||% "openai",input$api_base,input$api_key,if(nzchar(input$api_model %||% "")) input$api_model else "pending")
   observeEvent(input$api_list_models,{tmp <- tryCatch(api_tmp(),error=function(e) {api_msg(list(ok=FALSE,text=conditionMessage(e))); NULL}); req(tmp)
     if(!nzchar(tmp$key) && !identical(input$api_provider,"private")) {api_msg(list(ok=FALSE,text="Paste the API key first.")); return()}
     ids <- withProgress(message="Asking the server for its models",api_models(tmp))
-    if(!length(ids)) {api_msg(list(ok=FALSE,text="The server did not return a model list (wrong address or key, or the server does not list models). You can still type the model name.")); return()}
+    if(!length(ids)) {api_msg(list(ok=FALSE,text=paste0("No model list: ",attr(ids,"reason") %||% "the server did not return one."," You can still type the model name (e.g. gpt-6-luna) and press Test and use."))); return()}
     pick <- if(input$api_model %in% ids) input$api_model else ids[1]
     updateSelectizeInput(session,"api_model",choices=ids,selected=pick); api_msg(list(ok=TRUE,text=paste0(length(ids)," model(s) available; ",pick," selected.")))})
   observeEvent(input$api_apply,{tmp <- tryCatch(api_session_config(server_cfg,input$api_provider %||% "openai",input$api_base,input$api_key,input$api_model),
