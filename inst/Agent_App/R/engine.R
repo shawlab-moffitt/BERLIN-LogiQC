@@ -117,6 +117,26 @@ validate_counts <- function(x) {
     stop("Expected nonnegative integer raw UMI counts, not normalized expression.")
   x
 }
+# Metadata columns left by an earlier analysis of the same cells (e.g. a subset of a processed object): clusters, embedding
+# coordinates, integration/Harmony, cell-type annotation, module/program scores, doublet calls and cell-cycle scores.
+# A fresh analysis removes them at load (Step 1 checkbox, on by default) so they cannot be confused with the new results.
+# Sample, condition, treatment, genotype, donor and other design columns are kept.
+prev_analysis_patterns <- c(
+  clustering="^seurat_clusters$|_snn_res\\.|_nn_res\\.|(^|[._])clusters?($|[._])|^cluster|leiden|louvain|^ident$|^active\\.ident$",
+  embedding="^(umap|tsne|pca|pc|harmony|diffmap|phate|fdl|lsi|mnn|scvi)[._]?[0-9]+$|^(umap|tsne)[._](x|y)$",
+  integration="harmony|integrat|batch[._]?correct",
+  annotation="annotation|cell[._]?type|celltype|label|^predicted|singler|scgate|azimuth|scflowgate|^sfg_|^identity|^final_|[._](main|fine)$|immgen|mouserna|hpca|blueprint|monaco|novershtern|^dice",
+  scores="^prog_|^BERLIN_|^UCell_|_UCell$|^tam_|^slingshot_|functional_program|harmonized|[._]score[0-9]*$",
+  doublets="pANN|DF\\.classification|scDblFinder|doublet",
+  cell_cycle="^Phase$|S\\.Score|G2M\\.Score|CC\\.Difference|Proliferation")
+prev_analysis_cols <- function(meta) {
+  if(is.null(meta) || !ncol(meta)) return(character())
+  n <- names(meta); keep <- c("orig.ident","nCount_RNA","nFeature_RNA","percent.mt")
+  hit <- Reduce(`|`,lapply(prev_analysis_patterns,function(p) grepl(p,n,ignore.case=TRUE)))
+  setdiff(n[hit],keep)
+}
+prev_analysis_groups <- function(cols) {g <- vapply(cols,function(k) names(prev_analysis_patterns)[which(vapply(prev_analysis_patterns,function(p) grepl(p,k,ignore.case=TRUE),TRUE))[1]],"")
+  split(cols,factor(g,levels=names(prev_analysis_patterns)),drop=TRUE)}
 make_object <- function(counts, meta=NULL) {
   obj <- Seurat::CreateSeuratObject(counts=validate_counts(counts), min.cells=0, min.features=0)
   if (!is.null(meta)) {

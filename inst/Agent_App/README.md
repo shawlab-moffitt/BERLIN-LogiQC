@@ -600,6 +600,14 @@ Groups are flagged for review when their median is a robust outlier (z > 3) amon
 
 Flags are prompts, not removal rules. Use **Subset cells** to remove a group and rerun. Agent tool: `quick_qc_by_group` (aggregate table only). Uploads up to 100 GB are accepted (set `BERLIN_MAX_UPLOAD_GB` in `~/.Renviron` to change).
 
+**Reanalysing a subset of a processed object.** Step 1 > *Fresh analysis* (ticked by default) removes metadata left by the
+earlier analysis before loading: clusters (`seurat_clusters`, `*_snn_res.*`, `*_cluster`), embedding coordinates
+(`UMAP_1`, `tSNE_1`, `PC_1`, `harmony_1`), integration/Harmony columns, cell-type annotations and reference labels
+(`*Annotation`, `celltype`, `predicted.*`, `ImmGen.main`), module/program scores (`*_UCell`, `prog_*`), doublet calls
+(`pANN_*`, `DF.classifications*`) and cell-cycle scores. Sample, condition, treatment, genotype, donor and other design
+columns are kept. The removed columns are listed in step 1 and mentioned in the methods text. Untick the box to keep them;
+*Use the existing analysis in a Seurat object* is unaffected (it needs them).
+
 **Large files: open them in place.** Step 1 > **Open a file on this computer** takes the full path of an .rds, .h5 or
 count table and reads it where it is. A browser upload first copies the whole file into R's temporary folder, which is
 slow for multi-GB objects and needs that much free disk space again; opening in place skips the copy. Either way the

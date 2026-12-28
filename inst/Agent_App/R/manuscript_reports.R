@@ -53,6 +53,8 @@ methods_text <- function(s) {
     "), clusters ('",s$imported$cluster_col,"')",if(length(s$imported$annotation_cols)) paste0(" and cell annotations (",paste(s$imported$annotation_cols,collapse=", "),")") else "",
     " were imported, and quality control, normalization and clustering were not rerun in this analysis",if(isTRUE(s$imported$reused_normalized)) "; its log-normalized expression values were reused" else "; expression values were log-normalized (scale factor 10,000)",
     ". Groups were screened for quality by comparing each group's median UMI count, detected genes and mitochondrial fraction with the medians of all groups (robust z-score > 3). ")
+  if(!is.null(s$prev_cleared)) qc <- paste0(qc,"Metadata from an earlier analysis of these cells (",length(s$prev_cleared$cols)," columns: ",
+    paste(gsub("_"," ",names(s$prev_cleared$groups)),collapse=", "),") was removed before reanalysis, so clusters, embeddings and annotations were derived anew. ")
   if(!is.null(s$subset)) qc <- paste0(qc,"Before analysis, cells were subset (",s$subset$text,"), retaining ",rep_fmt(s$subset$n_kept,0)," of ",
     rep_fmt(s$subset$n_full,0)," cells; all subsequent steps were run on this subset. ")
   if(!is.null(qa)) {

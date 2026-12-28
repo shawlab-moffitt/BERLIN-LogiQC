@@ -74,6 +74,9 @@ ui <- fluidPage(
         step("1","Load data",
           fileInput("upload",NULL,accept=c(".rds",".csv",".tsv",".txt",".gz",".h5"),buttonLabel="Choose file",placeholder="Counts / Seurat RDS / 10x H5"),
           tags$small(class="muted","A Seurat .rds or 10x .h5 loads automatically when the upload finishes."),
+          checkboxInput("clear_prev",tags$span("Fresh analysis: remove earlier clustering, embedding, integration (Harmony) and annotation columns",
+            tags$br(),tags$small(class="muted","For subsets of a processed object. Sample, condition and other design columns are kept; the removed columns are listed after loading.")),TRUE),
+          uiOutput("prev_cleared_note"),
           tags$details(class="local-path",tags$summary("Open a file on this computer (large files)"),
             tags$small(class="muted","Reads the file where it is, with no upload copy: fastest for multi-GB objects. Paste the full path, e.g. /Users/you/data/object.rds."),
             textInput("local_path",NULL,placeholder="/path/to/file.rds"),action("local_load","Open file")),
@@ -364,8 +367,14 @@ server <- function(input,output,session) {
   load_upload <- function() {
     f <- src_file(); req(!busy(),f)
     tryCatch({withProgress(message=paste("Loading",f$name),value=.3,{
-       z <- read_input(f); commit_load(z$counts,if(isTRUE(f$local)) "data file on this computer" else "uploaded count data",z$meta)
-       st <- s(); st$upload_name <- f$name; s(st)
+       z <- read_input(f); cleared <- character()
+       if(isTRUE(input$clear_prev %||% TRUE)) {cleared <- prev_analysis_cols(z$meta); if(length(cleared)) z$meta <- z$meta[,setdiff(names(z$meta),cleared),drop=FALSE]}
+       commit_load(z$counts,if(isTRUE(f$local)) "data file on this computer" else "uploaded count data",z$meta)
+       st <- s(); st$upload_name <- f$name
+       st$prev_cleared <- if(length(cleared)) list(cols=cleared,groups=lapply(prev_analysis_groups(cleared),unname),time=format(Sys.time(),tz="UTC",usetz=TRUE)) else NULL
+       if(length(cleared)) st <- audit_event(st,"clear_previous_analysis_columns",list(n=length(cleared)),"OK","manual")
+       s(st)
+       if(length(cleared)) showNotification(sprintf("Fresh analysis: removed %d columns from an earlier analysis (listed in step 1).",length(cleared)),type="message",duration=8)
     })},error=notify_error)
   }
   ask_replace_or_load <- function(f) {
@@ -381,6 +390,10 @@ server <- function(input,output,session) {
     if(grepl("\\.(rds|h5)$",tolower(f$name))) ask_replace_or_load(f) else showNotification("Text table selected: press 'Load uploaded data' to load it.",type="message")
   })
   observeEvent(input$load,load_upload())
+  output$prev_cleared_note <- renderUI({p <- s()$prev_cleared; req(p)
+    tags$details(class="muted-box",tags$summary(sprintf("Removed %d columns from an earlier analysis",length(p$cols))),
+      tags$ul(lapply(names(p$groups),function(g) tags$li(tags$b(paste0(sub("_"," ",g),": ")),paste(p$groups[[g]],collapse=", ")))),
+      tags$small(class="muted","To keep them, untick the box above and load the file again."))})
   # A Seurat .rds or 10x .h5 loads as soon as its upload finishes (text tables still use the button, since a CSV may be
   # metadata chosen by mistake). If an analysis is already loaded, ask first instead of replacing it.
   observeEvent(input$upload,{

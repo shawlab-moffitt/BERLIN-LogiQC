@@ -49,3 +49,14 @@ test_that("IMP-20 a file on this computer is opened in place, with clear errors 
   expect_equal(format_bytes(3.56*1024^3),"3.6 GB"); expect_equal(format_bytes(512),"512.0 B")
   expect_equal(getOption("shiny.maxRequestSize",0) >= 0,TRUE)
 })
+
+test_that("IMP-21 a fresh analysis removes earlier clustering, embedding, integration and annotation columns but keeps design columns", {
+  m <- data.frame(orig.ident="a",sample="s1",condition="KO",Treatment="t",genotype="g",donor="d",sex="F",old.ident="x",
+    seurat_clusters=1,SCT_snn_res.0.5=1,integrated_snn_res.1=1,renamed_cluster="c",leiden=1,UMAP_1=0,UMAP_2=0,tSNE_1=0,PC_1=0,harmony_1=0,
+    cluster_label="T",harmonized_label_res_0.5="T",celltype="T",condition_Annotation="KO_T",ImmGen.main="T",predicted.celltype="T",
+    Exhaustion_UCell=0,prog_x=0,pANN_0.25_0.09_47=0,DF.classifications_x="S",Phase="G1",S.Score=0,check.names=FALSE)
+  r <- prev_analysis_cols(m)
+  expect_setequal(setdiff(names(m),r),c("orig.ident","sample","condition","Treatment","genotype","donor","sex","old.ident"))
+  g <- prev_analysis_groups(r); expect_true(all(c("clustering","embedding","annotation") %in% names(g)))
+  expect_length(prev_analysis_cols(NULL),0)
+})
