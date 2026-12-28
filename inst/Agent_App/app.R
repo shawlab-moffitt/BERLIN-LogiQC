@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright 2026 Moffitt Cancer Center
-options(shiny.maxRequestSize=2*1024^3)   # 2 GB uploads (processed Seurat objects can be large)
+# Uploads up to 100 GB by default (processed Seurat objects can be large); set BERLIN_MAX_UPLOAD_GB in ~/.Renviron to change.
+# For very large files, "Open a file on this computer" reads the file in place instead of uploading a copy.
+options(shiny.maxRequestSize=as.numeric(Sys.getenv("BERLIN_MAX_UPLOAD_GB","100"))*1024^3)
 library(shiny)
 library(Seurat)
 library(Matrix)
@@ -72,6 +74,9 @@ ui <- fluidPage(
         step("1","Load data",
           fileInput("upload",NULL,accept=c(".rds",".csv",".tsv",".txt",".gz",".h5"),buttonLabel="Choose file",placeholder="Counts / Seurat RDS / 10x H5"),
           tags$small(class="muted","A Seurat .rds or 10x .h5 loads automatically when the upload finishes."),
+          tags$details(class="local-path",tags$summary("Open a file on this computer (large files)"),
+            tags$small(class="muted","Reads the file where it is, with no upload copy: fastest for multi-GB objects. Paste the full path, e.g. /Users/you/data/object.rds."),
+            textInput("local_path",NULL,placeholder="/path/to/file.rds"),action("local_load","Open file")),
           action("load","Load uploaded data"),actionButton("demo","Load simulated demo",class="btn-default wide"),
           actionButton("qc_demo","Load QC challenge demo",class="btn-default wide"),
           tags$details(tags$summary("Attach optional metadata"),fileInput("metadata",NULL,accept=".csv",placeholder="CSV with cell column"),action("attach","Attach metadata")),
@@ -353,24 +358,35 @@ server <- function(input,output,session) {
     updateTabsetPanel(session,"analysis_tab",selected="playbook")
     showNotification("Dataset loaded. Confirm study context and QC settings.",type="message")
   }
+  # The file being loaded: an upload, or a file opened in place from this computer (same shape: name + datapath).
+  src_file <- reactiveVal(NULL); session$userData$src_file <- src_file
+  observeEvent(input$upload,src_file(input$upload),priority=10)
   load_upload <- function() {
-    req(!busy(),input$upload)
-    tryCatch({withProgress(message=paste("Loading",input$upload$name),value=.3,{
-       z <- read_input(input$upload); commit_load(z$counts,"uploaded count data",z$meta)
-       st <- s(); st$upload_name <- input$upload$name; s(st)
+    f <- src_file(); req(!busy(),f)
+    tryCatch({withProgress(message=paste("Loading",f$name),value=.3,{
+       z <- read_input(f); commit_load(z$counts,if(isTRUE(f$local)) "data file on this computer" else "uploaded count data",z$meta)
+       st <- s(); st$upload_name <- f$name; s(st)
     })},error=notify_error)
   }
+  ask_replace_or_load <- function(f) {
+    if(at_least(s(),"loaded")) showModal(modalDialog(title="Replace the current dataset?",
+      paste0("Loading ",f$name," replaces the current dataset and its analysis in this session",
+        if(!is.null(s()$upload_name)) paste0(" (",s()$upload_name,")") else "",". Save or download anything you need first."),
+      footer=tagList(modalButton("Keep current"),actionButton("load_replace","Load new file",class="btn-primary")),easyClose=TRUE))
+    else load_upload()
+  }
+  observeEvent(input$local_load,{
+    f <- tryCatch(local_file_spec(input$local_path),error=function(e) {showNotification(conditionMessage(e),type="error",duration=10); NULL}); req(f)
+    src_file(f); showNotification(sprintf("Opening %s (%s) from this computer.",f$name,format_bytes(file.size(f$datapath))),type="message",duration=5)
+    if(grepl("\\.(rds|h5)$",tolower(f$name))) ask_replace_or_load(f) else showNotification("Text table selected: press 'Load uploaded data' to load it.",type="message")
+  })
   observeEvent(input$load,load_upload())
   # A Seurat .rds or 10x .h5 loads as soon as its upload finishes (text tables still use the button, since a CSV may be
   # metadata chosen by mistake). If an analysis is already loaded, ask first instead of replacing it.
   observeEvent(input$upload,{
     if(!grepl("\\.(rds|h5)$",tolower(input$upload$name %||% ""))) {
       showNotification(paste0(input$upload$name," uploaded. Press 'Load uploaded data' to load it."),type="message",duration=6); return()}
-    if(at_least(s(),"loaded")) showModal(modalDialog(title="Replace the current dataset?",
-      paste0("Loading ",input$upload$name," replaces the current dataset and its analysis in this session",
-        if(!is.null(s()$upload_name)) paste0(" (",s()$upload_name,")") else "",". Save or download anything you need first."),
-      footer=tagList(modalButton("Keep current"),actionButton("load_replace","Load new file",class="btn-primary")),easyClose=TRUE))
-    else load_upload()
+    ask_replace_or_load(input$upload)
   },ignoreInit=TRUE)
   observeEvent(input$load_replace,{removeModal(); load_upload()})
   observeEvent(input$demo,{

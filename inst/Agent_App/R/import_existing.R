@@ -157,8 +157,8 @@ import_ui <- function() tags$details(tags$summary("Use the existing analysis in 
 
 import_server <- function(input,output,session,s,busy,show_tab,dt) {
   obj_cache <- reactiveVal(NULL)
-  observeEvent(input$import_open,{f <- input$upload
-    if(is.null(f) || !imp_is_seurat_file(f$datapath,f$name)) {showNotification("Upload a processed Seurat .rds first (step 1).",type="warning"); return()}
+  observeEvent(input$import_open,{f <- if(!is.null(session$userData$src_file)) session$userData$src_file() else input$upload
+    if(is.null(f) || !imp_is_seurat_file(f$datapath,f$name)) {showNotification("Choose a processed Seurat .rds first (step 1: upload it, or open it from this computer).",type="warning"); return()}
     x <- tryCatch(withProgress(message="Reading the Seurat object",imp_read(f$datapath)),error=function(e) {showNotification(conditionMessage(e),type="error"); NULL}); req(x)
     sc <- imp_scan(x); obj_cache(list(x=x,scan=sc,name=f$name))
     r <- sc$reductions; rl <- paste0(names(r)," (",r," dims)")

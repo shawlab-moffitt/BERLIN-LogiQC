@@ -598,7 +598,13 @@ Groups are flagged for review when their median is a robust outlier (z > 3) amon
 - a UMAP of flagged groups and outlier cells;
 - a table, downloadable as CSV.
 
-Flags are prompts, not removal rules. Use **Subset cells** to remove a group and rerun. Agent tool: `quick_qc_by_group` (aggregate table only). Uploads up to 2 GB are accepted.
+Flags are prompts, not removal rules. Use **Subset cells** to remove a group and rerun. Agent tool: `quick_qc_by_group` (aggregate table only). Uploads up to 100 GB are accepted (set `BERLIN_MAX_UPLOAD_GB` in `~/.Renviron` to change).
+
+**Large files: open them in place.** Step 1 > **Open a file on this computer** takes the full path of an .rds, .h5 or
+count table and reads it where it is. A browser upload first copies the whole file into R's temporary folder, which is
+slow for multi-GB objects and needs that much free disk space again; opening in place skips the copy. Either way the
+object must fit in memory: a compressed .rds is often 3-5 times larger once loaded, so a 3.5 GB file may need 12-20 GB
+of RAM. **Use the existing analysis in a Seurat object** works with an opened file too.
 
 ### Subset cells before the analysis (sidebar, step 1)
 

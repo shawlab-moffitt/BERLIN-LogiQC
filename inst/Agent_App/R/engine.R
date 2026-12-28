@@ -144,6 +144,18 @@ load_counts <- function(s, counts, source="uploaded counts", meta=NULL) {
   ns$revision <- s$revision
   ns
 }
+# A data file opened in place from this computer (the app runs locally): check it and describe it like an upload.
+local_file_spec <- function(path) {
+  path <- trimws(gsub('^["\']|["\']$',"",trimws(path %||% "")))
+  if(!nzchar(path)) stop("Paste the full path of a file on this computer.")
+  path <- normalizePath(path.expand(path),mustWork=FALSE)
+  if(!file.exists(path)) stop("File not found: ",path)
+  if(dir.exists(path)) stop("That is a folder; give the path of the file itself (.rds, .h5, .csv, .tsv, .txt or .gz).")
+  if(!grepl("\\.(rds|h5|csv|tsv|txt|gz)$",tolower(path))) stop("Unsupported file type: use .rds, .h5, .csv, .tsv, .txt or .gz.")
+  if(file.access(path,4)!=0) stop("This file cannot be read (check its permissions): ",path)
+  list(name=basename(path),datapath=path,size=file.size(path),local=TRUE)
+}
+format_bytes <- function(b) {b <- as.numeric(b); if(!is.finite(b)) return("size unknown"); u <- c("B","KB","MB","GB","TB"); k <- max(0,min(4,floor(log(max(b,1),1024)))); sprintf("%.1f %s",b/1024^k,u[k+1])}
 read_input <- function(file) {
   nm <- tolower(file$name)
   p <- file$datapath

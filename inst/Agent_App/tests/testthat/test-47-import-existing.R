@@ -40,3 +40,12 @@ test_that("IMP-03 quick QC by group flags low-quality, mito-rich and sample-spec
   z <- dispatch(s,"quick_qc_by_group",list(group_col="celltype"),"agent"); expect_true(isTRUE(z$result$ok))
   expect_false(grepl(colnames(s$object)[1],json(z$result),fixed=TRUE))
 })
+
+test_that("IMP-20 a file on this computer is opened in place, with clear errors for bad paths", {
+  f <- tempfile(fileext=".rds"); saveRDS(list(a=1),f)
+  z <- local_file_spec(paste0(' "',f,'" ')); expect_equal(z$datapath,normalizePath(f)); expect_equal(z$name,basename(f)); expect_true(z$local)
+  expect_error(local_file_spec(""),"full path"); expect_error(local_file_spec(file.path(tempdir(),"nope.rds")),"not found")
+  expect_error(local_file_spec(tempdir()),"folder"); g <- tempfile(fileext=".pdf"); writeLines("x",g); expect_error(local_file_spec(g),"Unsupported")
+  expect_equal(format_bytes(3.56*1024^3),"3.6 GB"); expect_equal(format_bytes(512),"512.0 B")
+  expect_equal(getOption("shiny.maxRequestSize",0) >= 0,TRUE)
+})
