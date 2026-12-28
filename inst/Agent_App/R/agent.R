@@ -10,14 +10,14 @@ agent_config <- function() {
   list(style=tolower(Sys.getenv("BERLIN_API_STYLE",Sys.getenv("CELLPILOT_API_STYLE","responses"))),
        base=sub("/+$","",Sys.getenv("BERLIN_API_BASE",Sys.getenv("CELLPILOT_API_BASE","https://api.openai.com/v1"))),
        key=Sys.getenv("BERLIN_API_KEY",Sys.getenv("CELLPILOT_API_KEY",Sys.getenv("OPENAI_API_KEY"))),
-       model=Sys.getenv("BERLIN_MODEL",Sys.getenv("CELLPILOT_MODEL","gpt-6.1-terra")),
+       model=Sys.getenv("BERLIN_MODEL",Sys.getenv("CELLPILOT_MODEL","gpt-6-luna")),
        # Per-request limits (cost/runaway control). Adjustable with BERLIN_MAX_ROUNDS / BERLIN_MAX_CALLS.
        max_rounds=agent_limit("BERLIN_MAX_ROUNDS",30L,100L),max_calls=agent_limit("BERLIN_MAX_CALLS",60L,200L),
        eval_rounds=agent_limit("BERLIN_EVAL_ROUNDS",15L,100L),step_eval_rounds=agent_limit("BERLIN_STEP_EVAL_ROUNDS",5L,50L),
        # Characters of earlier-request history sent back to the model; the local trace is never trimmed.
        history_chars=max(20000L,suppressWarnings(as.integer(Sys.getenv("BERLIN_HISTORY_CHARS","600000"))),na.rm=TRUE),
        reasoning_summary=Sys.getenv("BERLIN_REASONING_SUMMARY",
-         if(grepl("^(gpt-[5-9]|o[1-9])",Sys.getenv("BERLIN_MODEL",Sys.getenv("CELLPILOT_MODEL","gpt-6.1-terra")))) "auto" else ""))
+         if(grepl("^(gpt-[5-9]|o[1-9])",Sys.getenv("BERLIN_MODEL",Sys.getenv("CELLPILOT_MODEL","gpt-6-luna")))) "auto" else ""))
 }
 json <- function(x,pretty=FALSE) jsonlite::toJSON(x,auto_unbox=TRUE,null="null",na="null",digits=8,pretty=pretty,dataframe="rows")
 system_prompt <- paste(
@@ -401,41 +401,95 @@ model_guard_check_impl <- function(x,state=NULL,limits=model_guard_limits) {
 # ---- Connection check ----------------------------------------------------------------------
 # Lists the provider's models with the configured key. Sends only the key (GET, no body, no
 # analysis data). Used at startup to decide whether the data-sharing box starts ticked.
+# --- Connection diagnostics: say exactly why a connection fails (never echo the key) ---
+api_redact <- function(x,key="") {x <- as.character(x %||% ""); if(nzchar(key)) x <- gsub(key,"[key]",x,fixed=TRUE)
+  gsub("(sk-[A-Za-z0-9_-]{0,4})[A-Za-z0-9_*-]{6,}","\\1...",x,perl=TRUE)}
+api_err_text <- function(resp,key="") {j <- tryCatch(httr2::resp_body_json(resp),error=function(e) NULL)
+  m <- j$error$message %||% j$message %||% (if(is.character(j$error)) j$error) %||% ""; api_redact(substr(m,1,220),key)}
+api_conn_hint <- function(msg) {
+  l <- trimws(sub("^!\\s*","",strsplit(as.character(msg),"\n",fixed=TRUE)[[1]])); l <- l[nzchar(l) & !grepl("^(Failed to perform|Caused by)",l)]
+  msg <- if(length(l)) paste(l,collapse=" ") else as.character(msg)
+  if(grepl("certificate|SSL|TLS|issuer",msg,ignore.case=TRUE))
+    return(paste("The secure connection failed (",api_redact(msg),"). Institutional networks often inspect HTTPS traffic with their own certificate, which R does not trust.",
+      "Try off the institutional network/VPN, or ask IT for the root certificate and add CURL_CA_BUNDLE=/path/to/certs.pem to ~/.Renviron, then restart R."))
+  if(grepl("resolve host|Could not resolve|getaddrinfo",msg,ignore.case=TRUE))
+    return(paste0("The server name could not be found (",api_redact(msg),"). Check the address and your internet connection; behind a proxy, set HTTPS_PROXY in ~/.Renviron."))
+  if(grepl("timed? ?out|Timeout",msg,ignore.case=TRUE))
+    return(paste0("The server did not answer in time (",api_redact(msg),"). A firewall or proxy may be blocking it; behind a proxy, set HTTPS_PROXY in ~/.Renviron."))
+  if(grepl("connect|refused|proxy",msg,ignore.case=TRUE))
+    return(paste0("Could not connect (",api_redact(msg),"). A firewall or proxy may be blocking the address; behind a proxy, set HTTPS_PROXY in ~/.Renviron."))
+  paste0("Cannot reach the server (",api_redact(msg),").")
+}
+api_http_hint <- function(code,err) {
+  e <- tolower(err)
+  if(code==401) return(paste0("The API key was rejected (HTTP 401",if(nzchar(err)) paste0(": ",err),"). Paste the whole key again (no quotes or spaces); for OpenAI it starts with sk-."))
+  if(code==403 && grepl("scope|permission",e)) return(paste0("This key may not list models (",err,")."))
+  if(code==403) return(paste0("Access refused (HTTP 403",if(nzchar(err)) paste0(": ",err),"). The key's project or organisation may not allow this, or the provider is not available from your region/network."))
+  if(code==429 && grepl("quota|billing|credit",e)) return(paste0("The account has no usable credit (HTTP 429: ",err,"). Add billing/credit on the provider's site; a ChatGPT subscription does not include API credit."))
+  if(code==429) return(paste0("Rate limit or quota reached (HTTP 429",if(nzchar(err)) paste0(": ",err),"); wait a minute, and if it persists check billing/credit on the API account."))
+  if(code==404) return(paste0("Not found (HTTP 404",if(nzchar(err)) paste0(": ",err),"). Check the server address (it should end in /v1) or the model name."))
+  if(code>=500) return(paste0("The provider returned an error (HTTP ",code,"); try again shortly."))
+  paste0("HTTP ",code,if(nzchar(err)) paste0(": ",err) else "")
+}
+# GET /models: list(code, ids, reason). code NA = no connection.
+api_probe <- function(config,timeout=8) {
+  if(!grepl("^https?://",config$base %||% "")) return(list(code=NA,ids=NULL,reason="The server address must start with http:// or https://."))
+  req <- httr2::req_error(httr2::req_timeout(api_request(config,"/models"),timeout),is_error=function(resp) FALSE)
+  resp <- tryCatch(httr2::req_perform(req),error=function(e) e)
+  if(inherits(resp,"error")) return(list(code=NA,ids=NULL,reason=api_conn_hint(conditionMessage(resp))))
+  code <- httr2::resp_status(resp)
+  if(code>=400) return(list(code=code,ids=NULL,reason=api_http_hint(code,api_err_text(resp,config$key %||% ""))))
+  ids <- tryCatch(vapply(httr2::resp_body_json(resp)$data,function(m) as.character(m$id),""),error=function(e) NULL)
+  list(code=code,ids=if(length(ids)) sort(unique(ids)) else NULL,reason=if(length(ids)) "" else "The server answered but sent no model list.")
+}
+# Smallest real request to the chosen model (used when the key cannot list models).
+api_ping <- function(config,timeout=20) {
+  body <- switch(config$style,
+    responses=list(model=config$model,input="ping",max_output_tokens=16),
+    chat=list(model=config$model,messages=list(list(role="user",content="ping")),max_tokens=1),
+    anthropic=list(model=config$model,messages=list(list(role="user",content="ping")),max_tokens=1))
+  suffix <- switch(config$style,responses="/responses",chat="/chat/completions",anthropic="/messages")
+  req <- httr2::req_body_raw(api_request(config,suffix),charToRaw(json(body)),type="application/json")
+  req <- httr2::req_error(httr2::req_timeout(req,timeout),is_error=function(resp) FALSE)
+  resp <- tryCatch(httr2::req_perform(req),error=function(e) e)
+  if(inherits(resp,"error")) return(list(ok=FALSE,reason=api_conn_hint(conditionMessage(resp))))
+  code <- httr2::resp_status(resp)
+  if(code>=400) return(list(ok=FALSE,reason=api_http_hint(code,api_err_text(resp,config$key %||% ""))))
+  list(ok=TRUE,reason="")
+}
 api_check <- function(config=agent_config(),timeout=8) {
   out <- function(ok,msg) list(ok=ok,message=msg,checked=format(Sys.time(),"%H:%M"))
   if(!nzchar(config$key) && !identical(Sys.getenv("BERLIN_ALLOW_NO_KEY"),"true") && !isTRUE(config$no_key_ok))
     return(out(FALSE,"No API key found. Use 'Connect a model' to paste an OpenAI or Claude key or a private server address, or set BERLIN_API_KEY in ~/.Renviron and restart R."))
   if(!grepl("^https?://",config$base)) return(out(FALSE,"The server address must start with http:// or https://."))
-  req <- api_request(config,"/models")
-  req <- httr2::req_error(httr2::req_timeout(req,timeout),is_error=function(resp) FALSE)
-  resp <- tryCatch(httr2::req_perform(req),error=function(e) NULL)
-  if(is.null(resp)) return(out(FALSE,paste("Cannot reach",config$base,"(offline, firewall or wrong address).")))
-  code <- httr2::resp_status(resp)
-  if(code %in% c(401,403)) return(out(FALSE,"The API key was rejected. Check the key (no extra prefix, quotes or spaces)."))
-  if(code==429) return(out(FALSE,"The provider refused for rate limit or quota (check billing on the API account)."))
-  if(code>=500) return(out(FALSE,paste0("The provider returned an error (HTTP ",code,"); try again shortly.")))
-  ids <- tryCatch(vapply(httr2::resp_body_json(resp)$data,function(m) as.character(m$id),""),error=function(e) NULL)
-  if(code>=400 || is.null(ids)) return(out(TRUE,paste0("Server reachable; model list unavailable (HTTP ",code,"), so ",config$model," was not verified.")))
-  if(!config$model %in% ids) {
-    alt <- head(ids,6)
-    return(out(FALSE,paste0("Model '",config$model,"' is not available here",if(length(alt)) paste0("; available: ",paste(alt,collapse=", ")) else "",".")))
+  pr <- api_probe(config,timeout)
+  if(is.na(pr$code)) return(out(FALSE,pr$reason))
+  if(!is.null(pr$ids)) {
+    if(!config$model %in% pr$ids) {alt <- head(pr$ids,6)
+      return(out(FALSE,paste0("Model '",config$model,"' is not available here",if(length(alt)) paste0("; available: ",paste(alt,collapse=", ")) else "",".")))}
+    return(out(TRUE,paste("Connected:",config$model,"\u00b7",api_style_label(config$style))))
   }
-  out(TRUE,paste("Connected:",config$model,"\u00b7",api_style_label(config$style)))
+  if(pr$code %in% c(401,429) || pr$code>=500) return(out(FALSE,pr$reason))
+  # A server without a model list (e.g. vLLM, some proxies): reachable, model not verified, as before.
+  if(pr$code!=403) return(out(TRUE,paste0("Server reachable; model list unavailable (HTTP ",pr$code,"), so ",config$model," was not verified.")))
+  # 403: often a key restricted to some actions (cannot list models but can generate): try the model itself.
+  if(!nzchar(config$model) || identical(config$model,"pending")) return(out(FALSE,paste(pr$reason,"Type the model name (e.g. gpt-6-luna), then Test and use.")))
+  pg <- api_ping(config)
+  if(!isTRUE(pg$ok)) return(out(FALSE,pg$reason))
+  out(TRUE,paste0("Connected: ",config$model," \u00b7 ",api_style_label(config$style)," (verified with a test request; this key cannot list models)"))
 }
 api_style_label <- function(style) switch(style %||% "",responses="OpenAI",chat="OpenAI-compatible / private server",anthropic="Anthropic Claude","unknown")
 # Model ids offered by the server (GET /models with the given key); NULL when unavailable.
-api_models <- function(config,timeout=8) {
-  if(!grepl("^https?://",config$base %||% "")) return(NULL)
-  req <- httr2::req_error(httr2::req_timeout(api_request(config,"/models"),timeout),is_error=function(resp) FALSE)
-  resp <- tryCatch(httr2::req_perform(req),error=function(e) NULL); if(is.null(resp) || httr2::resp_status(resp)>=400) return(NULL)
-  ids <- tryCatch(vapply(httr2::resp_body_json(resp)$data,function(m) as.character(m$id),""),error=function(e) NULL)
-  if(length(ids)) sort(unique(ids)) else NULL
-}
+api_models <- function(config,timeout=8) {pr <- api_probe(config,timeout); if(length(pr$ids)) pr$ids else structure(character(),reason=pr$reason)}
 # Session-only connection from the app (never written to disk or logs): provider presets.
 api_presets <- list(
-  openai=list(style="responses",base="https://api.openai.com/v1",model="",label="OpenAI"),
-  anthropic=list(style="anthropic",base="https://api.anthropic.com/v1",model="claude-sonnet-5-5",label="Anthropic Claude"),
+  openai=list(style="responses",base="https://api.openai.com/v1",model=Sys.getenv("BERLIN_MODEL","gpt-6-luna"),label="OpenAI",
+    suggest=c("gpt-6-luna","gpt-6.1-terra","gpt-6.2-sol","gpt-5.4-mini")),
+  anthropic=list(style="anthropic",base="https://api.anthropic.com/v1",model="claude-sonnet-5-5",label="Anthropic Claude",
+    suggest=c("claude-sonnet-5-5","claude-haiku-5-5","claude-opus-5-5")),
   private=list(style="chat",base="http://localhost:8000/v1",model="",label="Private server (vLLM, Ollama, LM Studio; OpenAI-compatible)"))
+# Model choices offered in the Connect dialog: the default first, then a few current options (any name can be typed).
+api_model_choices <- function(provider,current=NULL) {p <- api_presets[[provider]]; x <- unique(c(current,p$model,p$suggest)); x[nzchar(x)]}
 api_session_config <- function(base_cfg,provider,base,key,model) {
   p <- api_presets[[provider]] %||% stop("Unknown provider.")
   base <- sub("/+$","",trimws(base %||% "")); if(!nzchar(base)) base <- p$base

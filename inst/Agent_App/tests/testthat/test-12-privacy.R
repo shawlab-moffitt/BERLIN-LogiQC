@@ -96,15 +96,17 @@ test_that("PRIV-14 | guard holds on a larger dataset (3,200 cells)", {
   ctx<-dispatch(s,"inspect_dataset",list(detail=1),"agent"); expect_true(ctx$result$ok)
   expect_withheld(leak_tool(s,function(s) list(v=unname(s$object$nFeature_RNA))))
 })
-test_that("PRIV-15 | only post_api() sends data; the other network calls (api_check, api_models) send only the key", {
+test_that("PRIV-15 | only post_api() sends data; the other network calls (model list, connection test) send only the key or the word 'ping'", {
   src<-c("app.R",list.files("R",full.names=TRUE),list.files("plugins",full.names=TRUE))
   hits<-unlist(lapply(src,function(f){l<-readLines(f,warn=FALSE)
     i<-grep("req_perform|download\\.file|url\\(|curl::|httr::|POST\\(|socketConnection",l); if(length(i)) paste0(basename(f),":",i) else NULL}))
   expect_length(hits,3); expect_true(all(grepl("^agent\\.R:",hits)))
   l<-readLines(file.path("R","agent.R")); i<-as.integer(sub(".*:","",hits))
   fn_of<-function(k){d<-grep("^[A-Za-z_.]+ <- function",l); sub(" <- function.*","",l[max(d[d<k])])}
-  expect_setequal(vapply(i,fn_of,""),c("post_api","api_check","api_models"))
-  for(f in list(api_check,api_models,api_request)) {body<-paste(deparse(f),collapse="\n"); expect_false(grepl("req_body",body),info="key-only calls must not send a request body")}
+  expect_setequal(vapply(i,fn_of,""),c("post_api","api_probe","api_ping"))
+  for(f in list(api_check,api_models,api_probe,api_request)) {body<-paste(deparse(f),collapse="\n"); expect_false(grepl("req_body",body),info="key-only calls must not send a request body")}
+  # the connection test sends a fixed one-word prompt and the model name, nothing from the session
+  pb<-paste(deparse(api_ping),collapse="\n"); expect_true(grepl('"ping"',pb)); expect_false(grepl("s\\$|object|summary|context",pb))
 })
 test_that("PRIV-16 | the guard cannot be switched off by environment settings", {
   Sys.setenv(BERLIN_DISABLE_GUARD="true",BERLIN_ALLOW_RAW="true",BERLIN_GUARD="off")
