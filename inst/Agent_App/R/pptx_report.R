@@ -98,7 +98,7 @@ pp_results <- function(s,bf=tryCatch(bio_findings(s),error=function(e) NULL)) {
     add(if(lab=="harmonized_label") "Cell types (harmonized annotation)" else "Clusters",
       F(substitute(Seurat::DimPlot(s$object,reduction="umap",group.by=L,label=FALSE,pt.size=.35)+ggplot2::labs(title=NULL,colour=NULL)+
         ggplot2::theme(legend.text=ggplot2::element_text(size=11),axis.title=ggplot2::element_text(size=12))+ggplot2::guides(colour=ggplot2::guide_legend(ncol=1,override.aes=list(size=4))),list(L=lab))),11,6.2,
-      paste0("UMAP coloured by ",if(lab=="harmonized_label") "harmonized cell type" else "cluster",if(identical(s$clustering$active,"imported")) paste0(" (imported clusters: ",s$imported$cluster_col,").") else paste0(" (resolution ",s$clustering$active,").")),
+      paste0("UMAP (embedding: ",fp_emb_desc(s,"umap"),") coloured by metadata column ",lab,", ",if(lab=="harmonized_label") "harmonized cell type" else "cluster",if(identical(s$clustering$active,"imported")) paste0(" (imported clusters: ",s$imported$cluster_col,").") else paste0(" (resolution ",s$clustering$active,").")),
       c(paste0(length(tb)," ",if(lab=="harmonized_label") "cell types" else "clusters",if(identical(s$clustering$active,"imported")) " (imported clusters)." else paste0(" at resolution ",s$clustering$active,".")),
         paste0("Largest: ",paste(sprintf("%s (%s cells)",utils::head(names(tb),3),format(utils::head(as.integer(tb),3),big.mark=",",trim=TRUE)),collapse="; "),"."),
         pp_sentences(as)[grepl("^(Confidence|Gene-level support|Split by)",pp_sentences(as))][1:3]))}

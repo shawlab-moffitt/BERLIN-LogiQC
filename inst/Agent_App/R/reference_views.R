@@ -184,7 +184,8 @@ reference_bind <- function(input,output,session,s,busy,manual,run_agent,notify_e
     lab<-if(r$scope=="cluster") pred$label[match(as.character(q$seurat_clusters),pred$cluster)] else pred$label[match(colnames(q),pred$unit)]
     lab[is.na(lab)]<-if(r$scope=="gate")"Not passing / unavailable"else"Unresolved"
     q$reference_preview<-lab
-    Seurat::DimPlot(q,reduction="umap",group.by="reference_preview",label=TRUE,repel=TRUE,pt.size=.5)+plot_style()+ggplot2::labs(title=paste(r$method,"advisory overlay"))
+    fp_plot(Seurat::DimPlot(q,reduction="umap",group.by="reference_preview",label=TRUE,repel=TRUE,pt.size=.5)+plot_style()+ggplot2::labs(title=paste(r$method,"advisory overlay")),s(),reduction="umap",
+      extra=paste0("Colour: ",r$method," call per cell (preview, not saved to metadata)"))
   })
   observeEvent(input$ref_agent_review,{
     req(!busy(),input$ref_cluster)

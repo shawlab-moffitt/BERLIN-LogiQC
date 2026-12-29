@@ -11,6 +11,8 @@ library(DT)
 source("R/ui_helpers.R")
 source("R/plot_pretty.R")
 source("R/sex_check.R")
+source("R/label_editor.R")
+source("R/fig_provenance.R")
 source("R/engine.R")
 source("R/cell_cycle.R")
 source("R/gene_symbols.R")
@@ -64,6 +66,7 @@ source("R/cluster_levels.R")
 source("R/annotation_agents.R")
 source("R/metadata_explorer.R")
 source("R/programs.R")
+source("R/fig_provenance_wrap.R")  # after every figure file
 for(f in sort(list.files("plugins",pattern="\\.R$",full.names=TRUE))) source(f)
 
 ui <- fluidPage(
@@ -219,7 +222,7 @@ ui <- fluidPage(
               be_cycle_panel()),
             tabPanel("Embedding",value="embedding",
               panel("Principal components",fig_output("pca_plot",height=275)),
-              panel("UMAP",uiOutput("norm_status"),fig_output("umap",height=440),subtitle="Cells grouped by graph cluster or provisional label."),
+              panel("UMAP",uiOutput("norm_status"),fig_output("umap",height=440),subtitle="Embedding: umap. Colour: metadata column cluster_label once labels are saved, otherwise seurat_clusters (the caption under the plot says which)."),
               us_panel(),ug_panel(),
               panel("Cluster composition",DTOutput("clusters"),uiOutput("group_picker"),fig_output("composition",height=290)),
               panel("Batch integration check",uiOutput("int_summary"),

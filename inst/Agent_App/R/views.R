@@ -27,15 +27,15 @@ pca_plot <- function(s) {
   red <- s$object[["pca"]]; sd <- red@stdev
   if(!length(sd)) {e <- SeuratObject::Embeddings(red); sd <- apply(e,2,stats::sd)}  # imported PCA without stored variance
   d <- data.frame(PC=seq_along(sd),sd=sd)
-  ggplot2::ggplot(d,ggplot2::aes(PC,sd))+ggplot2::geom_point()+ggplot2::labs(x="PC",y="Standard deviation")+plot_style()
+  fp_plot(ggplot2::ggplot(d,ggplot2::aes(PC,sd))+ggplot2::geom_point()+ggplot2::labs(x="PC",y="Standard deviation")+plot_style(),s,reduction="pca")
 }
 umap_plot <- function(s,labels=TRUE) {
   need(s,"clustered")
   g <- if(labels && "cluster_label" %in% names(s$object[[]])) "cluster_label" else "seurat_clusters"
   p <- tryCatch(us_plot(s,"clean",group=g),error=function(e) NULL)  # numbered clusters with a legend; DimPlot if that fails
   if(!is.null(p)) return(p)
-  Seurat::DimPlot(s$object,reduction="umap",group.by=g,label=TRUE,repel=TRUE,pt.size=.65)+
-    ggplot2::labs(title=NULL)+plot_style()
+  fp_plot(Seurat::DimPlot(s$object,reduction="umap",group.by=g,label=TRUE,repel=TRUE,pt.size=.65)+
+    ggplot2::labs(title=NULL)+plot_style(),s,group=g,reduction="umap")
 }
 # Square UMAP panel per gene; expressing cells drawn on top; optional split by a metadata column (shared colour scale per gene).
 feature_plot <- function(s,split="none",ncol=NULL) {
@@ -55,7 +55,7 @@ feature_plot <- function(s,split="none",ncol=NULL) {
       p}
     ps <- lapply(genes,one)
     nc <- ncol %||% if(is.null(sp)) min(3,length(genes)) else 1
-    return(patchwork::wrap_plots(ps,ncol=nc))
+    return(fp_plot(patchwork::wrap_plots(ps,ncol=nc),s,reduction="umap",split=split,extra=paste0("Values: ",a," data layer")))
   }
   d <- data.frame(value=as.numeric(SeuratObject::LayerData(s$object,assay="RNA",layer="data")[s$feature$gene,]))
   ggplot2::ggplot(d,ggplot2::aes(value))+ggplot2::geom_histogram(bins=30,fill="#187E85")+

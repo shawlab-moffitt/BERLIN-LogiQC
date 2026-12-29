@@ -297,11 +297,11 @@ write_analysis_report_v2 <- function(s,path) {
   if(!is.null(bf)) {b <- tryCatch(bf_report_html(s,R,bf),error=function(e) paste0("<p>Biological findings unavailable: ",esc(conditionMessage(e)),"</p>"))
     if(!is.null(b)) R$sec(paste0("Biological findings: ",bf$test," vs ",bf$reference),b)}
   k <- length(unique(s$object$seurat_clusters)); h <- tryCatch(harm_current(s),error=function(e) NULL)
-  ump <- function(g,title) Seurat::DimPlot(s$object,reduction="umap",group.by=g,label=g=="seurat_clusters",repel=TRUE,pt.size=.5)+ggplot2::labs(title=title)+plot_style()+ggplot2::theme(aspect.ratio=1)
+  ump <- function(g,title) fp_plot(Seurat::DimPlot(s$object,reduction="umap",group.by=g,label=g=="seurat_clusters",repel=TRUE,pt.size=.5)+ggplot2::labs(title=title)+plot_style()+ggplot2::theme(aspect.ratio=1),s,group=g,reduction="umap")
   cond <- s$condition$design$condition_field
   R$sec("Clusters",paste0(R$fig(ump("seurat_clusters",(if(identical(s$clustering$active,"imported")) paste0("Imported clusters (",s$imported$cluster_col,")") else paste("Clusters at resolution",s$clustering$active))),"UMAP coloured by cluster.",8,7),
     if(!is.null(h)) R$fig(ump("harmonized_label","Harmonized annotation")+ggplot2::theme(legend.text=ggplot2::element_text(size=8)),"UMAP coloured by harmonized label.",11,7) else "",
-    if(length(cond) && cond %in% names(s$object[[]])) R$fig(Seurat::DimPlot(s$object,reduction="umap",group.by="seurat_clusters",split.by=cond,label=TRUE,pt.size=.4)+ggplot2::labs(title=paste("Clusters by",cond))+plot_style()+ggplot2::theme(aspect.ratio=1),
+    if(length(cond) && cond %in% names(s$object[[]])) R$fig(fp_plot(Seurat::DimPlot(s$object,reduction="umap",group.by="seurat_clusters",split.by=cond,label=TRUE,pt.size=.4)+ggplot2::labs(title=paste("Clusters by",cond))+plot_style()+ggplot2::theme(aspect.ratio=1),s,group="seurat_clusters",split=cond,reduction="umap"),
       paste("UMAP split by",cond,"."),5+3.5*length(unique(s$object[[cond]][,1])),5.5) else "",
     if(!is.null(s$clustering)) paste0(R$fig(cl_tree_plot(s),"Cluster tree across the kept resolutions.",9,6),R$fig(cl_umap_grid(s)+ggplot2::theme(aspect.ratio=1),"UMAP at each kept resolution.",10,9)) else ""))
   if(!is.null(s$integration)) R$sec("Integration",R$fig(integration_umaps(s,"batch"),"UMAP before and after integration, coloured by batch.",11,5.5))

@@ -57,7 +57,7 @@ audit_event <- function(s,tool,args,status,origin,message=NULL) {
 # The model sees why a tool failed only when the reason is one of the app's own fixed messages
 # (stage, arguments, approvals, missing prerequisites); anything else (paths, data, package internals) stays local.
 safe_tool_error <- function(msg,s,name) {
-  if(name %in% c("apply_qc_preview","review_cell_identity","restore_qc_version_preview")) return("Human approval is required in the relevant interface.")
+  if(name %in% c("apply_qc_preview","review_cell_identity","restore_qc_version_preview","set_cluster_labels")) return("Human approval is required in the relevant interface.")
   m <- gsub("\\s+"," ",msg)
   if(grepl("^Required workflow stage: ",m)) {
     st <- sub("^Required workflow stage: ","",m)

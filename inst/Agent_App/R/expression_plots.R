@@ -61,6 +61,12 @@ expr_group_fields <- function(s) {
 }
 
 expr_violin <- function(s,genes,group_by="cluster",split_by="none",style=c("dots","scpubr","basic"),labels=TRUE) {
+  p <- expr_violin_core(s,genes,group_by,split_by,style,labels)
+  gcol <- if(identical(group_by,"cluster")) "seurat_clusters" else group_by
+  tryCatch(fp_plot(p,s,group=gcol,split=split_by,group_label="Groups (x axis)",
+    extra=paste0("Values: ",expr_assay(s)," data layer",if(identical(group_by,"cluster") && labels) "; cluster names are the current labels" else "")),error=function(e) p)
+}
+expr_violin_core <- function(s,genes,group_by="cluster",split_by="none",style=c("dots","scpubr","basic"),labels=TRUE) {
   need(s,"clustered"); style <- match.arg(style)
   genes <- unique(genes[genes %in% expr_genes(s)])
   if(!length(genes)) stop("No measured genes chosen.")
@@ -82,7 +88,7 @@ expr_violin <- function(s,genes,group_by="cluster",split_by="none",style=c("dots
     }
     ps <- lapply(genes,function(g) {d <- data.frame(x=grp,y=as.numeric(x[g,])); if(!is.null(spv)) d$fill <- spv
       pp_violin(d,max_pts=if(is.null(spv)) 300 else 150,name=if(!is.null(spv)) split_by else NULL,labels=if(keyed) keylab else NULL)+
-        ggplot2::labs(title=g,x=NULL,y=ylab)+pp_theme(11)+
+        ggplot2::labs(title=g,x=if(identical(group_by,"cluster")) "seurat_clusters" else group_by,y=ylab)+pp_theme(11)+
         ggplot2::theme(plot.title=ggplot2::element_text(face="bold.italic",hjust=0),axis.text.x=ggplot2::element_text(angle=if(max(nchar(levels(grp)))>3) 45 else 0,hjust=if(max(nchar(levels(grp)))>3) 1 else .5,size=10.5),
           legend.position=if(is.null(spv) && !keyed) "none" else "bottom")+
         (if(keyed) ggplot2::guides(colour=ggplot2::guide_legend(ncol=2,override.aes=list(size=3,alpha=1),title=NULL)) else NULL)})

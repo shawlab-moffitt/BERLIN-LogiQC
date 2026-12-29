@@ -140,7 +140,7 @@ be_report <- function(s) {
     if(!is.null(x$overlap)) paste0("<h3>Marker overlap</h3><p>",esc(x$overlap$caveat),"</p>",html_table(x$overlap$table,150)) else "",
     if(!is.null(x$dotplot)) paste0("<h3>Expression dot plot</h3>",safe_plot(be_dot_fig(s)),html_table(x$dotplot$table,150),"<p>Missing: ",esc(paste(x$dotplot$missing,collapse=", ")),"</p>") else "",
     if(!is.null(x$cycle)) paste0("<h3>Cell-cycle scoring</h3><p>",esc(x$cycle$caveat),"</p>",html_table(x$cycle$table)) else "",
-    if(!is.null(x$tsne)) paste0("<h3>tSNE</h3>",safe_plot(Seurat::DimPlot(s$object,reduction="tsne",group.by=if(at_least(s,"clustered")) "seurat_clusters" else "orig.ident"))) else "",
+    if(!is.null(x$tsne)) paste0("<h3>tSNE</h3>",safe_plot(fp_plot(Seurat::DimPlot(s$object,reduction="tsne",group.by=if(at_least(s,"clustered")) "seurat_clusters" else "orig.ident"),s,group=if(at_least(s,"clustered")) "seurat_clusters" else "orig.ident",reduction="tsne"))) else "",
     if(!is.null(x$resolutions)) paste0("<h3>Resolution sensitivity</h3><p>",esc(x$resolutions$caveat),"</p>",html_table(x$resolutions$table)) else "",
     if(!is.null(x$regression)) paste0("<h3>Regression sensitivity</h3><p>",esc(x$regression$caveat),"</p>",html_table(x$regression$table)) else "",
     if(!is.null(x$df)) paste0("<h3>DoubletFinder</h3><p>",esc(x$df$caveat),"</p>",html_table(x$df$table)) else "")

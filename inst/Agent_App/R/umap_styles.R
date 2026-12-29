@@ -161,6 +161,8 @@ us_plot <- function(s,style="default",reduction="umap",group="seurat_clusters",g
     ttl <- if(identical(style,"clean")) NULL else paste0(lab,if(identical(st$kind,"gene")) paste0(" \u00b7 ",attr(d,"gene")) else if(!identical(st$kind,"none")) paste0(" \u00b7 ",group) else "")
     p <- p+ggplot2::labs(title=ttl,caption=note)
   }
+  p <- tryCatch(fp_add(p,fp_caption(s,group=if(st$kind %in% c("gene")) NULL else group,reduction=reduction,split=split,
+    gene=if(identical(st$kind,"gene")) gene else NULL)),error=function(e) p)
   attr(p,"us_note") <- note; p
 }
 us_size <- function(s,style,split="none",group=NULL) {w <- 7.5; h <- 6.5

@@ -53,6 +53,7 @@ annotation_ui <- function() {
         "key markers come from the AI review. Black ring: the gene is expected for that cluster's label and supported; orange ring: expected but not supported.")),
     ),
     tabPanel("3 \u00b7 Cluster checks & approval",value="review",
+    le_css(),le_ui(),
     div(class="ann-review-head",uiOutput("ann_review_head")),
     tabsetPanel(id="ann_subtab",type="pills",
     tabPanel("Candidates",value="cand",panel("Ranked candidates for this cluster",
@@ -129,7 +130,8 @@ annotation_bind <- function(input,output,session,s,busy,manual,run_agent,notify_
     ggplot2::ggplot(d,ggplot2::aes(x,y,colour=on))+ggplot2::geom_point(size=if(nrow(d)>20000) .2 else .45,stroke=0)+
       ggplot2::scale_colour_manual(values=c(`FALSE`="#DDE2E5",`TRUE`="#C2410C"),guide="none")+
       ggplot2::annotate("text",x=stats::median(u[on,1]),y=stats::median(u[on,2]),label=k,fontface="bold",size=5,colour="#111827")+
-      ggplot2::theme_void()+ggplot2::theme(aspect.ratio=1)},bg="white")
+      ggplot2::theme_void()+ggplot2::theme(aspect.ratio=1)+ggplot2::labs(caption=paste0("Embedding: umap · highlighted: seurat_clusters = ",k))+
+      ggplot2::theme(plot.caption=ggplot2::element_text(size=8,colour="#5B6770",hjust=.5))},bg="white")
   output$ann_ref_status<-renderUI({if(!at_least(s(),"clustered")) return(NULL);r<-s()$reference$runs
     m<-vapply(r,function(x) x$method,"");sfg<-any(m=="scFlowGate")
     tags$p(class=if(sfg) "muted" else "warn-note",if(sfg) paste0("Reference mapping on file: ",paste(unique(m),collapse=", "),". Clusters without a review start from the scFlowGate call.")
@@ -267,7 +269,8 @@ annotation_bind <- function(input,output,session,s,busy,manual,run_agent,notify_
   output$ann_ledger<-renderDT({req(at_least(s(),"clustered"));dt(ann_ledger(s()),10)})
   output$ann_umap <- fig_render("ann_umap",{req(at_least(s(),"clustered"));umap_plot(s())})
   output$ann_state_umap <- fig_render("ann_state_umap",{req(at_least(s(),"clustered"),"annotation_state" %in% names(s()$object[[]]))
-    Seurat::DimPlot(s()$object,reduction="umap",group.by="annotation_state",label=TRUE,repel=TRUE,pt.size=.65)+plot_style()})
+    fp_plot(Seurat::DimPlot(s()$object,reduction="umap",group.by="annotation_state",label=TRUE,repel=TRUE,pt.size=.65)+plot_style(),s(),group="annotation_state",reduction="umap")})
   output$ann_download<-downloadHandler(function() dl_name("annotation_ledger",ext="csv"),function(file)write.csv(ann_ledger(s()),file,row.names=FALSE))
   output$ann_download_evidence<-downloadHandler(function() dl_name("annotation_evidence",ext="json"),function(file)writeLines(json(s()$cell_annotation,TRUE),file))
+  le_bind(input,output,session,s,busy,manual)
 }

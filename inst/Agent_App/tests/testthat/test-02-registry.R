@@ -2,13 +2,13 @@
 # Copyright 2026 Moffitt Cancer Center
 # REG: tool registry, argument validation, stage guards and audit
 use_app_dir()
-test_that("REG-01 | 98 tools are registered, 93 callable by the agent", {
-  n<-ls(registry); expect_equal(length(n),98)
+test_that("REG-01 | 99 tools are registered, 93 callable by the agent", {
+  n<-ls(registry); expect_equal(length(n),99)
   expect_equal(sum(vapply(n,function(k) isTRUE(registry[[k]]$agent_allowed),TRUE)),93)
 })
-test_that("REG-02 | human-only tools are exactly QC apply, QC version restore and identity review", {
+test_that("REG-02 | human-only tools are exactly QC apply, QC version restore, identity review, cluster labels and subsetting", {
   h<-sort(Filter(function(k) !isTRUE(registry[[k]]$agent_allowed),ls(registry)))
-  expect_equal(h,c("apply_qc_preview","restore_all_cells","restore_qc_version_preview","review_cell_identity","subset_cells"))
+  expect_equal(h,c("apply_qc_preview","restore_all_cells","restore_qc_version_preview","review_cell_identity","set_cluster_labels","subset_cells"))
 })
 test_that("REG-03 | every tool declares a valid stage and named parameters with type", {
   for(k in ls(registry)) {t<-registry[[k]]; expect_true(t$stage %in% stages,info=k)

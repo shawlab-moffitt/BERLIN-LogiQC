@@ -78,12 +78,12 @@ qx_figure_chunks <- function(s) {
     add("fig-qc-mito","Mitochondrial read fraction against depth.","qc_mito_depth_plot(s)",9,5.5); add("fig-qc-capture","QC metrics per capture.","qc_capture_plot(s)",10,5.5)}
   if(!is.null(s$qc_diagnostics$cell_cycle)) add("fig-qc-cell-cycle","Cell-cycle phase per capture and S/G2M scores per cell.","qc_cell_cycle_plot(s)",11,4.8)
   if(!is.null(s$qc_applied)) add("fig-qc-retention","Cells retained per capture.","qc_retention_plot(s)",9,5)
-  if(at_least(s,"clustered")) {add("fig-umap","UMAP coloured by cluster.","Seurat::DimPlot(s$object, reduction = \"umap\", label = TRUE, pt.size = .5) + plot_style() + ggplot2::theme(aspect.ratio = 1)",8,7)
+  if(at_least(s,"clustered")) {add("fig-umap",paste0("UMAP (embedding: ",fp_emb_desc(s,"umap"),") coloured by metadata column ",fp_col_desc(s,"seurat_clusters"),"."),"Seurat::DimPlot(s$object, reduction = \"umap\", label = TRUE, pt.size = .5) + plot_style() + ggplot2::theme(aspect.ratio = 1)",8,7)
     if(!is.null(s$clustering)) add("fig-tree","Cluster tree across the kept resolutions.","cl_tree_plot(s)",9,6)}
   if(!is.null(s$integration)) add("fig-integration","UMAP before and after integration.","integration_umaps(s, \"batch\")",11,5.5)
   if(!is.null(s$berlin$dotplot)) {z <- be_dot_size(s); add("fig-markers","Top upregulated markers per cluster.","be_dot_fig(s, \"scaled\", style = \"scpubr\")",z[["width"]],z[["height"]])}
   ge <- s$cell_annotation$harmonized$gene_evidence
-  if(!is.null(s$cell_annotation$harmonized)) add("fig-harm-umap","UMAP coloured by harmonized label.","Seurat::DimPlot(s$object, reduction = \"umap\", group.by = \"harmonized_label\", pt.size = .5) + plot_style() + ggplot2::theme(aspect.ratio = 1)",11,7)
+  if(!is.null(s$cell_annotation$harmonized)) add("fig-harm-umap",paste0("UMAP (embedding: ",fp_emb_desc(s,"umap"),") coloured by metadata column harmonized_label."),"Seurat::DimPlot(s$object, reduction = \"umap\", group.by = \"harmonized_label\", pt.size = .5) + plot_style() + ggplot2::theme(aspect.ratio = 1)",11,7)
   if(!is.null(ge)) {z <- harm_gene_dot_size(s); add("fig-gene-evidence","Genes supporting each cluster's harmonized label.","harm_gene_dotplot(s)",z[["width"]],z[["height"]])
     if(!identical(ge$split,"none")) {z <- harm_gene_dot_size(s,TRUE); add("fig-gene-evidence-split",paste("Same genes split by",ge$split,"."),"harm_gene_dotplot_split(s)",z[["width"]],z[["height"]])}}
   if(!is.null(s$gsea$results)) add("fig-gsea","GSEA per cell type (NES; ring = FDR < 0.05).","gsea_fig_dot(s, top = 25)",gsea_dot_size(s,NULL,25)[["width"]],gsea_dot_size(s,NULL,25)[["height"]])
