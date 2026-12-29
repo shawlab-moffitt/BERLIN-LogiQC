@@ -74,6 +74,7 @@ aggregate_context <- function(s) {
   if (at_least(s,"normalized")) out$expression_values <- expr_assay_label(expr_assay(s))
   if (!is.null(s$clustering) && exists("cl_agent_summary",mode="function")) out$clustering_levels <- cl_agent_summary(s)
   if (!is.null(s$programs) && exists("prog_summary",mode="function")) out$functional_programs <- prog_summary(s)
+  if (!is.null(s$sex_check) && exists("sex_check_summary",mode="function")) out$sex_check <- sex_check_summary(s)
   if (!is.null(s$tam) && exists("tam_summary",mode="function")) out$macrophage_subtypes <- tam_summary(s)
   out$cell_annotation <- ann_agent_summary(s)
   out$reference_mapping <- ref_agent_summary(s)
@@ -126,7 +127,7 @@ prev_analysis_patterns <- c(
   embedding="^(umap|tsne|pca|pc|harmony|diffmap|phate|fdl|lsi|mnn|scvi)[._]?[0-9]+$|^(umap|tsne)[._](x|y)$",
   integration="harmony|integrat|batch[._]?correct",
   annotation="annotation|cell[._]?type|celltype|label|^predicted|singler|scgate|azimuth|scflowgate|^sfg_|^identity|^final_|[._](main|fine)$|immgen|mouserna|hpca|blueprint|monaco|novershtern|^dice",
-  scores="^prog_|^BERLIN_|^UCell_|_UCell$|^tam_|^slingshot_|functional_program|harmonized|[._]score[0-9]*$",
+  scores="^sex_(call|xist_umi|y_umi)$|^prog_|^BERLIN_|^UCell_|_UCell$|^tam_|^slingshot_|functional_program|harmonized|[._]score[0-9]*$",
   doublets="pANN|DF\\.classification|scDblFinder|doublet",
   cell_cycle="^Phase$|S\\.Score|G2M\\.Score|CC\\.Difference|Proliferation")
 prev_analysis_cols <- function(meta) {

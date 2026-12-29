@@ -42,6 +42,10 @@ supp_gene_sets <- function(s) {
   # 4. Macrophage (TAM) subtypes
   if(!is.null(s$tam$genes_listed)) for(k in names(s$tam$genes_listed)) {lab <- unname(s$tam$labels[k] %||% k)
     add(sm_row("Macrophage (TAM) subtypes",lab,s$tam$genes_listed[[k]],s,source=s$tam$reference %||% "",note=paste("Scored with",s$tam$method %||% "")))}
+  # Sex-gene check
+  if(!is.null(s$sex_check)) {sx <- s$sex_check; cv <- function(g) if(identical(sp,"mouse")) paste0(substr(g,1,1),tolower(substring(g,2))) else g
+    add(sm_row("Sex-gene check","Female (X-inactivation)",cv(c("XIST","TSIX")),s,used=sx$genes$female,source="Xist / Tsix, raw counts",note="female-like = UMI >= 1 here and none of the Y genes"))
+    add(sm_row("Sex-gene check","Male (Y chromosome)",cv(sex_gene_panel$male),s,used=sx$genes$male,source="Y-chromosome genes, raw counts",note="male-like = UMI >= 1 here and no Xist/Tsix"))}
   # 5. UCell pathway scores
   if(!is.null(s$ucell$table)) {tb <- s$ucell$table; L <- tryCatch(gsea_library(gsea_org(s)),error=function(e) NULL)
     for(i in seq_len(nrow(tb))) {col <- tb$column[i]; nm <- tb$gene_set[i]

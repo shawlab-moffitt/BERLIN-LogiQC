@@ -23,6 +23,14 @@ annotation_ui <- function() {
       div(class="inline-inputs",action("ann_run_sfg","Run scFlowGate"),action("ann_rank","Rank all clusters")),
       tags$p(class="muted","SingleR, scGate, Azimuth, Seurat transfer, functional programs and TAM subtypes are in the panels below."),
       subtitle="Starting labels come from scFlowGate (flow-style gating) and stay provisional until you review each cluster. Run reference mapping first so the ranking and agent see that evidence."),
+    panel("Sex-gene check (Xist and Y-chromosome genes)",
+      div(class="inline-inputs",selectInput("sex_host","Host sex",c("Unknown (use the dataset majority)"="unknown","Female"="female","Male"="male"),width="300px"),
+        action("sex_run","Run sex-gene check")),
+      uiOutput("sex_note"),fig_output("sex_plot",height="440px"),DTOutput("sex_table"),uiOutput("sex_sample_ui"),
+      div(class="download-row",downloadButton("sex_csv","Per-cluster sex check CSV")),
+      subtitle=paste("Each cell is called female-like (Xist or Tsix reads, no Y-gene reads), male-like (Y-chromosome genes such as Ddx3y, Kdm5d, Eif2s3y, Uty), both, or undetermined.",
+        "When tumour cells come from the other sex than the host, they form a sex-mismatched cluster, a marker independent of expression programs. Clusters that mix both sexes",
+        "can be doublets or host and tumour cells together. Flags go into the harmonized annotation; nothing is removed.")),
     reference_panels()),
     tabPanel("2 \u00b7 Harmonized annotation",value="harmonized",
     panel("Harmonized final annotation",
@@ -162,6 +170,17 @@ annotation_bind <- function(input,output,session,s,busy,manual,run_agent,notify_
   output$harm_dot_csv<-downloadHandler(function() dl_name("annotation_gene_evidence",ext="csv"),function(file) {z<-s()$cell_annotation$harmonized$gene_evidence; d<-z$table; d$group<-"all (pooled)"; d$n_cells<-NA
     if(!identical(z$split,"none")) {sp<-z$split_table; cols<-intersect(names(d),names(sp)); d<-rbind(d[,cols],sp[,cols])}
     write.csv(d,file,row.names=FALSE)})
+  observeEvent(input$sex_run,manual("run_sex_check",list(host_sex=input$sex_host %||% "unknown"),"annotation"))
+  output$sex_note<-renderUI({z<-s()$sex_check;if(is.null(z)) return(tags$p(class="muted","Not run yet."))
+    b<-z$by_cluster;fl<-b$cluster[nzchar(b$flag)&!startsWith(b$flag,"no ")]
+    tags$p(class=if(length(fl)) "warn-note" else "muted",paste0("Overall: ",z$overall$pct_female_like,"% female-like, ",z$overall$pct_male_like,"% male-like, ",z$overall$pct_undetermined,
+      "% undetermined. Reference sex: ",if(is.na(z$reference_sex)) "unclear" else z$reference_sex,". ",if(length(fl)) paste0("Flagged clusters: ",paste(fl,collapse=", "),".") else "No cluster differs from the reference sex.",
+      if(length(z$caution)) paste0(" Caution: ",z$caution) else ""))})
+  output$sex_plot<-fig_render("sex_plot",{req(s()$sex_check);sex_check_plot(s())},bg="white")
+  output$sex_table<-renderDT({z<-s()$sex_check;req(z);dt(z$by_cluster,12)})
+  output$sex_sample_ui<-renderUI({z<-s()$sex_check;req(z,z$by_sample);tagList(tags$h4("Per sample"),DTOutput("sex_sample_table"))})
+  output$sex_sample_table<-renderDT({z<-s()$sex_check;req(z,z$by_sample);dt(z$by_sample,12)})
+  output$sex_csv<-downloadHandler(function() dl_name("sex_check",ext="csv"),function(file) write.csv(s()$sex_check$by_cluster,file,row.names=FALSE))
   observeEvent(input$ann_run_sfg,manual("run_scflowgate",list(context="auto",restrict_to_sort="no",k=10),"annotation"))
 
   output$ann_candidates<-renderDT({x<-current();req(x);dt(x$ranking,8)})

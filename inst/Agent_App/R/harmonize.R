@@ -88,6 +88,8 @@ harmonize_annotation <- function(s,strict=FALSE) {
       if(!is.na(d) && d!="Mixed / unpolarized") {state <- paste(c(tam_short(d),state)[nzchar(c(tam_short(d),state))],collapse=" + "); sbasis <- paste0("TAM subtype ",d,"; ",sbasis)}}
     if(!is.null(sfg) && k %in% sfg$cluster && isTRUE(as.integer(sfg$n_cells[sfg$cluster==k][1])==as.integer(cons$n_cells[i]))) {q <- sfg[sfg$cluster==k,][1,]
       if(!identical(q$qc_status,"PASS")) {flags <- c(flags,paste0("scFlowGate ",q$qc_status)); if(conf=="high") conf <- "medium" else if(conf=="medium") conf <- "low"}}
+    sx <- if(exists("sex_cluster_flag",mode="function")) sex_cluster_flag(s,k) else ""  # sex mismatch or mixture: evidence, confidence unchanged
+    if(nzchar(sx)) flags <- c(flags,sx)
     if(any(grepl("outside",flags)) && conf=="high") conf <- "medium"
     flags <- unique(flags[!(flags %in% paste0("scFlowGate ",c("REVIEW","NOTE")) & vapply(flags,function(f) sum(startsWith(flags,f))>1,TRUE))])
     label <- if(identity=="Unassigned") "Unassigned" else if(nzchar(state) && !grepl(state,identity,fixed=TRUE)) paste0(identity," \u00b7 ",state) else identity

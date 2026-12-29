@@ -110,6 +110,10 @@ methods_text <- function(s) {
     t <- paste0("Clusters were annotated with ",paste(ann,collapse="; "),". ")
     if(!is.null(s$programs)) t <- paste0(t,"Functional programs (e.g. stemness, proliferation, effector, tissue-resident memory, metabolic and activation programs; ",length(s$programs$genes),
       " gene sets) were scored per cell with UCell",c_("ucell"),"; for each cluster, the program with the highest mean score relative to the other clusters (z \u2265 0.5) was taken as its prioritized program. ")
+    if(!is.null(s$sex_check)) {sx <- s$sex_check
+      t <- paste0(t,"Each cell was called female-like or male-like from raw counts of ",paste(c(sx$genes$female,sx$genes$male),collapse=", "),
+        " (female-like: at least ",sx$min_umi," UMI of ",if(length(sx$genes$female)) paste(sx$genes$female,collapse="/") else "Xist"," and none of the Y-chromosome genes; male-like: the reverse; cells with reads from both were called by the side with at least four times the reads, otherwise left as both), and a cluster was given the sex of at least 80% of its called cells (mixed otherwise)",
+        if(!is.na(sx$reference_sex)) paste0("; clusters whose sex differed from the ",if(sx$host_sex=="unknown") "dataset majority" else paste0(sx$host_sex," host")," were flagged as candidate tumour, graft or donor cells") else "",". ")}
     if(!is.null(s$tam)) t <- paste0(t,"Macrophage-like clusters were further scored for the tumour-associated macrophage subsets of Ma et al.",c_("tam_ma"),". ")
     h <- s$cell_annotation$harmonized
     if(!is.null(h)) t <- paste0(t,"A harmonized label was then assigned to each cluster as identity plus state: identity was the lineage supported by most methods ",

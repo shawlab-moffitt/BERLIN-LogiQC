@@ -2,9 +2,9 @@
 # Copyright 2026 Moffitt Cancer Center
 # REG: tool registry, argument validation, stage guards and audit
 use_app_dir()
-test_that("REG-01 | 96 tools are registered, 91 callable by the agent", {
-  n<-ls(registry); expect_equal(length(n),96)
-  expect_equal(sum(vapply(n,function(k) isTRUE(registry[[k]]$agent_allowed),TRUE)),91)
+test_that("REG-01 | 98 tools are registered, 93 callable by the agent", {
+  n<-ls(registry); expect_equal(length(n),98)
+  expect_equal(sum(vapply(n,function(k) isTRUE(registry[[k]]$agent_allowed),TRUE)),93)
 })
 test_that("REG-02 | human-only tools are exactly QC apply, QC version restore and identity review", {
   h<-sort(Filter(function(k) !isTRUE(registry[[k]]$agent_allowed),ls(registry)))
@@ -15,7 +15,7 @@ test_that("REG-03 | every tool declares a valid stage and named parameters with 
     for(p in t$params) expect_true(p$type %in% c("number","integer","string"),info=k)}
 })
 test_that("REG-04 | agent tool schemas are valid JSON with additionalProperties=false", {
-  for(style in c("chat","responses")) {sc<-tool_schemas(style); expect_length(sc,91)
+  for(style in c("chat","responses")) {sc<-tool_schemas(style); expect_length(sc,93)
     js<-json(sc); expect_true(jsonlite::validate(js))
     f<-if(style=="chat") sc[[1]]$`function` else sc[[1]]; expect_false(f$parameters$additionalProperties)}
   expect_false(any(c("apply_qc_preview","review_cell_identity") %in% vapply(tool_schemas("responses"),function(x)x$name,"")))
