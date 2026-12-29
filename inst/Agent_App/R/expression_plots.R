@@ -60,7 +60,7 @@ expr_group_fields <- function(s) {
   setdiff(names(m)[ok],c("seurat_clusters",grep("_snn_res\\.",names(m),value=TRUE)))
 }
 
-expr_violin <- function(s,genes,group_by="cluster",split_by="none",style=c("scpubr","basic"),labels=TRUE) {
+expr_violin <- function(s,genes,group_by="cluster",split_by="none",style=c("dots","scpubr","basic"),labels=TRUE) {
   need(s,"clustered"); style <- match.arg(style)
   genes <- unique(genes[genes %in% expr_genes(s)])
   if(!length(genes)) stop("No measured genes chosen.")
@@ -70,6 +70,27 @@ expr_violin <- function(s,genes,group_by="cluster",split_by="none",style=c("scpu
   sp <- if(!identical(split_by,"none") && split_by %in% names(q[[]])) split_by else NULL
   if(!is.null(sp)) {q@meta.data$berlin_split <- factor(as.character(q[[sp]][,1])); sp <- "berlin_split"}
   nc <- min(3,length(genes))
+  if(style=="dots") {
+    x <- SeuratObject::LayerData(q,assay=a,layer="data"); grp <- q@meta.data$berlin_group; spv <- if(!is.null(sp)) q@meta.data$berlin_split else NULL
+    ylab <- if(a=="SCT") "SCT expression" else "Log expression"
+    lv <- levels(grp); keyed <- FALSE; keylab <- NULL
+    if(max(nchar(lv))>12) {  # long group names: number the groups on the axis and explain them in one shared key
+      ids <- if(identical(group_by,"cluster")) sub(" \u00b7 .*$","",lv) else as.character(seq_along(lv))
+      if(anyDuplicated(ids)) ids <- as.character(seq_along(lv))
+      keylab <- vapply(seq_along(lv),function(i) paste(strwrap(if(startsWith(lv[i],paste0(ids[i]," \u00b7 "))) lv[i] else paste0(ids[i]," \u00b7 ",lv[i]),46),collapse="\n"),"")
+      grp <- factor(ids[match(as.character(grp),lv)],levels=ids); keyed <- is.null(spv)
+    }
+    ps <- lapply(genes,function(g) {d <- data.frame(x=grp,y=as.numeric(x[g,])); if(!is.null(spv)) d$fill <- spv
+      pp_violin(d,max_pts=if(is.null(spv)) 300 else 150,name=if(!is.null(spv)) split_by else NULL,labels=if(keyed) keylab else NULL)+
+        ggplot2::labs(title=g,x=NULL,y=ylab)+pp_theme(11)+
+        ggplot2::theme(plot.title=ggplot2::element_text(face="bold.italic",hjust=0),axis.text.x=ggplot2::element_text(angle=if(max(nchar(levels(grp)))>3) 45 else 0,hjust=if(max(nchar(levels(grp)))>3) 1 else .5,size=10.5),
+          legend.position=if(is.null(spv) && !keyed) "none" else "bottom")+
+        (if(keyed) ggplot2::guides(colour=ggplot2::guide_legend(ncol=2,override.aes=list(size=3,alpha=1),title=NULL)) else NULL)})
+    p <- patchwork::wrap_plots(ps,ncol=nc)
+    if(!is.null(spv) || keyed) p <- p+patchwork::plot_layout(guides="collect")&ggplot2::theme(legend.position="bottom",legend.text=ggplot2::element_text(size=10))
+    if(!is.null(spv) && !is.null(keylab)) p <- p+patchwork::plot_annotation(caption=paste(sub("\n"," ",keylab),collapse="   "))
+    return(p)
+  }
   if(style=="scpubr" && requireNamespace("SCpubr",quietly=TRUE)) {
     p <- tryCatch({old<-options(SCpubr.verbose=FALSE);on.exit(options(old));
       SCpubr::do_ViolinPlot(sample=q,features=genes,assay=a,group.by="berlin_group",split.by=sp,ncol=nc,order=FALSE,
@@ -81,7 +102,7 @@ expr_violin <- function(s,genes,group_by="cluster",split_by="none",style=c("scpu
     ggplot2::theme(axis.text.x=ggplot2::element_text(angle=45,hjust=1),axis.title.x=ggplot2::element_blank())
 }
 expr_violin_size <- function(n_genes,n_groups) {nc<-min(3,n_genes);nr<-ceiling(n_genes/nc)
-  c(width=max(7,nc*max(3,1.6+.38*n_groups)),height=max(4,nr*3.6))}
+  c(width=max(7,nc*max(3.2,1.6+.45*n_groups)),height=max(4.5,nr*3.4+1.4))}
 
 expression_ui <- function() tabPanel("Expression plots",value="expression",
   panel("Genes to plot",
@@ -110,7 +131,7 @@ expression_ui <- function() tabPanel("Expression plots",value="expression",
   panel("Violin plots",
     selectizeInput("expr_vln_genes","Genes (up to 12)",choices=NULL,multiple=TRUE,options=list(maxItems=12,plugins=list("remove_button"),placeholder="Type gene symbols")),
     div(class="inline-inputs",uiOutput("expr_vln_group_ui"),uiOutput("expr_vln_split_ui"),
-      radioButtons("expr_vln_style","Style",c("SCpubr (if installed)"="scpubr","Basic"="basic"),inline=TRUE)),
+      radioButtons("expr_vln_style","Style",c("Violin + cells as dots"="dots","SCpubr (if installed)"="scpubr","Basic"="basic"),selected="dots",inline=TRUE)),
     action("expr_vln_run","Draw violin plots"),uiOutput("expr_vln_plot_ui"),
     subtitle="Log-normalized RNA expression per cell. Split by a condition (e.g. KO vs WT) to compare it within each cluster."),
   panel("Genes on UMAP",

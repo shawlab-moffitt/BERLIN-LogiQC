@@ -38,6 +38,7 @@ annotation_ui <- function() {
         "Results go into resolution-named columns (harmonized_label_res_1.0, ...). The active resolution keeps the annotation you reviewed; other levels are unreviewed proposals for comparison.")),
     panel("Genes supporting each cluster's label",
       div(class="inline-inputs",numericInput("harm_dot_n","Genes per program",3,1,6,step=1),uiOutput("harm_dot_split_ui"),action("harm_dot_run","Draw gene evidence dot heatmap")),
+      div(class="inline-inputs",checkboxInput("harm_dot_flip","Genes as rows (easier to read)",TRUE),checkboxInput("harm_dot_compact","Fewer genes: the 2 most informative per identity and program",TRUE)),
       uiOutput("harm_dot_plot_ui"),uiOutput("harm_dot_split_plot_ui"),tags$h4("Support per cluster"),DTOutput("harm_dot_summary"),
       div(class="download-row",downloadButton("harm_dot_csv","Gene evidence table CSV")),
       subtitle=paste("Identity genes come from the lineage gene set of each cluster's identity; state genes are the genes of each enriched program that are most raised in the clusters carrying it;",
@@ -148,12 +149,15 @@ annotation_bind <- function(input,output,session,s,busy,manual,run_agent,notify_
   output$harm_dot_split_ui<-renderUI({req(at_least(s(),"clustered"));f<-harm_split_choices(s());d<-s()$condition$design$condition_field
     selectInput("harm_dot_split","Also split by (genotype / treatment)",choices=c("No split"="none",f),selected={cur<-isolate(input$harm_dot_split); if(!is.null(cur) && cur %in% c("none",f)) cur else if(length(d) && d %in% f) d else "none"})})
   output$harm_dot_split_plot_ui<-renderUI({z<-s()$cell_annotation$harmonized$gene_evidence;req(z,!identical(z$split,"none"))
-    tagList(tags$h4(paste("Split by",z$split)),fig_output("harm_dot_split_plot",height=paste0(round(96*harm_gene_dot_size(s(),TRUE)[["height"]]),"px")))})
-  output$harm_dot_split_plot<-fig_render("harm_dot_split_plot",{z<-s()$cell_annotation$harmonized$gene_evidence;req(z,!identical(z$split,"none"));harm_gene_dotplot_split(s())},
-    bg="white",size=function() harm_gene_dot_size(s(),TRUE))
+    tagList(tags$h4(paste("Split by",z$split)),fig_output("harm_dot_split_plot",height=paste0(round(96*harm_gene_dot_size(s(),TRUE,input$harm_dot_flip,input$harm_dot_compact)[["height"]]),"px")))})
+  output$harm_dot_split_plot<-fig_render("harm_dot_split_plot",{z<-s()$cell_annotation$harmonized$gene_evidence;req(z,!identical(z$split,"none"));harm_gene_dotplot_split(s(),input$harm_dot_flip,input$harm_dot_compact)},
+    bg="white",size=function() harm_gene_dot_size(s(),TRUE,input$harm_dot_flip,input$harm_dot_compact))
   output$harm_dot_plot_ui<-renderUI({z<-s()$cell_annotation$harmonized$gene_evidence;if(is.null(z)) return(empty_note("Harmonize the annotation, then draw the gene evidence."))
-    fig_output("harm_dot_plot",height=paste0(round(96*harm_gene_dot_size(s())[["height"]]),"px"))})
-  output$harm_dot_plot<-fig_render("harm_dot_plot",{req(s()$cell_annotation$harmonized$gene_evidence);harm_gene_dotplot(s())},bg="white",size=function() harm_gene_dot_size(s()))
+    fig_output("harm_dot_plot",height=paste0(round(96*harm_gene_dot_size(s(),FALSE,input$harm_dot_flip,input$harm_dot_compact)[["height"]]),"px"))})
+  output$harm_dot_plot<-fig_render("harm_dot_plot",{req(s()$cell_annotation$harmonized$gene_evidence);harm_gene_dotplot(s(),input$harm_dot_flip,input$harm_dot_compact)},bg="white",size=function() harm_gene_dot_size(s(),FALSE,input$harm_dot_flip,input$harm_dot_compact))
+  # Keep the chosen view with the evidence so reports, slides and Quarto draw the same layout.
+  observeEvent(list(input$harm_dot_flip,input$harm_dot_compact,!is.null(s()$cell_annotation$harmonized$gene_evidence)),{x<-s();z<-x$cell_annotation$harmonized$gene_evidence;req(z)
+    v<-list(flip=isTRUE(input$harm_dot_flip),compact=isTRUE(input$harm_dot_compact)); if(!identical(z$view,v)) {x$cell_annotation$harmonized$gene_evidence$view<-v; s(x)}},ignoreInit=TRUE)
   output$harm_dot_summary<-renderDT({z<-s()$cell_annotation$harmonized$gene_evidence;req(z);dt(z$summary,12)})
   output$harm_dot_csv<-downloadHandler(function() dl_name("annotation_gene_evidence",ext="csv"),function(file) {z<-s()$cell_annotation$harmonized$gene_evidence; d<-z$table; d$group<-"all (pooled)"; d$n_cells<-NA
     if(!identical(z$split,"none")) {sp<-z$split_table; cols<-intersect(names(d),names(sp)); d<-rbind(d[,cols],sp[,cols])}

@@ -43,7 +43,7 @@ catalog <- rbind(
   pk("slingshot","trajectory","Bioconductor",feature="Trajectory tab"),
   pk("SeuratDisk","h5seurat","GitHub","mojaveazure/seurat-disk",feature="h5Seurat download"),
   pk("scCustomize","umapstyles",feature="UMAP style"), pk("ggforce","umapstyles",feature="UMAP hulls"), pk("ggshadow","umapstyles",feature="UMAP glow"),
-  pk("tidydr","umapstyles",feature="corner axes"), pk("MetBrewer","umapstyles",feature="palettes"), pk("scico","umapstyles",feature="palettes"),
+  pk("tidydr","umapstyles",feature="corner axes"), pk("ggbeeswarm","umapstyles",feature="cells as dots in box and violin plots"), pk("MetBrewer","umapstyles",feature="palettes"), pk("scico","umapstyles",feature="palettes"),
   pk("ggsci","umapstyles",feature="palettes"), pk("paletteer","umapstyles",feature="palettes"), pk("ggpointdensity","umapstyles",feature="cell density"),
   pk("ggdensity","umapstyles",feature="HDR contours"), pk("ks","umapstyles",feature="expression density fallback"), pk("hexbin","umapstyles",feature="hexagon fallback"),
   pk("alphahull","umapstyles",feature="needed by ggunchull"), pk("dbscan","umapstyles",feature="needed by ggunchull"),

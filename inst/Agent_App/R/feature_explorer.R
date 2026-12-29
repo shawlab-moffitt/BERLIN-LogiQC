@@ -188,28 +188,25 @@ fx_plot <- function(s,feature,source="auto",type=c("violin","box","umap"),group_
   }
   pal <- c("#2E6DA4","#C0392B","#3C8D5A","#8E5EA2","#D98E04","#5B6770","#17A2B8","#E377C2")
   if(is.null(cf)) {
-    p <- ggplot2::ggplot(d,ggplot2::aes(g,v))+
-      (if(type=="violin") ggplot2::geom_violin(ggplot2::aes(fill=g),scale="width",trim=TRUE,colour=NA,alpha=.85) else ggplot2::geom_boxplot(ggplot2::aes(fill=g),outlier.size=.3,alpha=.85))+
-      (if(type=="violin") ggplot2::geom_boxplot(width=.12,outlier.shape=NA,fill="white",alpha=.7) else NULL)+ggplot2::guides(fill="none")
+    dd <- data.frame(x=d$g,y=d$v)
+    p <- (if(type=="violin") pp_violin(dd) else pp_box(dd))+ggplot2::guides(fill="none",colour="none")
     if(show_p && !is.null(stats$across)) {a <- stats$across; a <- a[a$group %in% levels(d$g),,drop=FALSE]
       top <- max(d$v)+0.04*diff(range(d$v)); p <- p+ggplot2::annotate("text",x=a$group,y=top,label=fx_stars(a$fdr),size=3.3,vjust=0)+
         ggplot2::labs(caption=paste0("Kruskal-Wallis p = ",format.pval(stats$kruskal_p,digits=2),"; stars: each group vs all other cells (Wilcoxon, BH)"))}
   } else {
     lv <- levels(d$cond)
     dg <- ggplot2::position_dodge(width=.85)
-    p <- ggplot2::ggplot(d,ggplot2::aes(g,v,fill=cond))+
-      (if(type=="violin") ggplot2::geom_violin(scale="width",trim=TRUE,colour=NA,alpha=.85,position=dg) else ggplot2::geom_boxplot(outlier.size=.3,alpha=.85,position=dg))+
-      (if(type=="violin") ggplot2::geom_boxplot(ggplot2::aes(group=interaction(cond,g)),width=.12,outlier.shape=NA,position=dg,fill="white",alpha=.7,show.legend=FALSE) else NULL)+
-      ggplot2::scale_fill_manual(values=stats::setNames(pal[seq_along(lv)],lv),name=cf)
+    dd <- data.frame(x=d$g,y=d$v,fill=d$cond); cp <- stats::setNames(pal[seq_along(lv)],lv)
+    p <- if(type=="violin") pp_violin(dd,pal=cp,name=cf) else pp_box(dd,pal=cp,name=cf)
     if(!is.null(rf)) {rm <- stats::aggregate(v~g+cond+rep,d,mean);
-      p <- p+ggplot2::geom_point(data=rm,ggplot2::aes(g,v,fill=cond),position=ggplot2::position_jitterdodge(jitter.width=.08,dodge.width=.85,seed=1),
+      p <- p+ggplot2::geom_point(data=rm,ggplot2::aes(g,v,fill=cond),position=ggplot2::position_jitterdodge(jitter.width=.08,dodge.width=if(type=="violin") .85 else .78,seed=1),
         shape=21,size=2.3,colour="black",stroke=.6,inherit.aes=FALSE,show.legend=FALSE)}
     if(show_p && !is.null(stats$within)) {w <- stats$within; w <- w[w$group %in% levels(d$g),,drop=FALSE]
       top <- max(d$v)+0.04*diff(range(d$v)); p <- p+ggplot2::annotate("text",x=w$group,y=top,label=ifelse(w$fdr_primary<0.001,"p<0.001",paste0("p=",signif(w$fdr_primary,2))),size=3,vjust=0)+
         ggplot2::labs(caption=paste0(stats$test," vs ",stats$reference,": BH-adjusted ",unique(w$test_primary)[1],if(!is.null(rf)) paste0("; outlined dots = mean per ",rf) else ""))}
   }
   p+ggplot2::labs(x=NULL,y=fv$label,title=paste0(fv$label,if(!is.null(cf)) paste0(" by group and ",cf) else " by group"),subtitle=fv$source)+
-    ggplot2::theme_bw(base_size=11)+ggplot2::theme(axis.text.x=ggplot2::element_text(angle=45,hjust=1),plot.title=ggplot2::element_text(face="bold"),legend.position="top")
+    pp_theme(11)+ggplot2::theme(axis.text.x=ggplot2::element_text(angle=45,hjust=1),legend.position="top")
 }
 fx_cond_levels <- function(s,cf,present,test=NULL,reference=NULL) {d <- s$condition$design; same <- !is.null(d) && identical(d$condition_field,cf)
   first <- c(reference %||% (if(same) d$reference),test %||% (if(same) d$test)); c(intersect(first,present),setdiff(sort(present),first))}

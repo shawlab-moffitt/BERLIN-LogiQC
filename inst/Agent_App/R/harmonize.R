@@ -260,52 +260,98 @@ harm_gene_evidence <- function(s,n_per_program=3,split="none") {
   s
 }
 
-harm_gene_dot_size <- function(s,split=FALSE) {z <- s$cell_annotation$harmonized$gene_evidence; if(is.null(z)) return(c(width=10,height=6))
-  ng <- if(isTRUE(split) && !identical(z$split,"none")) length(z$groups) else 1
-  c(width=min(30,4.5+0.26*nrow(z$genes)+0.15*length(unique(z$genes$block))+if(ng>1) 1.2 else 0),
-    height=min(40,2.4+(0.36*ng+if(ng>1) 0.12 else 0)*length(unique(z$table$cluster))))}
+# View options for the gene-evidence dot plots: genes as rows (flip) and a compact gene set. Defaults come from the last draw.
+harm_dot_view <- function(s,flip=NULL,compact=NULL) {v <- s$cell_annotation$harmonized$gene_evidence$view %||% list()
+  list(flip=if(is.null(flip)) v$flip %||% TRUE else isTRUE(flip),compact=if(is.null(compact)) v$compact %||% TRUE else isTRUE(compact))}
+# Genes to show. Compact keeps the 2 most informative genes per identity panel (highest detection in the clusters it is expected for)
+# and per program (highest z in its expected clusters), so each row tests a label.
+harm_dot_genes <- function(z,compact=TRUE,k=2) {g <- z$genes; if(!compact) return(g)
+  t <- z$table[z$table$is_expected,,drop=FALSE]
+  score <- vapply(seq_len(nrow(g)),function(i) {x <- t[t$gene==g$gene[i] & t$block==g$block[i],,drop=FALSE]; if(!nrow(x)) return(-Inf)
+    if(identical(g$kind[i],"identity")) mean(x$detected_pct) else max(x$z)},0)
+  keep <- unlist(lapply(split(seq_len(nrow(g)),factor(g$block,levels=unique(g$block))),function(ix) ix[order(-score[ix])][seq_len(min(k,length(ix)))]))
+  g[sort(keep),,drop=FALSE]}
+# Short cluster labels: "3 · Proliferation + Effector-like"; the identity is named only where it differs from the most common one.
+# Short program names for column headers (the full names label the row groups in the flipped plot).
+harm_dot_abbrev <- c("Oxidative phosphorylation"="OxPhos","Tissue-resident memory"="TRM","Inflammatory signalling"="Inflammatory","Antigen presentation"="Antigen pres.",
+  "Interferon response"="IFN response","Naive / central memory"="Naive / CM","Stemness / self-renewal"="Stemness","Hypoxia / glycolysis"="Hypoxia",
+  "Early activation"="Early activation","Progenitor exhausted"="Progenitor exh.","Terminally exhausted"="Terminal exh.","Stress / heat shock"="Stress")
+harm_dot_short <- function(x) {for(k in names(harm_dot_abbrev)) x <- gsub(k,harm_dot_abbrev[[k]],x,fixed=TRUE,ignore.case=FALSE); x}
+harm_dot_labels <- function(h,ks,width=20,short=FALSE) {i <- h$identity[match(ks,h$cluster)]; st <- h$state[match(ks,h$cluster)]
+  if(short) st <- gsub("\\s*\\([^)]*\\)","",harm_dot_short(st))
+  modal <- names(sort(table(h$identity),decreasing=TRUE))[1]
+  lab <- ifelse(is.na(i) | i==modal,paste0(ks," \u00b7 ",st),paste0(ks," \u00b7 ",i,": ",st))
+  vapply(lab,function(x) paste(strwrap(x,width),collapse="\n"),"")}
 
-harm_gene_dotplot_split <- function(s) {
+harm_gene_dot_size <- function(s,split=FALSE,flip=NULL,compact=NULL) {z <- s$cell_annotation$harmonized$gene_evidence; if(is.null(z)) return(c(width=10,height=6))
+  v <- harm_dot_view(s,flip,compact); g <- harm_dot_genes(z,v$compact); ngene <- nrow(g); nb <- length(unique(g$block))
+  ng <- if(isTRUE(split) && !identical(z$split,"none")) length(z$groups) else 1; nc <- length(unique(z$table$cluster))
+  if(v$flip) return(c(width=min(30,4.6+nc*(if(ng>1) .5*ng+.35 else 1.25)+2.2),height=min(40,1.9+.3*ngene+.06*nb)))
+  c(width=min(30,4.5+0.26*ngene+0.15*nb+if(ng>1) 1.2 else 0),
+    height=min(40,2.4+(0.36*ng+if(ng>1) 0.12 else 0)*nc))}
+
+harm_dot_layers <- function(d,legend_title) list(
+  ggplot2::geom_point(data=d[d$evidence=="not expected",],ggplot2::aes(size=detected_pct,fill=zc,colour=evidence),shape=21,stroke=.25),
+  ggplot2::geom_point(data=d[d$evidence!="not expected",],ggplot2::aes(size=detected_pct,fill=zc,colour=evidence),shape=21,stroke=1.2),
+  ggplot2::scale_fill_gradient2(low="#2166AC",mid="#F7F7F7",high="#B2182B",midpoint=0,limits=c(-2,2),name=legend_title),
+  ggplot2::scale_colour_manual(values=c("agrees with label"="#111111","expected, not supported"="#E08A00","not expected"="#BFC5CA","too few cells"="#FFFFFF"),drop=TRUE,name="Gene vs. label"),
+  ggplot2::scale_size_area(max_size=7.5,name="% detected",limits=c(0,100),breaks=c(25,50,75,100)),
+  ggplot2::guides(colour=ggplot2::guide_legend(override.aes=list(size=4.5,stroke=1.3,fill="white"),order=1),size=ggplot2::guide_legend(order=2),fill=ggplot2::guide_colourbar(order=3)))
+harm_dot_theme <- function(base=13) ggplot2::theme_minimal(base_size=base)+ggplot2::theme(
+  panel.grid.major=ggplot2::element_line(colour="#EEF1F3"),panel.border=ggplot2::element_rect(colour="#D5DCE0",fill=NA),
+  plot.title=ggplot2::element_text(face="bold"),plot.subtitle=ggplot2::element_text(size=base*.72,colour="#4B5563"),legend.position="right",
+  strip.placement="outside",legend.title=ggplot2::element_text(size=base*.8),legend.text=ggplot2::element_text(size=base*.75))
+
+harm_gene_dotplot_split <- function(s,flip=NULL,compact=NULL) {
   z <- s$cell_annotation$harmonized$gene_evidence; if(is.null(z) || identical(z$split,"none")) stop("Draw the gene evidence with a split first.")
-  d <- z$split_table; h <- harm_current(s); ks <- h$cluster[order(suppressWarnings(as.numeric(h$cluster)),h$cluster)]
-  lab <- paste0(ks," \u00b7 ",h$harmonized_label[match(ks,h$cluster)])
-  d$row <- factor(paste0(d$cluster," \u00b7 ",h$harmonized_label[match(d$cluster,h$cluster)]),levels=lab)
-  d$group <- factor(d$group,levels=rev(z$groups)); d$gene <- factor(d$gene,levels=unique(z$genes$gene)); d$block <- factor(d$block,levels=unique(z$genes$block))
-  d$zc <- pmax(-2,pmin(2,d$z)); d$evidence <- factor(d$evidence,levels=c("agrees with label","expected, not supported","not expected","too few cells"))
-  dd <- d[is.finite(d$mean_log),]
-  ggplot2::ggplot(dd,ggplot2::aes(gene,group))+
-    ggplot2::geom_point(data=dd[dd$evidence=="not expected",],ggplot2::aes(size=detected_pct,fill=zc,colour=evidence),shape=21,stroke=.25)+
-    ggplot2::geom_point(data=dd[dd$evidence!="not expected",],ggplot2::aes(size=detected_pct,fill=zc,colour=evidence),shape=21,stroke=1.15)+
-    ggplot2::scale_fill_gradient2(low="#2166AC",mid="#F7F7F7",high="#B2182B",midpoint=0,limits=c(-2,2),name="Mean expression\n(z across clusters\nand groups)")+
-    ggplot2::scale_colour_manual(values=c("agrees with label"="#111111","expected, not supported"="#E08A00","not expected"="#BFC5CA","too few cells"="#FFFFFF"),drop=TRUE,name="Gene vs. label")+
-    ggplot2::scale_size_area(max_size=6.5,name="% detected",limits=c(0,100))+
-    ggplot2::facet_grid(row~block,scales="free",space="free",switch="y",labeller=ggplot2::labeller(block=ggplot2::label_wrap_gen(11),row=ggplot2::label_wrap_gen(34)))+
-    ggplot2::guides(colour=ggplot2::guide_legend(override.aes=list(size=4,stroke=1.2,fill="white")))+
-    ggplot2::labs(x=NULL,y=NULL,title=paste0("Genes supporting each cluster's harmonized label, split by ",z$split),
-      subtitle=paste0(expr_assay_label(z$assay),". Each cluster shows one row per ",z$split," group (",paste(rev(levels(d$group)),collapse=" / "),"). Rings as in the pooled plot; groups with < 10 cells in a cluster are left out."))+
-    ggplot2::theme_minimal(base_size=11)+ggplot2::theme(axis.text.x=ggplot2::element_text(angle=90,hjust=1,vjust=.5,face="italic"),
-      strip.text.x=ggplot2::element_text(face="bold",size=7.5,lineheight=.9),strip.text.y.left=ggplot2::element_text(angle=0,hjust=1,size=8.5),
-      strip.placement="outside",panel.spacing.y=grid::unit(2,"pt"),panel.grid.major=ggplot2::element_line(colour="#EEF1F3"),
-      panel.border=ggplot2::element_rect(colour="#D5DCE0",fill=NA),plot.subtitle=ggplot2::element_text(size=8.5,colour="#4B5563"))
+  v <- harm_dot_view(s,flip,compact); g <- harm_dot_genes(z,v$compact)
+  d <- z$split_table; d <- d[paste(d$gene,d$block) %in% paste(g$gene,g$block),,drop=FALSE]
+  h <- harm_current(s); ks <- h$cluster[order(suppressWarnings(as.numeric(h$cluster)),h$cluster)]; lab <- harm_dot_labels(h,ks,if(v$flip) 12 else 34,short=v$flip)
+  d$row <- factor(lab[match(d$cluster,ks)],levels=lab)
+  d$block <- factor(d$block,levels=unique(g$block)); d$zc <- pmax(-2,pmin(2,d$z))
+  d$evidence <- factor(d$evidence,levels=c("agrees with label","expected, not supported","not expected","too few cells"))
+  d <- d[is.finite(d$mean_log),]
+  sub <- paste0(expr_assay_label(z$assay),". One column (or row) per ",z$split," group; rings as in the pooled plot; groups with < 10 cells in a cluster are left out.",
+    if(v$compact) " Showing the 2 most informative genes per identity and program." else "")
+  ttl <- paste0("Genes supporting each cluster's label, split by ",z$split)
+  if(v$flip) {
+    d$group <- factor(d$group,levels=z$groups); d$gene <- factor(d$gene,levels=rev(unique(g$gene)))
+    return(ggplot2::ggplot(d,ggplot2::aes(group,gene))+harm_dot_layers(d,"Mean expression\n(z across clusters\nand groups)")+
+      ggplot2::facet_grid(block~row,scales="free",space="free",switch="y",labeller=ggplot2::labeller(block=ggplot2::label_wrap_gen(20)))+
+      ggplot2::labs(x=NULL,y=NULL,title=ttl,subtitle=sub)+harm_dot_theme(13)+
+      ggplot2::theme(axis.text.y=ggplot2::element_text(face="italic",size=11),axis.text.x=ggplot2::element_text(size=10,angle=90,vjust=.5,hjust=1),
+        strip.text.x=ggplot2::element_text(face="bold",size=10,lineheight=.9,vjust=0),strip.text.y.left=ggplot2::element_text(angle=0,hjust=1,face="bold",size=10),
+        panel.spacing.x=grid::unit(3,"pt"),panel.spacing.y=grid::unit(2,"pt")))
+  }
+  d$group <- factor(d$group,levels=rev(z$groups)); d$gene <- factor(d$gene,levels=unique(g$gene))
+  ggplot2::ggplot(d,ggplot2::aes(gene,group))+harm_dot_layers(d,"Mean expression\n(z across clusters\nand groups)")+
+    ggplot2::facet_grid(row~block,scales="free",space="free",switch="y",labeller=ggplot2::labeller(block=ggplot2::label_wrap_gen(11)))+
+    ggplot2::labs(x=NULL,y=NULL,title=ttl,subtitle=sub)+harm_dot_theme(12)+
+    ggplot2::theme(axis.text.x=ggplot2::element_text(angle=90,hjust=1,vjust=.5,face="italic"),strip.text.x=ggplot2::element_text(face="bold",size=8.5,lineheight=.9),
+      strip.text.y.left=ggplot2::element_text(angle=0,hjust=1,size=9.5),panel.spacing.y=grid::unit(2,"pt"))
 }
 
-harm_gene_dotplot <- function(s) {
+harm_gene_dotplot <- function(s,flip=NULL,compact=NULL) {
   z <- s$cell_annotation$harmonized$gene_evidence; if(is.null(z)) stop("Draw the gene evidence first.")
-  d <- z$table; h <- harm_current(s); ks <- h$cluster[order(suppressWarnings(as.numeric(h$cluster)),h$cluster)]
-  d$row <- factor(paste0(d$cluster," \u00b7 ",h$harmonized_label[match(d$cluster,h$cluster)]),levels=rev(paste0(ks," \u00b7 ",h$harmonized_label[match(ks,h$cluster)])))
-  d$gene <- factor(d$gene,levels=unique(z$genes$gene)); d$block <- factor(d$block,levels=unique(z$genes$block))
-  d$zc <- pmax(-2,pmin(2,d$z)); d$evidence <- factor(d$evidence,levels=c("agrees with label","expected, not supported","not expected"))
-  ggplot2::ggplot(d,ggplot2::aes(gene,row))+
-    ggplot2::geom_point(data=d[d$evidence=="not expected",],ggplot2::aes(size=detected_pct,fill=zc,colour=evidence),shape=21,stroke=.25)+
-    ggplot2::geom_point(data=d[d$evidence!="not expected",],ggplot2::aes(size=detected_pct,fill=zc,colour=evidence),shape=21,stroke=1.15)+
-    ggplot2::scale_fill_gradient2(low="#2166AC",mid="#F7F7F7",high="#B2182B",midpoint=0,limits=c(-2,2),name="Mean expression\n(z across clusters)")+
-    ggplot2::scale_colour_manual(values=c("agrees with label"="#111111","expected, not supported"="#E08A00","not expected"="#BFC5CA"),drop=FALSE,name="Gene vs. label")+
-    ggplot2::scale_size_area(max_size=7,name="% detected",limits=c(0,100))+
+  v <- harm_dot_view(s,flip,compact); g <- harm_dot_genes(z,v$compact)
+  d <- z$table; d <- d[paste(d$gene,d$block) %in% paste(g$gene,g$block),,drop=FALSE]
+  h <- harm_current(s); ks <- h$cluster[order(suppressWarnings(as.numeric(h$cluster)),h$cluster)]; lab <- harm_dot_labels(h,ks,if(v$flip) 13 else 40,short=v$flip)
+  d$block <- factor(d$block,levels=unique(g$block)); d$zc <- pmax(-2,pmin(2,d$z))
+  d$evidence <- factor(d$evidence,levels=c("agrees with label","expected, not supported","not expected"))
+  sub <- paste0(expr_assay_label(z$assay),". Black ring: expected for that cluster's label and supported; orange ring: expected but not supported.",
+    if(v$compact) " Showing the 2 most informative genes per identity and program." else "")
+  if(v$flip) {
+    d$col <- factor(lab[match(d$cluster,ks)],levels=lab); d$gene <- factor(d$gene,levels=rev(unique(g$gene)))
+    return(ggplot2::ggplot(d,ggplot2::aes(col,gene))+harm_dot_layers(d,"Mean expression\n(z across clusters)")+
+      ggplot2::facet_grid(block~.,scales="free_y",space="free_y",switch="y",labeller=ggplot2::labeller(block=ggplot2::label_wrap_gen(20)))+
+      ggplot2::scale_x_discrete(position="top")+
+      ggplot2::labs(x=NULL,y=NULL,title="Genes supporting each cluster's harmonized label",subtitle=sub)+harm_dot_theme(13)+
+      ggplot2::theme(axis.text.y=ggplot2::element_text(face="italic",size=11.5),axis.text.x.top=ggplot2::element_text(size=10,lineheight=.9,vjust=0,face="bold"),
+        strip.text.y.left=ggplot2::element_text(angle=0,hjust=1,face="bold",size=10.5),panel.spacing.y=grid::unit(3,"pt")))
+  }
+  d$row <- factor(lab[match(d$cluster,ks)],levels=rev(lab)); d$gene <- factor(d$gene,levels=unique(g$gene))
+  ggplot2::ggplot(d,ggplot2::aes(gene,row))+harm_dot_layers(d,"Mean expression\n(z across clusters)")+
     ggplot2::facet_grid(.~block,scales="free_x",space="free_x",labeller=ggplot2::label_wrap_gen(11))+
-    ggplot2::guides(colour=ggplot2::guide_legend(override.aes=list(size=4,stroke=1.2,fill="white")))+
-    ggplot2::labs(x=NULL,y=NULL,title="Genes supporting each cluster's harmonized label",
-      subtitle=paste0(expr_assay_label(z$assay),". Black ring: expected for that cluster's label and supported (identity genes detected in \u2265 25% of cells; state and marker genes z \u2265 0.5 and \u2265 10%). Orange ring: expected but not supported."))+
-    ggplot2::theme_minimal(base_size=11)+ggplot2::theme(axis.text.x=ggplot2::element_text(angle=90,hjust=1,vjust=.5,face="italic"),
-      strip.text=ggplot2::element_text(face="bold",size=7.5,angle=0,lineheight=.9),panel.grid.major=ggplot2::element_line(colour="#EEF1F3"),
-      panel.border=ggplot2::element_rect(colour="#D5DCE0",fill=NA),plot.subtitle=ggplot2::element_text(size=8.5,colour="#4B5563"),legend.position="right")
+    ggplot2::labs(x=NULL,y=NULL,title="Genes supporting each cluster's harmonized label",subtitle=sub)+harm_dot_theme(12)+
+    ggplot2::theme(axis.text.x=ggplot2::element_text(angle=90,hjust=1,vjust=.5,face="italic"),strip.text=ggplot2::element_text(face="bold",size=8.5,angle=0,lineheight=.9))
 }

@@ -65,9 +65,14 @@ gg_layer_digest <- function(p,layer,max_rows=150) {
     row.names=c("min","p10","p25","median","p75","p90","max"))
   out
 }
+# Decorative backdrops (the same points redrawn in one fixed colour, e.g. a silhouette or outline under the cells) say nothing new: drop them
+# when the plot also has a layer that encodes something beyond x and y.
+gg_decorative <- function(p,l) {map <- if(isTRUE(l$inherit.aes)) utils::modifyList(as.list(p$mapping),as.list(l$mapping)) else as.list(l$mapping)
+  all(names(map) %in% c("x","y","group")) && !is.null(l$aes_params$colour)}
 gg_digest <- function(p) {
   lab <- p$labels; lab <- lab[vapply(lab,function(v) is.character(v) && length(v)==1 && nzchar(v),TRUE)]
-  layers <- utils::head(p$layers,6)
+  deco <- vapply(p$layers,function(l) isTRUE(tryCatch(gg_decorative(p,l),error=function(e) FALSE)),TRUE)
+  layers <- utils::head(if(any(deco) && !all(deco)) p$layers[!deco] else p$layers,6)
   list(labels=lab,facets=tryCatch(c(names(p$facet$params$facets),names(p$facet$params$rows),names(p$facet$params$cols)),error=function(e) NULL),
     layers=lapply(layers,function(l) tryCatch(gg_layer_digest(p,l),error=function(e) list(geom=sub("^Geom","",class(l$geom)[1]),note="could not summarise"))))
 }

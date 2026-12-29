@@ -32,9 +32,11 @@ qc_capture_plot <- function(s) {
     data.frame(group=m$group,metric=lab[i],value=v)
   }))
   z<-z[is.finite(z$value),,drop=FALSE]
-  ggplot2::ggplot(z,ggplot2::aes(group,value,fill=group))+ggplot2::geom_boxplot(outlier.alpha=.15,width=.7)+
-    ggplot2::facet_wrap(~metric,scales="free_y",ncol=2)+ggplot2::labs(x="Anonymized capture (up to 20 largest)",y=NULL)+plot_style()+
-    ggplot2::theme(legend.position="none",axis.text.x=ggplot2::element_text(angle=40,hjust=1))
+  z$metric <- factor(z$metric,levels=lab)
+  pp_box(data.frame(x=factor(z$group,levels=top),y=z$value,metric=z$metric),max_pts=250,box_width=.55,facet="metric")+
+    ggplot2::facet_wrap(~metric,scales="free_y",ncol=2)+ggplot2::labs(x="Anonymized capture (up to 20 largest)",y=NULL,
+      subtitle="Box: median and interquartile range; dots: up to 250 cells per capture.")+pp_theme(12)+
+    ggplot2::theme(axis.text.x=ggplot2::element_text(angle=if(length(top)>4) 40 else 0,hjust=if(length(top)>4) 1 else .5))
 }
 qc_flag_plot <- function(s) {
   d<-qc_require(s);z<-d$flag_counts

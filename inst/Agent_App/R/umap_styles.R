@@ -5,7 +5,8 @@
 # caption, the others show how to install the package.
 
 us_styles <- list(
-  default=list(label="Seurat DimPlot (default)",pkgs="Seurat",kind="group"),
+  clean=list(label="Clean: soft silhouette, numbered clusters and a legend (built in)",pkgs=character(),kind="group"),
+  default=list(label="Seurat DimPlot",pkgs="Seurat",kind="group"),
   scpubr=list(label="SCpubr: outlined dots, boxed labels",pkgs="SCpubr",kind="group"),
   scpubr_feature=list(label="SCpubr: feature plot (gene)",pkgs="SCpubr",kind="gene"),
   ditto=list(label="dittoSeq: colour-blind-safe, boxed labels",pkgs="dittoSeq",kind="group"),
@@ -105,6 +106,22 @@ us_plot <- function(s,style="default",reduction="umap",group="seurat_clusters",g
     sccustom={o <- seurat_group(); scCustomize::DimPlot_scCustom(o,reduction=reduction,group.by=gcol,split.by=if(has_split) scol else NULL,label=labels,colors_use=pal,pt.size=ps)},
     scp={o <- seurat_group(); SCP::CellDimPlot(o,group.by=gcol,reduction=reduction,split.by=if(has_split) scol else NULL,label=labels,label_insitu=TRUE,
       add_mark=TRUE,mark_type="hull",palcolor=if(!is.null(pal)) list(unname(pal)) else NULL,pt.size=ps)},
+    clean={lv <- levels(d$group); id <- sub("^(\\S+?)( \u00b7 | ).*$","\\1",lv)
+      if(anyDuplicated(id) || any(nchar(id)>4)) id <- as.character(seq_along(lv))
+      short <- all(id==lv); cen <- us_centres(d); cen$id <- id[match(as.character(cen$group),lv)]
+      keytxt <- if(short) lv else vapply(seq_along(lv),function(i) {rest <- lv[i]
+        for(sep in c(" \u00b7 "," ")) if(startsWith(lv[i],paste0(id[i],sep))) {rest <- substring(lv[i],nchar(id[i])+nchar(sep)+1); break}
+        paste(strwrap(paste0(id[i],"  ",rest),42,exdent=4),collapse="\n")},"")
+      q <- ggplot2::ggplot(d,ggplot2::aes(x,y))+  # soft grey silhouette of the whole map behind the cells
+        ggplot2::geom_point(colour="#C9D2D9",size=ps*5+2.4,stroke=0)+ggplot2::geom_point(colour="#F3F5F7",size=ps*5+1.4,stroke=0)+
+        ggplot2::geom_point(ggplot2::aes(colour=group),size=ps*1.5,alpha=.92,stroke=0)
+      if(labels) q <- q+ggplot2::geom_point(data=cen,ggplot2::aes(x,y,colour=group),shape=21,fill="white",size=8.5,stroke=1.6,show.legend=FALSE)+
+        ggplot2::geom_text(data=cen,ggplot2::aes(x,y,label=id),colour="#1F2A33",fontface="bold",size=3.6)
+      cols <- pal %||% stats::setNames(pp_palette(length(lv)),lv)
+      q+ggplot2::scale_colour_manual(values=cols,breaks=lv,labels=keytxt,name=NULL)+us_corner_axes(d,axes)+ggplot2::coord_equal()+
+        ggplot2::guides(colour=ggplot2::guide_legend(override.aes=list(size=4),ncol=1,byrow=TRUE))+
+        ggplot2::theme(legend.position=if(short && labels) "none" else "right",legend.text=ggplot2::element_text(size=10,lineheight=.95),
+          legend.key.spacing.y=grid::unit(3,"pt"),plot.title=ggplot2::element_text(face="bold"))},
     hull_corner={cd <- us_core(d,core); q <- ggplot2::ggplot(d,ggplot2::aes(x,y))
       q <- if(us_has("ggunchull")) q+ggunchull::stat_unchull(data=cd,ggplot2::aes(fill=group,colour=group),alpha=.1,linewidth=.7,delta=.6,th=.6,show.legend=FALSE)
         else {note <- "outlines drawn with ggforce (ggunchull not installed)"; q+ggforce::geom_mark_hull(data=cd,ggplot2::aes(fill=group,colour=group),alpha=.1,concavity=3,expand=grid::unit(1.5,"mm"),show.legend=FALSE)}
@@ -138,10 +155,10 @@ us_plot <- function(s,style="default",reduction="umap",group="seurat_clusters",g
           ggplot2::coord_equal()+us_theme_clean()+ggplot2::labs(x=axes[1],y=axes[2])}})
   if(inherits(p,"ggplot")) {
     if(!is.null(pal) && style %in% c("hull_corner","mark_hull","glow")) p <- p+us_scale(pal)
-    if(!is.null(facet) && style %in% c("hull_corner","mark_hull","glow","pointdensity","density","hex") && !(style=="density" && us_has("Nebulosa")) && !(style=="hex" && us_has("schex"))) p <- p+facet
+    if(!is.null(facet) && style %in% c("clean","hull_corner","mark_hull","glow","pointdensity","density","hex") && !(style=="density" && us_has("Nebulosa")) && !(style=="hex" && us_has("schex"))) p <- p+facet
     lab <- if(!is.null(note)) sub(" \\([^)]*\\)$","",st$label) else st$label
-    p <- p+ggplot2::labs(colour=if(style %in% c("hull_corner","mark_hull","glow")) group else ggplot2::waiver())
-    ttl <- paste0(lab,if(identical(st$kind,"gene")) paste0(" \u00b7 ",attr(d,"gene")) else if(!identical(st$kind,"none")) paste0(" \u00b7 ",group) else "")
+    if(!identical(style,"clean")) p <- p+ggplot2::labs(colour=if(style %in% c("hull_corner","mark_hull","glow")) group else ggplot2::waiver())
+    ttl <- if(identical(style,"clean")) NULL else paste0(lab,if(identical(st$kind,"gene")) paste0(" \u00b7 ",attr(d,"gene")) else if(!identical(st$kind,"none")) paste0(" \u00b7 ",group) else "")
     p <- p+ggplot2::labs(title=ttl,caption=note)
   }
   attr(p,"us_note") <- note; p
@@ -164,7 +181,7 @@ us_panel <- function() panel("UMAP styles",
 
 us_server <- function(input,output,session,s) {
   ok <- reactive(at_least(s(),"clustered"))
-  output$us_style_ui <- renderUI(selectInput("us_style","Style",us_choices(),selected=isolate(input$us_style) %||% "scpubr",width="360px"))
+  output$us_style_ui <- renderUI(selectInput("us_style","Style",us_choices(),selected=isolate(input$us_style) %||% "clean",width="360px"))
   output$us_red_ui <- renderUI({req(ok()); r <- us_reductions(s()); selectInput("us_red","Embedding",r,selected=if(isolate(input$us_red) %||% "" %in% r) isolate(input$us_red) else r[1],width="160px")})
   output$us_group_ui <- renderUI({req(ok()); m <- s()$object[[]]
     extra <- names(m)[vapply(m,function(v) !is.numeric(v) && {u <- length(unique(stats::na.omit(v))); u>=2 && u<=80},TRUE)]

@@ -32,6 +32,8 @@ pca_plot <- function(s) {
 umap_plot <- function(s,labels=TRUE) {
   need(s,"clustered")
   g <- if(labels && "cluster_label" %in% names(s$object[[]])) "cluster_label" else "seurat_clusters"
+  p <- tryCatch(us_plot(s,"clean",group=g),error=function(e) NULL)  # numbered clusters with a legend; DimPlot if that fails
+  if(!is.null(p)) return(p)
   Seurat::DimPlot(s$object,reduction="umap",group.by=g,label=TRUE,repel=TRUE,pt.size=.65)+
     ggplot2::labs(title=NULL)+plot_style()
 }

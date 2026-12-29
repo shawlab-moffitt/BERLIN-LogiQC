@@ -29,7 +29,7 @@ if("cellchat" %in% args) {
 if("gsea" %in% args) BiocManager::install("fgsea",ask=FALSE,update=FALSE)
 if("trajectory" %in% args) BiocManager::install("slingshot",ask=FALSE,update=FALSE)
 if("umapstyles" %in% args) {
-  cran <- c("SCpubr","scCustomize","ggforce","ggshadow","tidydr","MetBrewer","scico","ggsci","paletteer","ggpointdensity","ggdensity","ks","hexbin","viridis","patchwork","alphahull","dbscan","remotes")
+  cran <- c("SCpubr","scCustomize","ggforce","ggbeeswarm","ggshadow","tidydr","MetBrewer","scico","ggsci","paletteer","ggpointdensity","ggdensity","ks","hexbin","viridis","patchwork","alphahull","dbscan","remotes")
   miss <- cran[!vapply(cran,requireNamespace,TRUE,quietly=TRUE)]; if(length(miss)) install.packages(miss,repos="https://cloud.r-project.org")
   bioc <- c("dittoSeq","Nebulosa","schex"); miss <- bioc[!vapply(bioc,requireNamespace,TRUE,quietly=TRUE)]
   if(length(miss)) BiocManager::install(miss,ask=FALSE,update=FALSE)
