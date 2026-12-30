@@ -16,6 +16,7 @@
 llm_json <- function(s,system,user,config=agent_config(),send=getOption("berlin.send",post_api),label="model request") {
   body <- llm_body(config,system,user)
   bad <- model_guard_check(body,s)
+  if(length(bad) && exists("ai_outbound_note",mode="function")) ai_outbound_note("blocked",ai_host(config$base),NA_real_,label,paste(bad,collapse="; "))
   if(length(bad)) stop("Withheld: the ",label," contained data that must not leave this computer (",paste(bad,collapse="; "),").")
   if(exists("live_log",mode="function")) live_log("llm_json",label=label,chars=nchar(user))
   ctx_parse_json(llm_text(send(config,body),config$style))

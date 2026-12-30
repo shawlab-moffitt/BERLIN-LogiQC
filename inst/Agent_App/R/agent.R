@@ -71,8 +71,11 @@ post_api <- function(config,body) {
     stop("No API key: set one under Model connection, or BERLIN_API_KEY / OPENAI_API_KEY on the server.")
   suffix <- switch(config$style,responses="/responses",chat="/chat/completions",anthropic="/messages")
   req <- api_request(config,suffix)
-  req <- httr2::req_body_raw(req,charToRaw(json(body)),type="application/json")
+  payload <- json(body)
+  req <- httr2::req_body_raw(req,charToRaw(payload),type="application/json")
   req <- httr2::req_timeout(req,config$timeout %||% 180)
+  if(exists("ai_outbound_note",mode="function")) ai_outbound_note("sent",ai_host(config$base),nchar(payload,type="bytes"),
+    if(!is.null(body$tools)) "Agent step (tool calling)" else "Summary request (annotation, figure or context helper)")
   # Never expose response bodies or credentials when provider returns an error.
   response <- tryCatch(httr2::req_perform(req),error=function(e) stop("API request failed. Check server endpoint, API key, model, provider tool support and connectivity.",call.=FALSE))
   httr2::resp_body_json(response,simplifyVector=FALSE)
@@ -195,6 +198,7 @@ agent_plan <- function(prompt,state,config=agent_config(),execute,on_update=func
     why <- model_guard_check(b,state)
     if(length(why)) {
       log_step("blocked",paste("Outbound request blocked; nothing was sent to the model.",paste(why,collapse="; ")))
+      if(exists("ai_outbound_note",mode="function")) ai_outbound_note("blocked",ai_host(cfg$base),NA_real_,"Agent step",paste(why,collapse="; "))
       stop("Request blocked before sending: it would have exposed cell-level data or an R object. ",
            "Ask in terms of clusters, genes or summaries instead of individual cells.",call.=FALSE)
     }
@@ -435,6 +439,7 @@ api_http_hint <- function(code,err) {
 api_probe <- function(config,timeout=8) {
   if(!grepl("^https?://",config$base %||% "")) return(list(code=NA,ids=NULL,reason="The server address must start with http:// or https://."))
   req <- httr2::req_error(httr2::req_timeout(api_request(config,"/models"),timeout),is_error=function(resp) FALSE)
+  if(exists("ai_outbound_note",mode="function")) ai_outbound_note("sent",ai_host(config$base),0,"Connection check (asks for the model list; no data)")
   resp <- tryCatch(httr2::req_perform(req),error=function(e) e)
   if(inherits(resp,"error")) return(list(code=NA,ids=NULL,reason=api_conn_hint(conditionMessage(resp))))
   code <- httr2::resp_status(resp)
@@ -451,6 +456,7 @@ api_ping <- function(config,timeout=20) {
   suffix <- switch(config$style,responses="/responses",chat="/chat/completions",anthropic="/messages")
   req <- httr2::req_body_raw(api_request(config,suffix),charToRaw(json(body)),type="application/json")
   req <- httr2::req_error(httr2::req_timeout(req,timeout),is_error=function(resp) FALSE)
+  if(exists("ai_outbound_note",mode="function")) ai_outbound_note("sent",ai_host(config$base),nchar(json(body),type="bytes"),"Connection check (the word \"ping\" only; no data)")
   resp <- tryCatch(httr2::req_perform(req),error=function(e) e)
   if(inherits(resp,"error")) return(list(ok=FALSE,reason=api_conn_hint(conditionMessage(resp))))
   code <- httr2::resp_status(resp)

@@ -13,6 +13,7 @@ source("R/plot_pretty.R")
 source("R/sex_check.R")
 source("R/label_editor.R")
 source("R/fig_provenance.R")
+source("R/ai_trust.R")
 source("R/engine.R")
 source("R/cell_cycle.R")
 source("R/gene_symbols.R")
@@ -270,6 +271,7 @@ ui <- fluidPage(
               panel("Interpretation & export",tags$p("Generate a narrative using aggregate evidence, then download an independent HTML report with plots, methods, audit log and environment."),
                     action("interpret","Generate agent interpretation"),uiOutput("narrative"),be_export_ui(),
                     subtitle="No agent connection is required to export a report.")),
+            ai_trust_ui(),
             tabPanel("History",value="history",panel("Executed analysis log",downloadButton("session_log_history","Download session log"),DTOutput("audit"),subtitle="All runs, validated arguments, errors and revision numbers. The session log adds the survey/Autopilot record, agent steps, settings and package versions."),
               panel("Agent decision trace",DTOutput("agent_trace"),div(class="download-row",
                     downloadButton("download_trace_csv","Trace CSV"),downloadButton("download_trace_json","Trace JSON")),
@@ -1135,6 +1137,7 @@ server <- function(input,output,session) {
   output$audit <- renderDT({dt(audit_table(s()),15)})
   # Connection check after the page first renders: the data-sharing box starts ticked only if the API works.
   api_state <- reactiveVal(list(ok=NA,message="Checking the API connection..."))
+  ai_trust_server(input,output,session,get_cfg=function() cfg,api_state=api_state)
   check_api <- function(set_consent=TRUE) {
     st <- tryCatch(api_check(cfg),error=function(e) list(ok=FALSE,message="Connection check failed."))
     api_state(st)

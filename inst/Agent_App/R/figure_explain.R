@@ -123,6 +123,7 @@ fig_explain_system <- paste(
 fig_explain <- function(s,digest,question=NULL,history=NULL,config=agent_config(),send=getOption("berlin.send",post_api)) {
   # The digest becomes text inside the request, where per-cell tables can no longer be recognised: check the object itself first.
   bad <- model_guard_check(digest,s)
+  if(length(bad) && exists("ai_outbound_note",mode="function")) ai_outbound_note("blocked","",NA_real_,"Figure explanation",paste(bad,collapse="; "))
   if(length(bad)) stop("Withheld: the figure digest contained data that must not leave this computer (",paste(bad,collapse="; "),").")
   user <- paste0("FIGURE DIGEST (JSON):\n",json(digest),
     if(length(history)) paste0("\n\nEARLIER ANSWERS:\n",paste(utils::tail(history,3),collapse="\n---\n")) else "",

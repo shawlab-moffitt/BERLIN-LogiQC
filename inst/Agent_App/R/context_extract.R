@@ -109,6 +109,7 @@ ctx_extract_model <- function(text,s=NULL,config=agent_config(),send=post_api) {
   user<-ctx_prompt(text,s)
   body<-llm_body(config,sys,user)
   bad<-model_guard_check(body,s)
+  if(length(bad) && exists("ai_outbound_note",mode="function")) ai_outbound_note("blocked",ai_host(config$base),NA_real_,"Context document",paste(bad,collapse="; "))
   if(length(bad)) stop("Withheld: the request contained data that must not leave this computer (",paste(bad,collapse="; "),").")
   r<-send(config,body)
   out<-llm_text(r,config$style)
